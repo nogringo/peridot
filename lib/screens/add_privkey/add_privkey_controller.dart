@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
-import 'package:nip49/nip49.dart';
+import 'package:dostr_nip49/dostr_nip49.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/parse_private_key.dart';
@@ -58,15 +58,21 @@ class AddPrivkeyController extends Controller {
         update();
         return;
       }
-      // Nip49 throws ArgumentError for a wrong password, bech32 errors for a malformed ncryptsec.
-      try {
-        input = await Nip49.decrypt(privkey, password);
-      } on ArgumentError {
-        passwordError = l10n.decryptionFailed;
+      final ncryptsec = Ncryptsec.tryDecode(privkey);
+      if (ncryptsec == null) {
+        privkeyError = l10n.invalidNcryptsec;
         update();
         return;
-      } catch (e) {
-        privkeyError = l10n.invalidNcryptsec;
+      }
+      try {
+        input = await ncryptsec.decrypt(password);
+      } on Nip49Exception catch (e) {
+        switch (e) {
+          case Nip49WrongPasswordException():
+            passwordError = l10n.decryptionFailed;
+          case Nip49CostTooHighException():
+            privkeyError = l10n.invalidNcryptsec;
+        }
         update();
         return;
       }

@@ -17,14 +17,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.13.1"
-  bech32:
-    dependency: transitive
-    description:
-      name: bech32
-      sha256: "156cbace936f7720c79a79d16a03efad343b1ef17106716e04b8b8e39f99f7f7"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.2.2"
   boolean_selector:
     dependency: transitive
     description:
@@ -81,14 +73,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.7"
-  cryptography:
-    dependency: transitive
-    description:
-      name: cryptography
-      sha256: "3eda3029d34ec9095a27a198ac9785630fe525c0eb6a49f3d575272f8e792ef0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.9.0"
   cupertino_ui:
     dependency: transitive
     description:
@@ -166,6 +150,14 @@ packages:
     description:
       name: dostr_nip44
       sha256: ca2de45998fa2d1f8c38a840331598a70b70201efd4e87ee1e9f258cfa0c0d19
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
+  dostr_nip49:
+    dependency: "direct main"
+    description:
+      name: dostr_nip49
+      sha256: "6b6f260526c05b56c9498e82e0705bc1e4644fa9d701bf003e62b8d1dfbf1245"
       url: "https://pub.dev"
     source: hosted
     version: "0.1.0"
@@ -550,14 +542,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
-  nip49:
-    dependency: "direct main"
-    description:
-      name: nip49
-      sha256: "096a8316bc989be8abaf18f47f6fa6ae4eaba1ad68d74716f02e9c33fa25d200"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.0"
   nostr_bunker:
     dependency: "direct main"
     description:

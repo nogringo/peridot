@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:toastification/toastification.dart';
-import 'package:nip49/nip49.dart';
+import 'package:dostr_nip49/dostr_nip49.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -42,7 +42,10 @@ class BackupAccountController extends Controller {
       }
 
       // Encrypt with NIP-49
-      final encryptedKey = await Nip49.encrypt(privateKey, password);
+      final encryptedKey = (await Ncryptsec.encrypt(
+        privateKey,
+        password,
+      )).encode();
 
       // Copy to clipboard
       await Clipboard.setData(ClipboardData(text: encryptedKey));

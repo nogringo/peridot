@@ -11,6 +11,7 @@ dependencies:
   dostr_core: ^0.1.1
   dostr_fetchers: ^0.1.0
   dostr_nip19: ^0.1.0
+  dostr_nip49: ^0.1.0
   dostr_noble: ^0.1.0
   dostr_rust_verifier: ^0.1.0
   dostr_string_color: ^0.1.0
@@ -28,7 +29,6 @@ dependencies:
       url: https://github.com/ashim-kr-saha/launch_at_startup.git
       ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
   material_ui: ^1.11.1
-  nip49: ^1.2.0
   nostr_bunker: ^2.0.0
   path: ^1.9.1
   path_provider: ^2.1.6

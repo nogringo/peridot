@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
-import 'package:nip49/nip49.dart';
+import 'package:dostr_nip49/dostr_nip49.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
@@ -24,14 +24,18 @@ void main() {
 
   test('decrypts a backup whose password has uppercase letters', () async {
     final privateKey = Bip340.generateKeyPair().privateKey;
-    final ncryptsec = await Nip49.encrypt(privateKey, 'Correct Horse');
+    final ncryptsec = await Ncryptsec.encrypt(
+      privateKey,
+      'Correct Horse',
+      logN: 4,
+    );
 
-    controller.privkeyFieldController.text = ncryptsec;
+    controller.privkeyFieldController.text = ncryptsec.encode();
     controller.ncryptsecPasswordFieldController.text = ' Correct Horse ';
 
     expect(controller.password, 'Correct Horse');
     expect(
-      await Nip49.decrypt(controller.privkey, controller.password),
+      await Ncryptsec.decode(controller.privkey).decrypt(controller.password),
       privateKey,
     );
   });
@@ -46,9 +50,13 @@ void main() {
 
     Future<String> newNcryptsec(WidgetTester tester) async {
       final ncryptsec = await tester.runAsync(
-        () => Nip49.encrypt(Bip340.generateKeyPair().privateKey, 'right'),
+        () => Ncryptsec.encrypt(
+          Bip340.generateKeyPair().privateKey,
+          'right',
+          logN: 4,
+        ),
       );
-      return ncryptsec!;
+      return ncryptsec!.encode();
     }
 
     final keyErrors = {
