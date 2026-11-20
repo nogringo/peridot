@@ -27,6 +27,7 @@ dependencies:
     git:
       url: https://github.com/ashim-kr-saha/launch_at_startup.git
       ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
+  material_ui: ^1.11.1
   nip49: ^1.2.0
   nostr_bunker: ^2.0.0
   path: ^1.9.1

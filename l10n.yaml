@@ -2,5 +2,7 @@ arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
 untranslated-messages-file: untranslated_messages.txt
+# gen-l10n still emits the flutter_localizations delegates that material_ui replaces.
+header: "// ignore_for_file: deprecated_member_use"
 # First, so that a device in a language the app does not have falls back to it.
 preferred-supported-locales: [en]

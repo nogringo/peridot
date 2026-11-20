@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 

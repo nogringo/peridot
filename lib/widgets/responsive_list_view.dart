@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 double responsiveHorizontalPadding(double width, {double maxWidth = 600}) {
   return ((width - maxWidth) / 2).clamp(0.0, double.infinity);

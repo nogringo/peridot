@@ -4,7 +4,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_noble/dostr_noble.dart';
 import 'package:dostr_rust_verifier/dostr_rust_verifier.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -14,7 +14,6 @@ import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/theme.dart';
 import 'package:toastification/toastification.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -72,10 +71,12 @@ class MainApp extends StatelessWidget {
         title: appTitle,
         localizationsDelegates: [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
+        // toastification still renders with package:flutter/material.dart widgets.
+        builder: (context, child) =>
+            // ignore: deprecated_member_use
+            MaterialUiCompatibilityBridge(child: child!),
         supportedLocales: AppLocalizations.supportedLocales,
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),
