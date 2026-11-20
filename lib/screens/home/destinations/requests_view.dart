@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
@@ -33,10 +33,7 @@ class RequestsView extends StatelessWidget {
                 ...c.pendingRequests.map((req) {
                   final app = Repository.bunker.getApp(req.originalRequest)!;
                   return ListTile(
-                    leading: NPicture(
-                      ndkFlutter: Repository.ndkFlutter,
-                      pubkey: app.userPubkey,
-                    ),
+                    leading: ProfilePicture(pubkey: app.userPubkey),
                     title: Text(
                       app.name ?? AppLocalizations.of(context)!.unnamedApp,
                     ),

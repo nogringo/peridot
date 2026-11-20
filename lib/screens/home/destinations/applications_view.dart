@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
-import 'package:ndk_flutter/widgets/picture/n_picture.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
@@ -48,8 +48,7 @@ class ApplicationsView extends StatelessWidget {
                             final app = c.appsWithRequests[index];
 
                             return ListTile(
-                              leading: NPicture(
-                                ndkFlutter: Repository.ndkFlutter,
+                              leading: ProfilePicture(
                                 pubkey: app.app.userPubkey,
                               ),
                               title: Text(
@@ -268,13 +267,9 @@ class ApplicationsView extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                NPicture(
-                  ndkFlutter: Repository.ndkFlutter,
-                  pubkey: pubkey,
-                  circleAvatarRadius: 12,
-                ),
+                ProfilePicture(pubkey: pubkey, radius: 12),
                 SizedBox(width: 8),
-                Text('${Nip19.encodePubKey(pubkey).substring(0, 16)}...'),
+                Text('${Npub(pubkey).encode().substring(0, 16)}...'),
               ],
             ),
           ),
@@ -284,7 +279,7 @@ class ApplicationsView extends StatelessWidget {
   }
 
   String _shortenPubkey(String pubkey) {
-    final npub = Nip19.encodePubKey(pubkey);
+    final npub = Npub(pubkey).encode();
     return '${npub.substring(0, 12)}...';
   }
 }

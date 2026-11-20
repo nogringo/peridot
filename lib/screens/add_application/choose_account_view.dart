@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
@@ -33,15 +33,8 @@ class ChooseAccountView extends StatelessWidget {
           }
 
           return ListTile(
-            leading: NPicture(
-              ndkFlutter: Repository.ndkFlutter,
-              pubkey: pubkey,
-            ),
-            title: NName(
-              ndkFlutter: Repository.ndkFlutter,
-              pubkey: pubkey,
-              style: titleStyle,
-            ),
+            leading: ProfilePicture(pubkey: pubkey),
+            title: ProfileName(pubkey: pubkey, style: titleStyle),
             trailing: trailing,
             onTap: onTap,
           );

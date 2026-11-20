@@ -2,9 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -16,24 +15,13 @@ final requestsStore = stringMapStoreFactory.store('requests');
 final appsStore = stringMapStoreFactory.store('apps');
 
 void main() {
-  late Ndk ndk;
+  late RelayManager relayManager;
   late Repository repository;
   var dbCount = 0;
 
-  // Repository.ndk and Repository.bunker are `static late final`: set once per file.
-  setUpAll(() {
-    ndk = Ndk(
-      NdkConfig(
-        eventVerifier: Bip340EventVerifier(),
-        cache: MemCacheManager(),
-        bootstrapRelays: const [],
-      ),
-    );
-    Repository.ndk = ndk;
-    Repository.bunker = Bunker(ndk: ndk, defaultBunkerRelays: const []);
-  });
+  setUpAll(() => relayManager = setUpRepositoryDependencies());
 
-  tearDownAll(() => ndk.destroy());
+  tearDownAll(() => relayManager.dispose());
 
   Repository newRepository(Database db) => Repository()..db = db;
 
@@ -43,8 +31,8 @@ void main() {
     for (final privateKey in bunker.privateKeys) {
       bunker.removePrivateKey(Bip340.getPublicKey(privateKey));
     }
-    bunker.apps = [];
-    bunker.defaultBunkerRelays = [];
+    setBunkerApps([]);
+    bunker.defaultBunkerRelays.clear();
 
     final db = await databaseFactoryMemory.openDatabase('test_${dbCount++}');
     repository = newRepository(db);
@@ -54,13 +42,12 @@ void main() {
 
   group('accounts', () {
     test('addAccount registers the key and persists it', () async {
-      final keyPair = Bip340.generatePrivateKey();
+      final keyPair = Bip340.generateKeyPair();
 
-      await repository.addAccount(keyPair.privateKey!);
+      await repository.addAccount(keyPair.privateKey);
 
       expect(repository.usersPubkeys, {keyPair.publicKey});
       expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
-      expect(ndk.accounts.accounts.keys, contains(keyPair.publicKey));
 
       final stored = await const FlutterSecureStorage().read(
         key: StorageKeys.privateKeys,
@@ -69,16 +56,15 @@ void main() {
     });
 
     test('removeAccount forgets the key and persists it', () async {
-      final kept = Bip340.generatePrivateKey();
-      final removed = Bip340.generatePrivateKey();
-      await repository.addAccount(kept.privateKey!);
-      await repository.addAccount(removed.privateKey!);
+      final kept = Bip340.generateKeyPair();
+      final removed = Bip340.generateKeyPair();
+      await repository.addAccount(kept.privateKey);
+      await repository.addAccount(removed.privateKey);
 
       await repository.removeAccount(removed.publicKey);
 
       expect(repository.usersPubkeys, {kept.publicKey});
       expect(Repository.bunker.privateKeys, [kept.privateKey]);
-      expect(ndk.accounts.accounts.keys, isNot(contains(removed.publicKey)));
 
       final stored = await const FlutterSecureStorage().read(
         key: StorageKeys.privateKeys,
@@ -89,19 +75,19 @@ void main() {
 
   group('bunker state', () {
     test('a new repository restores what the previous one saved', () async {
-      final keyPair = Bip340.generatePrivateKey();
-      await repository.addAccount(keyPair.privateKey!);
-      Repository.bunker.apps = [
+      final keyPair = Bip340.generateKeyPair();
+      await repository.addAccount(keyPair.privateKey);
+      setBunkerApps([
         app(appPubkey: 'app1', bunkerPubkey: 'bunker1', name: 'Coracle'),
-      ];
-      Repository.bunker.defaultBunkerRelays = ['wss://relay.example.com'];
+      ]);
+      Repository.bunker.defaultBunkerRelays.add('wss://relay.example.com');
       repository.appLastUsed = {'app1': 1700000000000};
       await repository.saveBunkerState();
       await repository.saveAppLastUsed();
 
       Repository.bunker.removePrivateKey(keyPair.publicKey);
-      Repository.bunker.apps = [];
-      Repository.bunker.defaultBunkerRelays = [];
+      setBunkerApps([]);
+      Repository.bunker.defaultBunkerRelays.clear();
 
       final restored = newRepository(repository.db);
       await restored.loadBunkerState();
@@ -178,7 +164,7 @@ void main() {
     test('removeApp deletes the app and only its requests', () async {
       final removed = app(appPubkey: 'app1', bunkerPubkey: 'bunker1');
       final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker2');
-      Repository.bunker.apps = [removed, kept];
+      setBunkerApps([removed, kept]);
       await repository.saveApps();
 
       await repository.removeApp(removed);

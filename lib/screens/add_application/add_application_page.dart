@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
 import 'package:peridot/screens/add_application/app_configuration_view.dart';
@@ -52,10 +51,9 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
                                     return Container();
                                   }
 
-                                  return NPicture(
-                                    ndkFlutter: Repository.ndkFlutter,
+                                  return ProfilePicture(
                                     pubkey: c.selectedPubkey,
-                                    circleAvatarRadius: 14,
+                                    radius: 14,
                                   );
                                 },
                               ),

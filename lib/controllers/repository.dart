@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/controller.dart';
@@ -22,14 +21,15 @@ import 'package:sembast/sembast.dart' as sembast;
 
 class Repository extends Controller {
   static late final Repository to;
-  static late final Ndk ndk;
-  static late final NdkFlutter ndkFlutter;
   static late final Bunker bunker;
+  static late final MetadataFetcher metadataFetcher;
+  static late final OutboxFetcher contactListFetcher;
 
   bool isAppLoaded = false;
   Set<String> usersPubkeys = {};
   Map<String, int> appLastUsed = {};
 
+  StreamSubscription<void>? bunkerChangesSub;
   StreamSubscription<Nip46Request>? pendingRequestsSub;
   StreamSubscription<Nip46Request>? blockedRequestsSub;
   StreamSubscription<Nip46Request>? processedRequestsSub;
@@ -44,6 +44,11 @@ class Repository extends Controller {
     await loadBunkerState();
     update();
 
+    // The bunker also edits its apps itself, on a connect, logout or switch_relays.
+    bunkerChangesSub = bunker.changes.listen((_) {
+      update();
+      saveBunkerState();
+    });
     bunker.start();
 
     pendingRequestsSub = bunker.pendingRequestsStream.listen((req) {
@@ -106,6 +111,10 @@ class Repository extends Controller {
     await saveBunkerState();
   }
 
+  String? privateKeyOf(String pubkey) => bunker.privateKeys
+      .where((privateKey) => Bip340.getPublicKey(privateKey) == pubkey)
+      .firstOrNull;
+
   Future<void> removeApp(App app) async {
     bunker.removeApp(app);
     update();
@@ -147,19 +156,22 @@ class Repository extends Controller {
         .toList();
   }
 
-  Future<void> saveApp(App app) async {
-    var store = sembast.stringMapStoreFactory.store('apps');
-    await store.record(app.bunkerPubkey).put(db, app.toJson());
-  }
-
   Future<void> saveApps() async {
-    await Future.wait(bunker.apps.map((app) => saveApp(app)));
+    var store = sembast.stringMapStoreFactory.store('apps');
+    await db.transaction((txn) async {
+      await store.delete(txn);
+      for (final app in bunker.apps) {
+        await store.record(app.bunkerPubkey).put(txn, app.toJson());
+      }
+    });
   }
 
   Future<void> loadApps() async {
     var store = sembast.stringMapStoreFactory.store('apps');
     final records = await store.find(db);
-    bunker.apps = records.map((record) => App.fromJson(record.value)).toList();
+    for (final record in records) {
+      bunker.addApp(App.fromJson(record.value));
+    }
   }
 
   Future<void> saveRelays() async {
@@ -173,7 +185,9 @@ class Repository extends Controller {
     var store = sembast.StoreRef.main();
     final storedRelays = await store.record("default_bunker_relays").get(db);
     if (storedRelays == null) return;
-    bunker.defaultBunkerRelays = List<String>.from(storedRelays as List);
+    bunker.defaultBunkerRelays
+      ..clear()
+      ..addAll(List<String>.from(storedRelays as List));
   }
 
   Future<void> saveUsersPubkeys() async {

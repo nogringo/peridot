@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:peridot/l10n/app_localizations.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 
@@ -27,14 +27,8 @@ class SwitchAccountDialog extends StatelessWidget {
                   inMutuallyExclusiveGroup: true,
                   child: ListTile(
                     selected: isSelected,
-                    leading: NPicture(
-                      ndkFlutter: Repository.ndkFlutter,
-                      pubkey: pubkey,
-                    ),
-                    title: NName(
-                      ndkFlutter: Repository.ndkFlutter,
-                      pubkey: pubkey,
-                    ),
+                    leading: ProfilePicture(pubkey: pubkey),
+                    title: ProfileName(pubkey: pubkey),
                     trailing: isSelected
                         ? Icon(
                             Icons.radio_button_checked,

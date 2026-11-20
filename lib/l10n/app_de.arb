@@ -119,6 +119,8 @@
   "useTorComingSoon": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten (Demnächst)",
   "removeClientTag": "Client-Tag entfernen",
   "removeClientTagDescription": "Client-Tag automatisch aus Ereignissen vor dem Signieren für diese Anwendung entfernen",
+  "listenOnUserPubkey": "Anfragen an Ihren öffentlichen Schlüssel annehmen",
+  "listenOnUserPubkeyDescription": "Für Apps, die Ihren öffentlichen Schlüssel statt des Bunker-Schlüssels ansprechen. Die Relays dieser App sehen dann Ihren öffentlichen Schlüssel.",
 
   "continueButton": "Weiter",
   "bunkerUrlCopiedSuccessfully": "Bunker-URL erfolgreich kopiert",

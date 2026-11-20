@@ -1,6 +1,10 @@
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_noble/dostr_noble.dart';
+import 'package:dostr_rust_verifier/dostr_rust_verifier.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -9,31 +13,41 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/theme.dart';
-import 'package:ndk_flutter/l10n/app_localizations.dart' as ndk_flutter;
 import 'package:toastification/toastification.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final ndk = Ndk(
-    NdkConfig(
-      cache: MemCacheManager(),
-      eventVerifier: NdkEventVerifier(),
-      eventSignerFactory: const NdkEventSignerFactory(),
-    ),
+  final relayManager = RelayManager(
+    nostrTransportFactory: webSocketTransportFactory(),
   );
-  Repository.ndk = ndk;
-  Repository.ndkFlutter = NdkFlutter(ndk: ndk);
+  final relayReqs = RelayReqs(
+    relayManager: relayManager,
+    eventVerifier: kIsWeb ? const WebEventVerifier() : RustEventVerifier(),
+  );
+  final nip65Fetcher = Nip65Fetcher(reqs: relayReqs);
+  Repository.metadataFetcher = MetadataFetcher(
+    reqs: relayReqs,
+    nip65Fetcher: nip65Fetcher,
+  );
+  Repository.contactListFetcher = OutboxFetcher(
+    reqs: relayReqs,
+    kind: 3,
+    nip65Fetcher: nip65Fetcher,
+  );
 
-  final bunker = Bunker(
-    ndk: ndk,
+  Repository.bunker = Bunker(
+    relayReqs: relayReqs,
+    relayPublishes: RelayPublishes(relayManager: relayManager),
+    signerFactory: kIsWeb
+        ? const WebSignerFactory()
+        : const Bip340SignerFactory(),
     defaultBunkerRelays: const [
       'wss://relay.nmail.li',
       'wss://relay.primal.net',
     ],
   );
-  Repository.bunker = bunker;
 
   final repository = Repository();
   await repository.loadApp();
@@ -61,7 +75,6 @@ class MainApp extends StatelessWidget {
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
-          ndk_flutter.AppLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         theme: appTheme(Brightness.light),

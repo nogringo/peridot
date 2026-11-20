@@ -32,9 +32,9 @@ class TrustLevelView extends StatelessWidget {
               children: [
                 TrustLevelOptionsView(
                   appMode: appMode,
-                  optionMode: AuthorisationMode.allwaysAsk,
+                  optionMode: AuthorisationMode.alwaysAsk,
                   onSelected: () => controller.updateAuthorisationMode(
-                    AuthorisationMode.allwaysAsk,
+                    AuthorisationMode.alwaysAsk,
                   ),
                 ),
                 SizedBox(height: 8),

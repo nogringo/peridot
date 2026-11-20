@@ -27,6 +27,12 @@ class EnabledAppView extends StatelessWidget {
             value: controller.app!.removeClientTag,
             onChanged: controller.removeClientTagChange,
           ),
+          SwitchListTile(
+            title: Text(l10n.listenOnUserPubkey),
+            subtitle: Text(l10n.listenOnUserPubkeyDescription),
+            value: controller.app!.listenOnUserPubkey,
+            onChanged: controller.listenOnUserPubkeyChange,
+          ),
         ],
       ),
     );

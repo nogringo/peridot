@@ -71,7 +71,7 @@ void main() {
         await tester.pumpWidget(
           localizedApp(
             trustLevelOptions(
-              appMode: AuthorisationMode.allwaysAsk,
+              appMode: AuthorisationMode.alwaysAsk,
               onSelected: (_) {},
             ),
             theme: theme,
@@ -91,7 +91,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           trustLevelOptions(
-            appMode: AuthorisationMode.allwaysAsk,
+            appMode: AuthorisationMode.alwaysAsk,
             onSelected: (_) {},
           ),
         ),
@@ -125,7 +125,7 @@ void main() {
       await tester.pumpWidget(
         localizedApp(
           trustLevelOptions(
-            appMode: AuthorisationMode.allwaysAsk,
+            appMode: AuthorisationMode.alwaysAsk,
             onSelected: (mode) => selected = mode,
           ),
         ),

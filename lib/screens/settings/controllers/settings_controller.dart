@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
@@ -87,7 +87,7 @@ class SettingsController extends Controller {
   }
 
   void copyNpubToClipboard(BuildContext context, String pubkey) {
-    final npub = Nip19.encodePubKey(pubkey);
+    final npub = Npub(pubkey).encode();
     Clipboard.setData(ClipboardData(text: npub));
     showCopyToast(context);
   }

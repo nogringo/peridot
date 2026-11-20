@@ -1,9 +1,8 @@
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:flutter/services.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:toastification/toastification.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
 import 'package:nip49/nip49.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -37,17 +36,13 @@ class BackupAccountController extends Controller {
     }
 
     try {
-      // Get the account and its private key
-      final account = Repository.ndk.accounts.accounts[pubkey];
-      if (account == null) {
+      final privateKey = Repository.to.privateKeyOf(pubkey);
+      if (privateKey == null) {
         throw Exception('Account not found');
       }
 
-      final signer = account.signer as NdkEventSigner;
-      final privateKey = signer.privateKey;
-
       // Encrypt with NIP-49
-      final encryptedKey = await Nip49.encrypt(privateKey!, password);
+      final encryptedKey = await Nip49.encrypt(privateKey, password);
 
       // Copy to clipboard
       await Clipboard.setData(ClipboardData(text: encryptedKey));
@@ -74,17 +69,13 @@ class BackupAccountController extends Controller {
   Future<void> copyUnsecureBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      // Get the account and its private key
-      final account = Repository.ndk.accounts.accounts[pubkey];
-      if (account == null) {
+      final privateKey = Repository.to.privateKeyOf(pubkey);
+      if (privateKey == null) {
         throw Exception('Account not found');
       }
 
-      final signer = account.signer as NdkEventSigner;
-      final privateKey = signer.privateKey;
-
       // Convert to nsec format
-      final nsec = Nip19.encodePrivateKey(privateKey!);
+      final nsec = Nsec(privateKey).encode();
 
       // Copy to clipboard
       await Clipboard.setData(ClipboardData(text: nsec));

@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ndk_flutter/widgets/widgets.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
@@ -89,10 +88,7 @@ class _RequestPageState extends State<RequestPage> {
                     cursor: SystemMouseCursors.click,
                     child: GestureDetector(
                       onTap: () => _navigateToApp(context, app),
-                      child: NPicture(
-                        ndkFlutter: Repository.ndkFlutter,
-                        pubkey: app.userPubkey,
-                      ),
+                      child: ProfilePicture(pubkey: app.userPubkey),
                     ),
                   ),
                 ),

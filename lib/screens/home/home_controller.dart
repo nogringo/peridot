@@ -25,14 +25,10 @@ class AppWithRequests {
 class HomeController extends Controller {
   static void allowForever({required String command, required App app}) {
     Repository.bunker.allowForever(command: command, app: app);
-    Repository.to.update();
-    Repository.to.saveBunkerState();
   }
 
   static void rejectForever({required String command, required App app}) {
     Repository.bunker.rejectForever(command: command, app: app);
-    Repository.to.update();
-    Repository.to.saveBunkerState();
   }
 
   static List<AppWithRequests> getSortedApps(

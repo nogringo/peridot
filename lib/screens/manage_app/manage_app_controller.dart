@@ -10,21 +10,21 @@ import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:sembast/sembast.dart';
 
 class ManageAppController extends Controller {
-  App? app;
+  final String appPubkey;
   final renameController = TextEditingController();
   final renameFocusNode = FocusNode();
 
   String selectedPubkey = "";
 
-  ManageAppController(String appPubkey) {
-    app = Repository.bunker.apps
-        .where((a) => a.appPubkey == appPubkey)
-        .firstOrNull;
+  App? get app =>
+      Repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
 
+  ManageAppController(this.appPubkey) {
+    final app = this.app;
     if (app != null) {
       renameController.text =
-          app!.name ?? AppLocalizations.of(AppRoutes.context)!.unnamedApp;
-      selectedPubkey = app!.userPubkey;
+          app.name ?? AppLocalizations.of(AppRoutes.context)!.unnamedApp;
+      selectedPubkey = app.userPubkey;
     }
 
     // Listen to focus changes to auto-save
@@ -44,11 +44,14 @@ class ManageAppController extends Controller {
     saveRename();
   }
 
-  void togglePermission(Permission permission) async {
+  void togglePermission(Permission permission) {
     if (app == null) return;
 
-    permission.isAllowed = !permission.isAllowed;
-    await Repository.to.saveBunkerState();
+    if (permission.isAllowed) {
+      Repository.bunker.rejectForever(command: permission.command, app: app!);
+    } else {
+      Repository.bunker.allowForever(command: permission.command, app: app!);
+    }
     update();
   }
 
@@ -62,10 +65,8 @@ class ManageAppController extends Controller {
       return;
     }
 
-    app!.name = newName;
+    Repository.bunker.updateApp(app!.copyWith(name: newName));
     update();
-    Repository.to.update();
-    await Repository.to.saveBunkerState();
   }
 
   void deleteApp(BuildContext context) async {
@@ -95,25 +96,31 @@ class ManageAppController extends Controller {
     if (confirmed == true) {
       await Repository.to.removeApp(app!);
       if (context.mounted) Navigator.pop(context);
-      await Repository.to.saveBunkerState();
     }
   }
 
   void updateAuthorisationMode(AuthorisationMode value) {
-    app!.authorisationMode = value;
+    Repository.bunker.updateApp(app!.copyWith(authorisationMode: value));
     update();
   }
 
   void appEnableChange(bool value) {
-    app!.isEnabled = value;
+    if (value) {
+      Repository.bunker.enableApp(app!);
+    } else {
+      Repository.bunker.disableApp(app!);
+    }
     update();
-    Repository.to.saveBunkerState();
   }
 
   void removeClientTagChange(bool value) {
-    app!.removeClientTag = value;
+    Repository.bunker.updateApp(app!.copyWith(removeClientTag: value));
     update();
-    Repository.to.saveBunkerState();
+  }
+
+  void listenOnUserPubkeyChange(bool value) {
+    Repository.bunker.updateApp(app!.copyWith(listenOnUserPubkey: value));
+    update();
   }
 
   void openSwitchAccountDialog(BuildContext context) {
@@ -129,10 +136,9 @@ class ManageAppController extends Controller {
   }
 
   void switchAccount(BuildContext context) {
-    app!.userPubkey = selectedPubkey;
+    Repository.bunker.updateApp(app!.copyWith(userPubkey: selectedPubkey));
     update();
     Navigator.pop(context);
-    Repository.to.saveBunkerState();
   }
 
   void openReqScreen(BuildContext context, Nip46Request reqObj) {

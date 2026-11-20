@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
@@ -30,16 +30,10 @@ class LoggedAccountsView extends StatelessWidget {
               ...Repository.to.usersPubkeys.map((pubkey) {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: NPicture(
-                    ndkFlutter: Repository.ndkFlutter,
-                    pubkey: pubkey,
-                  ),
-                  title: NName(
-                    ndkFlutter: Repository.ndkFlutter,
-                    pubkey: pubkey,
-                  ),
+                  leading: ProfilePicture(pubkey: pubkey),
+                  title: ProfileName(pubkey: pubkey),
                   subtitle: Text(
-                    Nip19.encodePubKey(pubkey),
+                    Npub(pubkey).encode(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

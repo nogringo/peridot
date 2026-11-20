@@ -1,8 +1,8 @@
 import 'dart:convert';
 
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:flutter/material.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk_flutter/widgets/widgets.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
@@ -57,24 +57,11 @@ class _Kind3WidgetState extends State<Kind3Widget> {
         }
       }
 
-      // Fetch current kind 3 event from relays
-      final filter = Filter(kinds: [3], authors: [widget.userPubkey], limit: 1);
-
-      final ndk = Repository.ndk;
-      final response = ndk.requests.query(filter: filter);
-
-      await for (final event in response.stream) {
-        final currentTags = event.tags;
-
-        // Extract current follows from p tags
-        for (final tag in currentTags) {
-          if (tag.isNotEmpty && tag[0] == 'p') {
-            if (tag.length > 1) {
-              currentFollows.add(tag[1]);
-            }
-          }
-        }
-        break; // Only need the first (most recent) event
+      final current = await Repository.contactListFetcher.fetch(
+        widget.userPubkey,
+      );
+      for (final tag in current?.tags ?? const <List<String>>[]) {
+        if (tag.length > 1 && tag[0] == 'p') currentFollows.add(tag[1]);
       }
 
       // Calculate differences
@@ -224,22 +211,14 @@ class _FollowCard extends StatelessWidget {
         color: color.withValues(alpha: 0.05),
       ),
       child: ListTile(
-        leading: NPicture(
-          ndkFlutter: Repository.ndkFlutter,
-          pubkey: pubkey,
-          circleAvatarRadius: 20,
-        ),
-        title: NName(
-          ndkFlutter: Repository.ndkFlutter,
+        leading: ProfilePicture(pubkey: pubkey, radius: 20),
+        title: ProfileName(
           pubkey: pubkey,
           style: Theme.of(
             context,
           ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text(
-          Nip19.encodePubKey(pubkey),
-          overflow: TextOverflow.ellipsis,
-        ),
+        subtitle: Text(Npub(pubkey).encode(), overflow: TextOverflow.ellipsis),
       ),
     );
   }

@@ -52,6 +52,8 @@ class RequestController extends Controller {
   void rejectOnce(BuildContext context) async {
     Navigator.pop(context);
 
+    Repository.bunker.rejectRequest(request!.originalRequest);
+
     request!.status = BunkerRequestStatus.blocked;
     var store = stringMapStoreFactory.store('requests');
     await store
@@ -66,9 +68,6 @@ class RequestController extends Controller {
       command: request!.originalRequest.commandString,
       app: app!,
     );
-
-    Repository.to.update();
-    Repository.to.saveBunkerState();
 
     var store = stringMapStoreFactory.store('requests');
     final finder = Finder(
@@ -103,9 +102,6 @@ class RequestController extends Controller {
       app: app!,
     );
 
-    Repository.to.update();
-    Repository.to.saveBunkerState();
-
     var store = stringMapStoreFactory.store('requests');
     final finder = Finder(
       filter: Filter.custom((record) {
@@ -126,6 +122,7 @@ class RequestController extends Controller {
       final pendingRequest = BunkerRequest.fromJson(
         snapshot.value as Map<String, dynamic>,
       );
+      Repository.bunker.rejectRequest(pendingRequest.originalRequest);
       pendingRequest.status = BunkerRequestStatus.blocked;
       store
           .record(pendingRequest.originalRequest.id)

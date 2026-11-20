@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
@@ -19,24 +16,15 @@ import 'package:sembast/sembast_memory.dart';
 import '../helpers/fixtures.dart';
 
 final l10n = AppLocalizationsEn();
-final user = Bip340.generatePrivateKey().publicKey;
-final appPubkey = Bip340.generatePrivateKey().publicKey;
-final bunkerPubkey = Bip340.generatePrivateKey().publicKey;
+final user = Bip340.generateKeyPair().publicKey;
+final appPubkey = Bip340.generateKeyPair().publicKey;
+final bunkerPubkey = Bip340.generateKeyPair().publicKey;
 
 void main() {
   var dbCount = 0;
 
   setUpAll(() {
-    final ndk = Ndk(
-      NdkConfig(
-        eventVerifier: Bip340EventVerifier(),
-        cache: MemCacheManager(),
-        bootstrapRelays: const [],
-      ),
-    );
-    Repository.ndk = ndk;
-    Repository.ndkFlutter = NdkFlutter(ndk: ndk);
-    Repository.bunker = Bunker(ndk: ndk, defaultBunkerRelays: const []);
+    setUpRepositoryDependencies();
     Repository.to = Repository();
     SettingsController.to = SettingsController();
     NotificationService.to = NotificationService();
@@ -47,9 +35,9 @@ void main() {
       'routes_${dbCount++}',
     );
     Repository.to.usersPubkeys = {user};
-    Repository.bunker.apps = [
+    setBunkerApps([
       app(appPubkey: appPubkey, bunkerPubkey: bunkerPubkey, userPubkey: user),
-    ];
+    ]);
   });
 
   tearDown(() => Repository.to.db.close());

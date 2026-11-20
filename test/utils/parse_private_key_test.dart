@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/utils/parse_private_key.dart';
 
 Matcher throwsPrivateKeyError(PrivateKeyError error) {
@@ -10,10 +10,10 @@ Matcher throwsPrivateKeyError(PrivateKeyError error) {
 }
 
 void main() {
-  final keyPair = Bip340.generatePrivateKey();
-  final hex = keyPair.privateKey!;
-  final nsec = Nip19.encodePrivateKey(hex);
-  final npub = Nip19.encodePubKey(keyPair.publicKey);
+  final keyPair = Bip340.generateKeyPair();
+  final hex = keyPair.privateKey;
+  final nsec = Nsec(hex).encode();
+  final npub = Npub(keyPair.publicKey).encode();
 
   group('parsePrivateKey accepts', () {
     test('a hex key', () => expect(parsePrivateKey(hex), hex));

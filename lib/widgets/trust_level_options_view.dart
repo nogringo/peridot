@@ -22,7 +22,7 @@ class TrustLevelOptionsView extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final borderRadius = BorderRadius.circular(16);
     final (title, subtitle) = switch (optionMode) {
-      AuthorisationMode.allwaysAsk => (
+      AuthorisationMode.alwaysAsk => (
         l10n.alwaysAskPermission,
         l10n.alwaysAskPermissionDescription,
       ),

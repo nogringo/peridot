@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
 class RemoveAccountDialog extends StatelessWidget {
@@ -11,7 +10,7 @@ class RemoveAccountDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final npub = Nip19.encodePubKey(pubkey);
+    final npub = Npub(pubkey).encode();
     final l10n = AppLocalizations.of(context)!;
 
     return AlertDialog(
@@ -22,14 +21,13 @@ class RemoveAccountDialog extends StatelessWidget {
         children: [
           Row(
             children: [
-              NPicture(ndkFlutter: Repository.ndkFlutter, pubkey: pubkey),
+              ProfilePicture(pubkey: pubkey),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    NName(
-                      ndkFlutter: Repository.ndkFlutter,
+                    ProfileName(
                       pubkey: pubkey,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),

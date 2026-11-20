@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:nip49/nip49.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -105,6 +105,6 @@ class AddPrivkeyController extends Controller {
   }
 
   void createAccount() {
-    addAccount(Bip340.generatePrivateKey().privateKey!);
+    addAccount(Bip340.generateKeyPair().privateKey);
   }
 }

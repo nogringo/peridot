@@ -7,6 +7,13 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
+  dostr_bip340: ^0.1.0
+  dostr_core: ^0.1.1
+  dostr_fetchers: ^0.1.0
+  dostr_nip19: ^0.1.0
+  dostr_noble: ^0.1.0
+  dostr_rust_verifier: ^0.1.0
+  dostr_string_color: ^0.1.0
   flutter:
     sdk: flutter
   flutter_local_notifications: ^22.3.1
@@ -20,10 +27,8 @@ dependencies:
     git:
       url: https://github.com/ashim-kr-saha/launch_at_startup.git
       ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
-  ndk: ^0.10.1-dev.1
-  ndk_flutter: ^0.10.1-dev.1
   nip49: ^1.2.0
-  nostr_bunker: ^1.4.1
+  nostr_bunker: ^2.0.0
   path: ^1.9.1
   path_provider: ^2.1.6
   sembast: ^3.8.11

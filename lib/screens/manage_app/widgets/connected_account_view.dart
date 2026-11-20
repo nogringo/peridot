@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:ndk/shared/nips/nip19/nip19.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
@@ -25,15 +24,9 @@ class ConnectedAccountView extends StatelessWidget {
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: NPicture(
-              ndkFlutter: Repository.ndkFlutter,
-              pubkey: controller.app!.userPubkey,
-            ),
-            title: NName(
-              ndkFlutter: Repository.ndkFlutter,
-              pubkey: controller.app!.userPubkey,
-            ),
-            subtitle: Text(Nip19.encodePubKey(controller.app!.appPubkey)),
+            leading: ProfilePicture(pubkey: controller.app!.userPubkey),
+            title: ProfileName(pubkey: controller.app!.userPubkey),
+            subtitle: Text(Npub(controller.app!.appPubkey).encode()),
             trailing: IconButton(
               tooltip: l10n.switchAccount,
               onPressed: () => controller.openSwitchAccountDialog(context),

@@ -1,4 +1,4 @@
-import 'package:ndk/shared/nips/nip19/nip19.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 
 enum PrivateKeyError {
   empty,
@@ -39,9 +39,8 @@ String parsePrivateKey(String input) {
   if (input.startsWith('npub1')) throw invalid(PrivateKeyError.publicKey);
 
   if (input.startsWith('nsec1')) {
-    // Nip19.decode returns '' instead of throwing on an invalid nsec.
-    final hex = Nip19.decode(input);
-    if (hex.length != 64 || !_hex.hasMatch(hex) || !_isInCurveRange(hex)) {
+    final hex = Nsec.tryDecode(input)?.privateKey;
+    if (hex == null || !_isInCurveRange(hex)) {
       throw invalid(PrivateKeyError.invalidNsec);
     }
     return hex;

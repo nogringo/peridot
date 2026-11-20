@@ -119,6 +119,8 @@
   "useTorComingSoon": "Instrada le connessioni attraverso la rete Tor per una maggiore privacy (Prossimamente)",
   "removeClientTag": "Rimuovi il tag client",
   "removeClientTagDescription": "Rimuovi automaticamente il tag client dagli eventi prima di firmarli per questa app",
+  "listenOnUserPubkey": "Accetta le richieste inviate alla tua chiave pubblica",
+  "listenOnUserPubkeyDescription": "Per le app che si rivolgono alla tua chiave pubblica invece che alla chiave del bunker. I relay di questa app vedranno la tua chiave pubblica.",
 
   "continueButton": "Continua",
   "bunkerUrlCopiedSuccessfully": "URL bunker copiato correttamente",

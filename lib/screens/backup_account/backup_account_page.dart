@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/backup_account/backup_account_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
@@ -36,11 +35,8 @@ class _BackupAccountPageState extends State<BackupAccountPage> {
         children: [
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: NPicture(
-              ndkFlutter: Repository.ndkFlutter,
-              pubkey: pubkey,
-            ),
-            title: NName(ndkFlutter: Repository.ndkFlutter, pubkey: pubkey),
+            leading: ProfilePicture(pubkey: pubkey),
+            title: ProfileName(pubkey: pubkey),
           ),
           SizedBox(height: 16),
           SecureBackupView(controller: controller),

@@ -472,6 +472,14 @@
   "@removeClientTagDescription": {
     "description": "Description for remove client tag setting for this app"
   },
+  "listenOnUserPubkey": "Accept requests sent to your public key",
+  "@listenOnUserPubkey": {
+    "description": "Setting to also take the requests this app sends to the user public key instead of the bunker key"
+  },
+  "listenOnUserPubkeyDescription": "For apps that address your public key instead of the bunker key. This app's relays will see your public key.",
+  "@listenOnUserPubkeyDescription": {
+    "description": "Description for the listen on user public key setting for this app"
+  },
 
   "continueButton": "Continue",
   "@continueButton": {

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ndk/ndk.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
-import 'package:ndk_flutter/ndk_flutter.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
@@ -23,8 +20,8 @@ import 'package:sembast/sembast_memory.dart';
 import '../helpers/fixtures.dart';
 
 final l10n = AppLocalizationsEn();
-final firstUser = Bip340.generatePrivateKey().publicKey;
-final secondUser = Bip340.generatePrivateKey().publicKey;
+final firstUser = Bip340.generateKeyPair().publicKey;
+final secondUser = Bip340.generateKeyPair().publicKey;
 
 Widget testApp(Widget home, {ThemeData? theme}) {
   return MaterialApp(
@@ -36,7 +33,7 @@ Widget testApp(Widget home, {ThemeData? theme}) {
   );
 }
 
-// NPicture and NName query metadata from relays, and each query keeps a 5 s timeout timer.
+// ProfilePicture and ProfileName start metadata lookups, which keep timers.
 Future<void> drainMetadataRequests(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 6));
@@ -47,16 +44,7 @@ void main() {
 
   // Repository's dependencies are `static late final`: set once per file.
   setUpAll(() {
-    final ndk = Ndk(
-      NdkConfig(
-        eventVerifier: Bip340EventVerifier(),
-        cache: MemCacheManager(),
-        bootstrapRelays: const [],
-      ),
-    );
-    Repository.ndk = ndk;
-    Repository.ndkFlutter = NdkFlutter(ndk: ndk);
-    Repository.bunker = Bunker(ndk: ndk, defaultBunkerRelays: const []);
+    setUpRepositoryDependencies();
     Repository.to = Repository();
   });
 
@@ -65,7 +53,7 @@ void main() {
       'test_${dbCount++}',
     );
     Repository.to.usersPubkeys = {firstUser, secondUser};
-    Repository.bunker.apps = [
+    setBunkerApps([
       app(
         appPubkey: 'app1',
         bunkerPubkey: 'bunker',
@@ -78,7 +66,7 @@ void main() {
         userPubkey: firstUser,
         name: 'Beta',
       ),
-    ];
+    ]);
   });
 
   tearDown(() => Repository.to.db.close());

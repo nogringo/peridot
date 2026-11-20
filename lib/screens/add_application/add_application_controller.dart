@@ -3,7 +3,6 @@ import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
-import 'package:ndk/ndk.dart' hide NostrConnect;
 import 'package:peridot/controllers/repository.dart';
 
 class AddApplicationController extends Controller {
@@ -12,7 +11,6 @@ class AddApplicationController extends Controller {
   late String selectedPubkey;
   String? bunkerUrl;
   String? currentSecret;
-  NdkResponse? bunkerSubscription;
   App? app;
 
   bool isNostrConnectConnecting = false;
@@ -52,23 +50,24 @@ class AddApplicationController extends Controller {
 
   AddApplicationController() {
     selectedPubkey = Repository.to.usersPubkeys.first;
-    if (Repository.ndk.accounts.accounts.length == 1) {
+    if (Repository.to.usersPubkeys.length == 1) {
       chooseAccountStepDone();
     }
   }
 
   @override
   void dispose() {
-    stopListeningBunker();
+    if (bunkerUrl != null) Repository.bunker.cancelBunkerUrl(bunkerUrl!);
     nostrConnectFieldController.dispose();
     appNameFieldController.dispose();
     super.dispose();
   }
 
-  Future<void> stopListeningBunker() async {
-    if (bunkerSubscription == null) return;
-    final subId = bunkerSubscription!.requestId;
-    await Repository.ndk.requests.closeSubscription(subId);
+  void _reloadApp() {
+    final bunkerPubkey = app?.bunkerPubkey;
+    app = Repository.bunker.apps
+        .where((app) => app.bunkerPubkey == bunkerPubkey)
+        .firstOrNull;
   }
 
   void copyBunkerUrl() {
@@ -104,11 +103,17 @@ class AddApplicationController extends Controller {
     isNostrConnectConnecting = true;
     update();
 
+    final nostrConnect = NostrConnectUrl.fromUrl(
+      nostrConnectFieldController.text.trim(),
+    );
     app = await Repository.bunker.connectApp(
       userPubkey: selectedPubkey,
-      nostrConnect: NostrConnectUrl.fromUrl(
-        nostrConnectFieldController.text.trim(),
-      ),
+      nostrConnect: nostrConnect,
+      // Granted until the user turns them off on the next step
+      permissions: [
+        for (final command in nostrConnect.requestedPermissions)
+          Permission(command: command),
+      ],
     );
 
     isNostrConnectConnecting = false;
@@ -127,19 +132,26 @@ class AddApplicationController extends Controller {
 
   void togglePermission(Permission permission) {
     if (app == null) return;
-    permission.isAllowed = !permission.isAllowed;
+    if (permission.isAllowed) {
+      Repository.bunker.rejectForever(command: permission.command, app: app!);
+    } else {
+      Repository.bunker.allowForever(command: permission.command, app: app!);
+    }
+    _reloadApp();
     update();
   }
 
   void finish(BuildContext context) async {
-    app!.isEnabled = true;
-
     final newName = appNameFieldController.text;
-    if (newName.isNotEmpty) {
-      app!.name = newName;
-    }
-
-    app!.authorisationMode = appAuthorisationMode;
+    Repository.bunker.updateApp(
+      app!.copyWith(
+        isEnabled: true,
+        name: newName.isNotEmpty ? newName : null,
+        authorisationMode: appAuthorisationMode,
+      ),
+    );
+    _reloadApp();
+    if (app == null) return;
 
     final requests = await Repository.to.getPendingAndBlockedRequests(
       appPubkey: app!.appPubkey,
@@ -152,7 +164,5 @@ class AddApplicationController extends Controller {
     Repository.to.update();
 
     if (context.mounted) Navigator.pop(context);
-
-    Repository.to.saveBunkerState();
   }
 }

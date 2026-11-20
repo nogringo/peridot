@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ndk/shared/nips/nip01/bip340.dart';
+import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:nip49/nip49.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
@@ -23,7 +23,7 @@ void main() {
   });
 
   test('decrypts a backup whose password has uppercase letters', () async {
-    final privateKey = Bip340.generatePrivateKey().privateKey!;
+    final privateKey = Bip340.generateKeyPair().privateKey;
     final ncryptsec = await Nip49.encrypt(privateKey, 'Correct Horse');
 
     controller.privkeyFieldController.text = ncryptsec;
@@ -46,7 +46,7 @@ void main() {
 
     Future<String> newNcryptsec(WidgetTester tester) async {
       final ncryptsec = await tester.runAsync(
-        () => Nip49.encrypt(Bip340.generatePrivateKey().privateKey!, 'right'),
+        () => Nip49.encrypt(Bip340.generateKeyPair().privateKey, 'right'),
       );
       return ncryptsec!;
     }

@@ -119,6 +119,8 @@
   "useTorComingSoon": "Ohjaa yhteydet Tor-verkon kautta paremman yksityisyyden vuoksi (tulossa pian)",
   "removeClientTag": "Poista client-tagi",
   "removeClientTagDescription": "Poista client-tagi automaattisesti tämän sovelluksen tapahtumista ennen allekirjoitusta",
+  "listenOnUserPubkey": "Hyväksy julkiseen avaimeesi lähetetyt pyynnöt",
+  "listenOnUserPubkeyDescription": "Sovelluksille, jotka lähettävät pyyntönsä julkiseen avaimeesi bunkerin avaimen sijaan. Tämän sovelluksen releet näkevät julkisen avaimesi.",
 
   "continueButton": "Jatka",
   "bunkerUrlCopiedSuccessfully": "Bunker-osoite kopioitu",
