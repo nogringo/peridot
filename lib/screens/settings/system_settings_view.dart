@@ -14,6 +14,45 @@ class SystemSettingsView extends StatelessWidget {
     final notificationService = NotificationService.to;
     final l10n = AppLocalizations.of(context)!;
 
+    final toggles = [
+      if (settingsController.supportsAutoStart)
+        ListenableBuilder(
+          listenable: settingsController,
+          builder: (context, _) => SwitchListTile(
+            title: Text(l10n.startOnSystemStartup),
+            subtitle: Text(l10n.startOnSystemStartupDescription),
+            value: settingsController.isAutoStartEnabled,
+            onChanged: (value) async {
+              await settingsController.toggleAutoStart();
+            },
+          ),
+        ),
+      if (TrayService.isSupported)
+        ValueListenableBuilder(
+          valueListenable: TrayService.to.closeToTray,
+          builder: (context, closeToTray, _) => SwitchListTile(
+            title: Text(l10n.closeToTray),
+            subtitle: Text(l10n.closeToTrayDescription),
+            value: closeToTray,
+            onChanged: TrayService.to.setCloseToTray,
+          ),
+        ),
+      if (NotificationService.isSupported)
+        ValueListenableBuilder(
+          valueListenable: notificationService.isNotificationEnabled,
+          builder: (context, isNotificationEnabled, _) => SwitchListTile(
+            title: Text(l10n.notifications),
+            subtitle: Text(l10n.notificationsDescription),
+            value: isNotificationEnabled,
+            onChanged: (value) async {
+              await notificationService.setNotificationsEnabled(value);
+            },
+          ),
+        ),
+    ];
+
+    if (toggles.isEmpty) return const SizedBox.shrink();
+
     return BorderAreaView(
       padding: EdgeInsets.symmetric(vertical: 16),
       child: Column(
@@ -27,39 +66,7 @@ class SystemSettingsView extends StatelessWidget {
             ),
           ),
           SizedBox(height: 16),
-          if (settingsController.supportsAutoStart)
-            ListenableBuilder(
-              listenable: settingsController,
-              builder: (context, _) => SwitchListTile(
-                title: Text(l10n.startOnSystemStartup),
-                subtitle: Text(l10n.startOnSystemStartupDescription),
-                value: settingsController.isAutoStartEnabled,
-                onChanged: (value) async {
-                  await settingsController.toggleAutoStart();
-                },
-              ),
-            ),
-          if (TrayService.isSupported)
-            ValueListenableBuilder(
-              valueListenable: TrayService.to.closeToTray,
-              builder: (context, closeToTray, _) => SwitchListTile(
-                title: Text(l10n.closeToTray),
-                subtitle: Text(l10n.closeToTrayDescription),
-                value: closeToTray,
-                onChanged: TrayService.to.setCloseToTray,
-              ),
-            ),
-          ValueListenableBuilder(
-            valueListenable: notificationService.isNotificationEnabled,
-            builder: (context, isNotificationEnabled, _) => SwitchListTile(
-              title: Text(l10n.notifications),
-              subtitle: Text(l10n.notificationsDescription),
-              value: isNotificationEnabled,
-              onChanged: (value) async {
-                await notificationService.setNotificationsEnabled(value);
-              },
-            ),
-          ),
+          ...toggles,
           // Obx(
           //   () => SwitchListTile(
           //     title: Text(l10n.useTor),

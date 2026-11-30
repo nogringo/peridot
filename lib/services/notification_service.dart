@@ -42,9 +42,11 @@ class NotificationService {
   // Observable for notification enabled state
   final isNotificationEnabled = ValueNotifier(true);
 
+  static bool get isSupported =>
+      !kIsWeb || WebFlutterLocalNotificationsPlugin.isSupported;
+
   // The plugin reads window.Notification unguarded, which some browsers lack.
-  WebFlutterLocalNotificationsPlugin? get _webPlugin =>
-      WebFlutterLocalNotificationsPlugin.isSupported
+  WebFlutterLocalNotificationsPlugin? get _webPlugin => isSupported
       ? _notifications
             .resolvePlatformSpecificImplementation<
               WebFlutterLocalNotificationsPlugin
