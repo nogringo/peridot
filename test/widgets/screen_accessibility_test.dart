@@ -3,9 +3,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:peridot/controllers/repository.dart';
-import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
-import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
@@ -18,26 +16,11 @@ import 'package:peridot/widgets/not_found_page.dart';
 import 'package:sembast/sembast_memory.dart';
 
 import '../helpers/fixtures.dart';
+import '../helpers/test_app.dart';
 
 final l10n = AppLocalizationsEn();
 final firstUser = Bip340.generateKeyPair().publicKey;
 final secondUser = Bip340.generateKeyPair().publicKey;
-
-Widget testApp(Widget home, {ThemeData? theme}) {
-  return MaterialApp(
-    navigatorKey: AppRoutes.navigatorKey,
-    theme: theme,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
-  );
-}
-
-// ProfilePicture and ProfileName start metadata lookups, which keep timers.
-Future<void> drainMetadataRequests(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 6));
-}
 
 void main() {
   var dbCount = 0;

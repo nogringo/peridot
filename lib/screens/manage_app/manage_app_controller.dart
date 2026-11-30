@@ -3,11 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
-import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
-import 'package:peridot/screens/manage_app/rename_app_dialog.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
+import 'package:peridot/utils/app_actions.dart';
 import 'package:sembast/sembast.dart';
 
 class ManageAppController extends Controller {
@@ -34,44 +33,15 @@ class ManageAppController extends Controller {
   }
 
   Future<void> rename(BuildContext context) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => RenameAppDialog(name: app?.name),
-    );
-    if (name == null || app == null) return;
-
-    Repository.bunker.updateApp(app!.copyWith(name: name));
+    if (app == null) return;
+    await AppActions.rename(context, app!);
     update();
   }
 
   void deleteApp(BuildContext context) async {
     if (app == null) return;
-
-    final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.deleteApplication),
-        content: Text(
-          l10n.deleteApplicationConfirm(app!.name ?? l10n.unnamedApp),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.delete),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await Repository.to.removeApp(app!);
-      if (context.mounted) Navigator.pop(context);
-    }
+    final deleted = await AppActions.delete(context, app!);
+    if (deleted && context.mounted) Navigator.pop(context);
   }
 
   void updateAuthorisationMode(AuthorisationMode value) {
@@ -80,11 +50,7 @@ class ManageAppController extends Controller {
   }
 
   void appEnableChange(bool value) {
-    if (value) {
-      Repository.bunker.enableApp(app!);
-    } else {
-      Repository.bunker.disableApp(app!);
-    }
+    AppActions.setEnabled(app!, value);
     update();
   }
 

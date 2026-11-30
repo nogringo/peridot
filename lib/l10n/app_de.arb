@@ -357,6 +357,7 @@
   "fullyTrustDescription": "Alle Anfragen werden automatisch verarbeitet",
   "enableThisApp": "Diese App aktivieren",
   "enableThisAppDescription": "Wenn deaktiviert, werden alle Anfragen blockiert",
+  "appDisabled": "Deaktiviert",
   "appConfiguration": "App-Konfiguration",
   "finish": "Fertig",
   "trustLevel": "Vertrauensstufe",

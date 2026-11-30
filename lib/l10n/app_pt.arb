@@ -357,6 +357,7 @@
   "fullyTrustDescription": "Todos os pedidos são processados automaticamente",
   "enableThisApp": "Ativar esta aplicação",
   "enableThisAppDescription": "Quando está desativada, todos os pedidos são bloqueados",
+  "appDisabled": "Desativada",
   "appConfiguration": "Configuração da aplicação",
   "finish": "Concluir",
   "trustLevel": "Nível de confiança",

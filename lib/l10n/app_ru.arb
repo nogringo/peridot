@@ -358,6 +358,7 @@
   "fullyTrustDescription": "Все запросы обрабатываются автоматически",
   "enableThisApp": "Включить это приложение",
   "enableThisAppDescription": "При отключении все запросы блокируются",
+  "appDisabled": "Отключено",
   "appConfiguration": "Конфигурация приложения",
   "finish": "Завершить",
   "trustLevel": "Уровень доверия",

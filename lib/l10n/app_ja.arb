@@ -357,6 +357,7 @@
   "fullyTrustDescription": "すべてのリクエストが自動的に処理されます",
   "enableThisApp": "このアプリを有効化",
   "enableThisAppDescription": "無効にすると、すべてのリクエストがブロックされます",
+  "appDisabled": "無効",
   "appConfiguration": "アプリ設定",
   "finish": "完了",
   "trustLevel": "信頼レベル",

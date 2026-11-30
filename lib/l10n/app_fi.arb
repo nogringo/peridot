@@ -357,6 +357,7 @@
   "fullyTrustDescription": "Kaikki pyynnöt käsitellään automaattisesti",
   "enableThisApp": "Ota tämä sovellus käyttöön",
   "enableThisAppDescription": "Kun sovellus on pois käytöstä, kaikki pyynnöt estetään",
+  "appDisabled": "Poistettu käytöstä",
   "appConfiguration": "Sovelluksen määritys",
   "finish": "Valmis",
   "trustLevel": "Luottamustaso",

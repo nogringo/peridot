@@ -7,6 +7,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/home/widgets/app_context_menu.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/screens/home/widgets/no_apps_view.dart';
 
@@ -44,46 +45,8 @@ class ApplicationsView extends StatelessWidget {
                           maxWidth: homeTabMaxWidth,
                           padding: EdgeInsets.only(bottom: kToolbarHeight + 12),
                           itemCount: c.appsWithRequests.length,
-                          itemBuilder: (context, index) {
-                            final app = c.appsWithRequests[index];
-
-                            return ListTile(
-                              leading: ProfilePicture(
-                                pubkey: app.app.userPubkey,
-                              ),
-                              title: Text(
-                                app.app.name ?? l10n.unnamedApp,
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              trailing:
-                                  app.pending.isEmpty && app.blocked.isEmpty
-                                  ? null
-                                  : Wrap(
-                                      spacing: 8,
-                                      children: [
-                                        if (app.pending.isNotEmpty)
-                                          Chip(
-                                            shape: StadiumBorder(),
-                                            avatar: Icon(Icons.access_time),
-                                            label: Text(
-                                              app.pending.length.toString(),
-                                            ),
-                                          ),
-                                        if (app.blocked.isNotEmpty)
-                                          Chip(
-                                            shape: StadiumBorder(),
-                                            avatar: Icon(Icons.cancel),
-                                            label: Text(
-                                              app.blocked.length.toString(),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                              onTap: () => context.go(
-                                AppRoutes.manageApp(app.app.appPubkey),
-                              ),
-                            );
-                          },
+                          itemBuilder: (context, index) =>
+                              _AppTile(app: c.appsWithRequests[index]),
                         ),
                 ),
               ],
@@ -281,5 +244,64 @@ class ApplicationsView extends StatelessWidget {
   String _shortenPubkey(String pubkey) {
     final npub = Npub(pubkey).encode();
     return '${npub.substring(0, 12)}...';
+  }
+}
+
+const _grayscale = ColorFilter.matrix([
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0.2126, 0.7152, 0.0722, 0, 0, //
+  0, 0, 0, 1, 0, //
+]);
+
+class _AppTile extends StatelessWidget {
+  final AppWithRequests app;
+
+  const _AppTile({required this.app});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDisabled = !app.app.isEnabled;
+    final picture = ProfilePicture(pubkey: app.app.userPubkey);
+
+    return AppContextMenu(
+      app: app.app,
+      child: ListTile(
+        leading: isDisabled
+            ? ColorFiltered(colorFilter: _grayscale, child: picture)
+            : picture,
+        title: Text(
+          app.app.name ?? l10n.unnamedApp,
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: isDisabled
+                ? Theme.of(context).colorScheme.onSurfaceVariant
+                : null,
+          ),
+        ),
+        subtitle: isDisabled ? Text(l10n.appDisabled) : null,
+        trailing: app.pending.isEmpty && app.blocked.isEmpty
+            ? null
+            : Wrap(
+                spacing: 8,
+                children: [
+                  if (app.pending.isNotEmpty)
+                    Chip(
+                      shape: StadiumBorder(),
+                      avatar: Icon(Icons.access_time),
+                      label: Text(app.pending.length.toString()),
+                    ),
+                  if (app.blocked.isNotEmpty)
+                    Chip(
+                      shape: StadiumBorder(),
+                      avatar: Icon(Icons.cancel),
+                      label: Text(app.blocked.length.toString()),
+                    ),
+                ],
+              ),
+        onTap: () => context.go(AppRoutes.manageApp(app.app.appPubkey)),
+      ),
+    );
   }
 }

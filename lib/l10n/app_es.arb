@@ -357,6 +357,7 @@
   "fullyTrustDescription": "Todas las solicitudes se procesan automáticamente",
   "enableThisApp": "Habilitar esta aplicación",
   "enableThisAppDescription": "Cuando está deshabilitada, todas las solicitudes se bloquean",
+  "appDisabled": "Desactivada",
   "appConfiguration": "Configuración de la aplicación",
   "finish": "Finalizar",
   "trustLevel": "Nivel de confianza",

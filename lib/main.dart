@@ -4,6 +4,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_noble/dostr_noble.dart';
 import 'package:dostr_rust_verifier/dostr_rust_verifier.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nostr_bunker/nostr_bunker.dart';
 import 'package:peridot/config.dart';
@@ -18,6 +19,8 @@ import 'package:toastification/toastification.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Otherwise the browser menu covers the app's own right-click menus.
+  if (kIsWeb) await BrowserContextMenu.disableContextMenu();
 
   final relayManager = RelayManager(
     nostrTransportFactory: webSocketTransportFactory(),

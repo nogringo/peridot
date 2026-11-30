@@ -1427,6 +1427,10 @@
   "@enableThisAppDescription": {
     "description": "Enable app toggle description"
   },
+  "appDisabled": "Disabled",
+  "@appDisabled": {
+    "description": "Shown under an app in the list when the app is disabled"
+  },
   "appConfiguration": "App configuration",
   "@appConfiguration": {
     "description": "Stepper step title for app configuration"
