@@ -27,6 +27,8 @@
   "nostrConnect": "Nostr Connect",
   "appName": "Nome dell'app",
   "enterAppName": "Inserisci il nome dell'app",
+  "rename": "Rinomina",
+  "save": "Salva",
   "addThisApp": "Aggiungi questa app",
   "requestedPermissions": "Permessi richiesti",
   "noSpecificPermissionsRequested": "Nessun permesso specifico richiesto",

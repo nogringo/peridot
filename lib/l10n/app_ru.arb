@@ -27,6 +27,8 @@
   "nostrConnect": "Nostr Connect",
   "appName": "Название приложения",
   "enterAppName": "Введите название приложения",
+  "rename": "Переименовать",
+  "save": "Сохранить",
   "addThisApp": "Добавить это приложение",
   "requestedPermissions": "Запрошенные разрешения",
   "noSpecificPermissionsRequested": "Конкретные разрешения не запрошены",

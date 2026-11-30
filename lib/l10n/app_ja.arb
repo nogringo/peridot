@@ -27,6 +27,8 @@
   "nostrConnect": "Nostr コネクト",
   "appName": "アプリケーション名",
   "enterAppName": "アプリケーション名を入力",
+  "rename": "名前を変更",
+  "save": "保存",
   "addThisApp": "このアプリを追加",
   "requestedPermissions": "要求された権限",
   "noSpecificPermissionsRequested": "特定の権限は要求されていません",

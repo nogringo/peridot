@@ -6,13 +6,12 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/screens/manage_app/rename_app_dialog.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:sembast/sembast.dart';
 
 class ManageAppController extends Controller {
   final String appPubkey;
-  final renameController = TextEditingController();
-  final renameFocusNode = FocusNode();
 
   String selectedPubkey = "";
 
@@ -20,28 +19,7 @@ class ManageAppController extends Controller {
       Repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
 
   ManageAppController(this.appPubkey) {
-    final app = this.app;
-    if (app != null) {
-      renameController.text =
-          app.name ?? AppLocalizations.of(AppRoutes.context)!.unnamedApp;
-      selectedPubkey = app.userPubkey;
-    }
-
-    // Listen to focus changes to auto-save
-    renameFocusNode.addListener(_onFocusChange);
-  }
-
-  @override
-  void dispose() {
-    renameFocusNode.removeListener(_onFocusChange);
-    renameController.dispose();
-    renameFocusNode.dispose();
-    super.dispose();
-  }
-
-  void _onFocusChange() {
-    if (renameFocusNode.hasFocus) return;
-    saveRename();
+    selectedPubkey = app?.userPubkey ?? "";
   }
 
   void togglePermission(Permission permission) {
@@ -55,17 +33,14 @@ class ManageAppController extends Controller {
     update();
   }
 
-  void saveRename() async {
-    if (app == null) return;
+  Future<void> rename(BuildContext context) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => RenameAppDialog(name: app?.name),
+    );
+    if (name == null || app == null) return;
 
-    final newName = renameController.text.trim();
-    if (newName.isEmpty) {
-      renameController.text =
-          app!.name ?? AppLocalizations.of(AppRoutes.context)!.unnamedApp;
-      return;
-    }
-
-    Repository.bunker.updateApp(app!.copyWith(name: newName));
+    Repository.bunker.updateApp(app!.copyWith(name: name));
     update();
   }
 

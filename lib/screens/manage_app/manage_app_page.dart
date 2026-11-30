@@ -53,16 +53,20 @@ class _ManageAppPageState extends State<ManageAppPage> {
         }
         return Scaffold(
           appBar: AppBar(
-            title: TextField(
-              controller: controller.renameController,
-              focusNode: controller.renameFocusNode,
-              style: Theme.of(context).textTheme.titleLarge,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-              onSubmitted: (_) => controller.saveRename(),
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    app.name ?? l10n.unnamedApp,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => controller.rename(context),
+                  tooltip: l10n.rename,
+                  icon: Icon(Icons.edit_outlined),
+                ),
+              ],
             ),
             actions: [
               TextButton.icon(

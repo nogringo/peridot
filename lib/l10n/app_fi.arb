@@ -27,6 +27,8 @@
   "nostrConnect": "Nostr Connect",
   "appName": "Sovelluksen nimi",
   "enterAppName": "Anna sovelluksen nimi",
+  "rename": "Nimeä uudelleen",
+  "save": "Tallenna",
   "addThisApp": "Lisää tämä sovellus",
   "requestedPermissions": "Pyydetyt käyttöoikeudet",
   "noSpecificPermissionsRequested": "Erityisiä käyttöoikeuksia ei pyydetty",

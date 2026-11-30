@@ -27,6 +27,8 @@
   "nostrConnect": "Nostr 连接",
   "appName": "应用程序名称",
   "enterAppName": "输入应用程序名称",
+  "rename": "重命名",
+  "save": "保存",
   "addThisApp": "添加此应用程序",
   "requestedPermissions": "请求的权限",
   "noSpecificPermissionsRequested": "未请求特定权限",

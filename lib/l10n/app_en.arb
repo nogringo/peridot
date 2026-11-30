@@ -110,6 +110,14 @@
   "@enterAppName": {
     "description": "Placeholder text for app name input field"
   },
+  "rename": "Rename",
+  "@rename": {
+    "description": "Tooltip of the button and title of the dialog that rename an application"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that saves a change"
+  },
   "addThisApp": "Add this app",
   "@addThisApp": {
     "description": "Button text to add the current application"
