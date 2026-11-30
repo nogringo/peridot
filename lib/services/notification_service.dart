@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/utils/translate_permission.dart';
 
 // Top-level function for background notification handling
@@ -100,6 +101,11 @@ class NotificationService {
   }
 
   void _onNotificationTapped(NotificationResponse response) {
+    if (response.notificationResponseType ==
+        NotificationResponseType.selectedNotification) {
+      TrayService.to.showWindow();
+    }
+
     // Handle notification action
     if (response.actionId != null) {
       final notificationId = response.id;

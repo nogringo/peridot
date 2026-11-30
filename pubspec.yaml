@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.5.0
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.14.0
 
 dependencies:
   dostr_bip340: ^0.1.0
@@ -29,12 +29,15 @@ dependencies:
       url: https://github.com/ashim-kr-saha/launch_at_startup.git
       ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
   material_ui: ^1.11.1
+  nativeapi: ^0.6.2
   nostr_bunker: ^2.0.0
   path: ^1.9.1
   path_provider: ^2.1.6
   sembast: ^3.8.11
   sembast_web: ^2.4.6
   toastification: ^3.2.0
+  tray_manager: ^0.9.1
+  window_manager: ^0.7.1
 
 dev_dependencies:
   flutter_test:
@@ -44,3 +47,5 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/tray/

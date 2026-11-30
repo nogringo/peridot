@@ -16,6 +16,10 @@ Or after trying to open:
 1. Go to System Settings > Privacy & Security
 2. Find "Peridot was blocked" and click "Open Anyway"
 
+### Linux
+
+Closing the window keeps Peridot running in the system tray, so it can keep answering requests. On GNOME the tray icon only shows with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/) (Ubuntu ships it enabled). Without it, launch Peridot again to bring the window back, or turn off "Close to tray" in the settings.
+
 ## Screenshots
 
 ![Settings](assets/images/settings.png)

@@ -436,6 +436,22 @@
   "@startOnSystemStartupDescription": {
     "description": "Description for auto-start setting"
   },
+  "closeToTray": "Close to tray",
+  "@closeToTray": {
+    "description": "Setting to hide the window in the system tray instead of quitting"
+  },
+  "closeToTrayDescription": "Keep Peridot running in the system tray when its window is closed",
+  "@closeToTrayDescription": {
+    "description": "Description for the close to tray setting"
+  },
+  "trayShow": "Show Peridot",
+  "@trayShow": {
+    "description": "Tray menu item that shows the main window"
+  },
+  "trayQuit": "Quit Peridot",
+  "@trayQuit": {
+    "description": "Tray menu item that quits the app"
+  },
   "desktopNotifications": "Desktop notifications",
   "@desktopNotifications": {
     "description": "Setting to enable desktop notifications"

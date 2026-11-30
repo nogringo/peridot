@@ -12,6 +12,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/theme.dart';
 import 'package:toastification/toastification.dart';
 
@@ -52,6 +53,7 @@ void main() async {
   await repository.loadApp();
   Repository.to = repository;
 
+  TrayService.to = await TrayService().init();
   NotificationService.to = await NotificationService().init();
 
   SettingsController.to = SettingsController();
