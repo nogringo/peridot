@@ -19,6 +19,8 @@ import 'package:sembast/sembast.dart' as sembast;
 // TODO show a diferent request screeen for know kinds like 0, 5
 // TODO check cascading delete
 // TODO import export apps
+// TODO stop using sembast
+// TODO protect private keys on web: secure storage keeps its AES key in localStorage, readable from any nogringo.github.io page
 
 class Repository extends Controller {
   static late final Repository to;
