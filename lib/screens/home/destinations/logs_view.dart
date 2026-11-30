@@ -94,9 +94,9 @@ class LogsView extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              DateFormat.yMMMMd(
-                                l10n.localeName,
-                              ).add_Hms().format(req.date),
+                              DateFormat.yMMMMd(l10n.localeName)
+                                  .add_Hms()
+                                  .format(req.date),
                               style: Theme.of(context).textTheme.labelSmall,
                             ),
                           ],

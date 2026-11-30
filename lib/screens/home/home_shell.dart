@@ -149,9 +149,9 @@ class _HomeShellState extends State<HomeShell> {
                                   SizedBox(width: 24),
                                   Text(
                                     l10n.appBrandName,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
                                   ),
                                 ],
                               ),

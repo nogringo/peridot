@@ -128,13 +128,13 @@ class _RequestPageState extends State<RequestPage> {
                       Align(
                         alignment: Alignment.topRight,
                         child: Text(
-                          DateFormat.yMMMMd(
-                            l10n.localeName,
-                          ).add_Hms().format(c.request!.date),
+                          DateFormat.yMMMMd(l10n.localeName)
+                              .add_Hms()
+                              .format(c.request!.date),
                           style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -163,9 +163,9 @@ class _RequestPageState extends State<RequestPage> {
                                     l10n.kindLabel(kindDescription),
                                     style: Theme.of(context).textTheme.bodyLarge
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                   ),
                                 );

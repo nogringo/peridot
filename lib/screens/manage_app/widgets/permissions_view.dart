@@ -29,9 +29,8 @@ class PermissionsView extends StatelessWidget {
               padding: EdgeInsets.all(16),
               child: Text(
                 l10n.noPermissionsSet,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(fontStyle: FontStyle.italic),
               ),
             )
           else

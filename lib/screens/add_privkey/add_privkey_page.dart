@@ -52,9 +52,9 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
                           child: Text(
                             l10n.or,
                             style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                         ),

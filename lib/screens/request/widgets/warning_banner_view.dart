@@ -23,14 +23,12 @@ class WarningBannerView extends StatelessWidget {
         builder: (context) {
           return Container(
             decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.primary.withValues(alpha: 0.1),
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.1),
               border: Border.all(
                 width: 1.5,
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.8),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.8),
               ),
               borderRadius: BorderRadiusDirectional.circular(16),
             ),

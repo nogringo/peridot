@@ -15,9 +15,8 @@ class NoAppsView extends StatelessWidget {
             Icon(
               Icons.apps_outlined,
               size: 64,
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.3),
             ),
             SizedBox(height: 16),
             Text(

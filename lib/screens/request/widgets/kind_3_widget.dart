@@ -214,9 +214,8 @@ class _FollowCard extends StatelessWidget {
         leading: ProfilePicture(pubkey: pubkey, radius: 20),
         title: ProfileName(
           pubkey: pubkey,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(Npub(pubkey).encode(), overflow: TextOverflow.ellipsis),
       ),

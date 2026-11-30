@@ -81,9 +81,8 @@ class NostrConnectView extends StatelessWidget {
           if (controller.isNostrConnectConnecting)
             Positioned.fill(
               child: ColoredBox(
-                color: Theme.of(
-                  context,
-                ).colorScheme.surface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.surface
+                    .withValues(alpha: 0.5),
                 child: Center(child: CircularProgressIndicator()),
               ),
             ),

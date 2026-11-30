@@ -114,9 +114,9 @@ class BlockedRequestsView extends StatelessWidget {
                       ),
                     ),
                     subtitle: Text(
-                      DateFormat.yMMMMd(
-                        l10n.localeName,
-                      ).add_Hms().format(req.date),
+                      DateFormat.yMMMMd(l10n.localeName)
+                          .add_Hms()
+                          .format(req.date),
                     ),
                     trailing: IconButton(
                       tooltip: l10n.delete,

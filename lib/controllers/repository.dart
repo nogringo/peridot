@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/l10n/app_localizations.dart';
