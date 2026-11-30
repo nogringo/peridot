@@ -184,11 +184,6 @@ class ApplicationsView extends StatelessWidget {
     final accounts = Repository.to.usersPubkeys.toList();
 
     return MenuAnchor(
-      style: MenuStyle(
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
       builder: (context, controller, child) {
         return TextButton.icon(
           onPressed: () {

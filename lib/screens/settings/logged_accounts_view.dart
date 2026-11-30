@@ -39,13 +39,6 @@ class LoggedAccountsView extends StatelessWidget {
                   ),
                   trailing: PopupMenuButton<String>(
                     icon: Icon(Icons.more_vert),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: Theme.of(context).dividerColor,
-                        width: 1,
-                      ),
-                    ),
                     onSelected: (value) => SettingsController.to
                         .handleAccountMenuAction(context, value, pubkey),
                     itemBuilder: (context) => [
