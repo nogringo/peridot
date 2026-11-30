@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -33,6 +34,7 @@ class SettingsController extends Controller {
       // Setup first before checking status
       _setupLaunchAtStartup();
       isAutoStartEnabled = await launchAtStartup.isEnabled();
+      await _addHiddenArgToOlderEntry();
     } catch (e) {
       // If checking fails, assume it's disabled
       isAutoStartEnabled = false;
@@ -40,12 +42,28 @@ class SettingsController extends Controller {
     update();
   }
 
-  void _setupLaunchAtStartup() {
+  // The runners start hidden in the tray with --hidden. macOS ignores
+  // arguments and detects the login launch itself.
+  void _setupLaunchAtStartup({List<String> args = const ['--hidden']}) {
     launchAtStartup.setup(
       appName: appTitle,
       appPath: Platform.resolvedExecutable,
       packageName: 'io.github.nogringo.peridot',
+      args: args,
     );
+  }
+
+  // Login entries from older versions lack --hidden and open the window.
+  Future<void> _addHiddenArgToOlderEntry() async {
+    if (defaultTargetPlatform == TargetPlatform.macOS) return;
+
+    _setupLaunchAtStartup(args: const []);
+    final hasOlderEntry = await launchAtStartup.isEnabled();
+    _setupLaunchAtStartup();
+    if (!hasOlderEntry) return;
+
+    await launchAtStartup.enable();
+    isAutoStartEnabled = true;
   }
 
   Future<void> toggleAutoStart() async {

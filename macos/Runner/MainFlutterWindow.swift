@@ -12,6 +12,10 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     registerLaunchAtStartupChannel(messenger: flutterViewController.engine.binaryMessenger)
 
+    // The view only launches the engine when it first appears, which a login
+    // launch hidden in the menu bar never does.
+    flutterViewController.engine.run(withEntrypoint: nil)
+
     super.awakeFromNib()
   }
 

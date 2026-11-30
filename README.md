@@ -18,7 +18,7 @@ Or after trying to open:
 
 ### Linux
 
-Closing the window keeps Peridot running in the system tray, so it can keep answering requests. On GNOME the tray icon only shows with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/) (Ubuntu ships it enabled). Without it, launch Peridot again to bring the window back, or turn off "Close to tray" in the settings.
+Closing the window keeps Peridot running in the system tray, so it can keep answering requests. When it starts at login, it starts there too, without a window. On GNOME the tray icon only shows with the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/) (Ubuntu ships it enabled). Without it, launch Peridot again to bring the window back, or turn off "Close to tray" in the settings.
 
 ## Screenshots
 
