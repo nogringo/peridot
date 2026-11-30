@@ -358,6 +358,8 @@
   "enableThisApp": "Habilitar esta aplicación",
   "enableThisAppDescription": "Cuando está deshabilitada, todas las solicitudes se bloquean",
   "appDisabled": "Desactivada",
+  "enableApp": "Habilitar",
+  "disableApp": "Deshabilitar",
   "appConfiguration": "Configuración de la aplicación",
   "finish": "Finalizar",
   "trustLevel": "Nivel de confianza",

@@ -23,6 +23,7 @@ class _AppContextMenuState extends State<AppContextMenu> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final app = widget.app;
+    final error = Theme.of(context).colorScheme.error;
 
     return MenuAnchor(
       controller: menuController,
@@ -32,21 +33,19 @@ class _AppContextMenuState extends State<AppContextMenu> {
           onPressed: () => AppActions.rename(context, app),
           child: Text(l10n.rename),
         ),
-        // CheckboxMenuButton fits its checkbox in 18px, so its label would not line up with the 24px icons.
         MenuItemButton(
-          leadingIcon: SizedBox.square(
-            dimension: 24,
-            child: ExcludeFocus(
-              child: IgnorePointer(
-                child: Checkbox(value: app.isEnabled, onChanged: (_) {}),
-              ),
-            ),
+          leadingIcon: Icon(
+            app.isEnabled ? Icons.block : Icons.check_circle_outline,
           ),
           onPressed: () => AppActions.setEnabled(app, !app.isEnabled),
-          child: Text(l10n.enableThisApp),
+          child: Text(app.isEnabled ? l10n.disableApp : l10n.enableApp),
         ),
         Divider(),
         MenuItemButton(
+          style: MenuItemButton.styleFrom(
+            foregroundColor: error,
+            iconColor: error,
+          ),
           leadingIcon: Icon(Icons.delete_outline),
           onPressed: () => AppActions.delete(context, app),
           child: Text(l10n.delete),

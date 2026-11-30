@@ -359,6 +359,8 @@
   "enableThisApp": "启用此应用",
   "enableThisAppDescription": "禁用时，所有请求都会被阻止",
   "appDisabled": "已停用",
+  "enableApp": "启用",
+  "disableApp": "停用",
   "appConfiguration": "应用配置",
   "finish": "完成",
   "trustLevel": "信任级别",

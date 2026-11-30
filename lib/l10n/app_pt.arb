@@ -358,6 +358,8 @@
   "enableThisApp": "Ativar esta aplicação",
   "enableThisAppDescription": "Quando está desativada, todos os pedidos são bloqueados",
   "appDisabled": "Desativada",
+  "enableApp": "Ativar",
+  "disableApp": "Desativar",
   "appConfiguration": "Configuração da aplicação",
   "finish": "Concluir",
   "trustLevel": "Nível de confiança",

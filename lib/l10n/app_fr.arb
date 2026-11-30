@@ -358,6 +358,8 @@
   "enableThisApp": "Activer cette application",
   "enableThisAppDescription": "Lorsque désactivée, toutes les requêtes sont bloquées",
   "appDisabled": "Désactivée",
+  "enableApp": "Activer",
+  "disableApp": "Désactiver",
   "appConfiguration": "Configuration de l'application",
   "finish": "Terminer",
   "trustLevel": "Niveau de confiance",

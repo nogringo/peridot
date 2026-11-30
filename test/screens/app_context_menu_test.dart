@@ -69,13 +69,14 @@ void main() {
   });
 
   testWidgets('a right click opens the app actions', (tester) async {
+    Repository.bunker.enableApp(findApp(alpha)!);
     await pumpApplications(tester);
     expect(find.text(l10n.rename), findsNothing);
 
     await rightClick(tester, 'Alpha');
 
     expect(find.text(l10n.rename), findsOneWidget);
-    expect(find.text(l10n.enableThisApp), findsOneWidget);
+    expect(find.text(l10n.disableApp), findsOneWidget);
     expect(find.text(l10n.delete), findsOneWidget);
     await drainMetadataRequests(tester);
   });
@@ -109,10 +110,22 @@ void main() {
     await pumpApplications(tester);
     await rightClick(tester, 'Alpha');
 
-    await tester.tap(find.text(l10n.enableThisApp));
+    await tester.tap(find.text(l10n.disableApp));
     await tester.pumpAndSettle();
 
     expect(findApp(alpha)!.isEnabled, isFalse);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('enables a disabled app', (tester) async {
+    Repository.bunker.disableApp(findApp(alpha)!);
+    await pumpApplications(tester);
+    await rightClick(tester, 'Alpha');
+
+    await tester.tap(find.text(l10n.enableApp));
+    await tester.pumpAndSettle();
+
+    expect(findApp(alpha)!.isEnabled, isTrue);
     await drainMetadataRequests(tester);
   });
 

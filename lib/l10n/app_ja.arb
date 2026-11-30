@@ -358,6 +358,8 @@
   "enableThisApp": "このアプリを有効化",
   "enableThisAppDescription": "無効にすると、すべてのリクエストがブロックされます",
   "appDisabled": "無効",
+  "enableApp": "有効化",
+  "disableApp": "無効化",
   "appConfiguration": "アプリ設定",
   "finish": "完了",
   "trustLevel": "信頼レベル",

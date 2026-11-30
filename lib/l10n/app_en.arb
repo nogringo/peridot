@@ -1431,6 +1431,14 @@
   "@appDisabled": {
     "description": "Shown under an app in the list when the app is disabled"
   },
+  "enableApp": "Enable",
+  "@enableApp": {
+    "description": "App menu action that enables a disabled app"
+  },
+  "disableApp": "Disable",
+  "@disableApp": {
+    "description": "App menu action that disables an enabled app"
+  },
   "appConfiguration": "App configuration",
   "@appConfiguration": {
     "description": "Stepper step title for app configuration"

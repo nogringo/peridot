@@ -359,6 +359,8 @@
   "enableThisApp": "Включить это приложение",
   "enableThisAppDescription": "При отключении все запросы блокируются",
   "appDisabled": "Отключено",
+  "enableApp": "Включить",
+  "disableApp": "Отключить",
   "appConfiguration": "Конфигурация приложения",
   "finish": "Завершить",
   "trustLevel": "Уровень доверия",

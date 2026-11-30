@@ -358,6 +358,8 @@
   "enableThisApp": "Ota tämä sovellus käyttöön",
   "enableThisAppDescription": "Kun sovellus on pois käytöstä, kaikki pyynnöt estetään",
   "appDisabled": "Poistettu käytöstä",
+  "enableApp": "Ota käyttöön",
+  "disableApp": "Poista käytöstä",
   "appConfiguration": "Sovelluksen määritys",
   "finish": "Valmis",
   "trustLevel": "Luottamustaso",

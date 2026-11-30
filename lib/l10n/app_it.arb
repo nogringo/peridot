@@ -358,6 +358,8 @@
   "enableThisApp": "Attiva questa app",
   "enableThisAppDescription": "Se disattivata, tutte le richieste vengono bloccate",
   "appDisabled": "Disattivata",
+  "enableApp": "Attiva",
+  "disableApp": "Disattiva",
   "appConfiguration": "Configurazione dell'app",
   "finish": "Fine",
   "trustLevel": "Livello di fiducia",
