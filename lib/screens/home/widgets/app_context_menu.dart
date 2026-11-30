@@ -32,9 +32,17 @@ class _AppContextMenuState extends State<AppContextMenu> {
           onPressed: () => AppActions.rename(context, app),
           child: Text(l10n.rename),
         ),
-        CheckboxMenuButton(
-          value: app.isEnabled,
-          onChanged: (value) => AppActions.setEnabled(app, value!),
+        // CheckboxMenuButton fits its checkbox in 18px, so its label would not line up with the 24px icons.
+        MenuItemButton(
+          leadingIcon: SizedBox.square(
+            dimension: 24,
+            child: ExcludeFocus(
+              child: IgnorePointer(
+                child: Checkbox(value: app.isEnabled, onChanged: (_) {}),
+              ),
+            ),
+          ),
+          onPressed: () => AppActions.setEnabled(app, !app.isEnabled),
           child: Text(l10n.enableThisApp),
         ),
         Divider(),
