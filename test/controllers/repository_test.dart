@@ -7,23 +7,20 @@ import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/storage/setting_keys.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
-
-final requestsStore = stringMapStoreFactory.store('requests');
-final appsStore = stringMapStoreFactory.store('apps');
 
 void main() {
   late RelayManager relayManager;
   late Repository repository;
-  var dbCount = 0;
+  late AppStorage storage;
 
   setUpAll(() => relayManager = setUpRepositoryDependencies());
 
   tearDownAll(() => relayManager.dispose());
-
-  Repository newRepository(Database db) => Repository()..db = db;
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
@@ -34,11 +31,10 @@ void main() {
     setBunkerApps([]);
     bunker.defaultBunkerRelays.clear();
 
-    final db = await databaseFactoryMemory.openDatabase('test_${dbCount++}');
-    repository = newRepository(db);
+    storage = SqliteAppStorage.inMemory();
+    repository = Repository();
+    await repository.open(storage);
   });
-
-  tearDown(() => repository.db.close());
 
   group('accounts', () {
     test('addAccount registers the key and persists it', () async {
@@ -89,8 +85,9 @@ void main() {
       setBunkerApps([]);
       Repository.bunker.defaultBunkerRelays.clear();
 
-      final restored = newRepository(repository.db);
-      await restored.loadBunkerState();
+      final restored = Repository();
+      await restored.loadPrivateKeys();
+      await restored.open(storage);
 
       expect(restored.usersPubkeys, {keyPair.publicKey});
       expect(restored.appLastUsed, {'app1': 1700000000000});
@@ -107,7 +104,8 @@ void main() {
     });
 
     test('loading with nothing saved leaves the bunker empty', () async {
-      await repository.loadBunkerState();
+      await repository.loadPrivateKeys();
+      await repository.open(SqliteAppStorage.inMemory());
 
       expect(repository.usersPubkeys, isEmpty);
       expect(Repository.bunker.privateKeys, isEmpty);
@@ -116,11 +114,8 @@ void main() {
   });
 
   group('requests', () {
-    Future<void> putRequest(BunkerRequest request) {
-      return requestsStore
-          .record(request.originalRequest.id)
-          .put(repository.db, request.toJson());
-    }
+    Future<void> putRequest(BunkerRequest request) =>
+        repository.requestLog.put(request);
 
     setUp(() async {
       await putRequest(bunkerRequest(id: 'pending1', appPubkey: 'app1'));
@@ -141,26 +136,6 @@ void main() {
       await putRequest(bunkerRequest(id: 'pending2', appPubkey: 'app2'));
     });
 
-    test('getPendingAndBlockedRequests skips processed requests', () async {
-      final requests = await repository.getPendingAndBlockedRequests();
-
-      expect(
-        requests.map((r) => r.originalRequest.id),
-        unorderedEquals(['pending1', 'blocked1', 'pending2']),
-      );
-    });
-
-    test('getPendingAndBlockedRequests filters by app', () async {
-      final requests = await repository.getPendingAndBlockedRequests(
-        appPubkey: 'app1',
-      );
-
-      expect(
-        requests.map((r) => r.originalRequest.id),
-        unorderedEquals(['pending1', 'blocked1']),
-      );
-    });
-
     test('removeApp deletes the app and only its requests', () async {
       final removed = app(appPubkey: 'app1', bunkerPubkey: 'bunker1');
       final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker2');
@@ -170,10 +145,11 @@ void main() {
       await repository.removeApp(removed);
 
       expect(Repository.bunker.apps, [kept]);
-      expect(await appsStore.record('bunker1').exists(repository.db), isFalse);
-      expect(await appsStore.record('bunker2').exists(repository.db), isTrue);
-      final remaining = await requestsStore.findKeys(repository.db);
-      expect(remaining, ['pending2']);
+      final savedApps =
+          (await storage.readSettings())[SettingKeys.apps] as List;
+      expect(savedApps.map((app) => app['appPubkey']), ['app2']);
+      final remaining = await repository.requestLog.find(const RequestQuery());
+      expect(remaining.map((r) => r.originalRequest.id), ['pending2']);
     });
   });
 }

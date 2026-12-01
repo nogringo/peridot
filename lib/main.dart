@@ -6,7 +6,7 @@ import 'package:dostr_rust_verifier/dostr_rust_verifier.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';

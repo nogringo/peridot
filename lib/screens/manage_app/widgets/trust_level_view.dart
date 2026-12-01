@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';

@@ -161,6 +161,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.0"
+  dostr_nip46:
+    dependency: "direct dev"
+    description:
+      name: dostr_nip46
+      sha256: fb7daef87185f2aa6384c63f7b5409ff8337ac7fbd3224758bfcf8b7769663cb
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   dostr_nip49:
     dependency: "direct main"
     description:
@@ -429,14 +437,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.2"
-  idb_shim:
-    dependency: transitive
-    description:
-      name: idb_shim
-      sha256: "6a478bf0928fa954512f2a1e7e56f09e2fb2e3e7d183eb051a59b5d6b39ec16f"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.9.9"
   intl:
     dependency: "direct main"
     description:
@@ -590,14 +590,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.6.2"
-  nostr_bunker:
-    dependency: "direct main"
-    description:
-      name: nostr_bunker
-      sha256: db2bdad6d861f4632651443ee0664d0cbb5caf0348fe24a15867cc115be1be47
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.0.0"
   objective_c:
     dependency: transitive
     description:
@@ -742,22 +734,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.0"
-  sembast:
-    dependency: "direct main"
-    description:
-      name: sembast
-      sha256: a976f04d492b82b06c74b3c654795ca5bbf9b670468081a339f6035f121359a3
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.8.11"
-  sembast_web:
-    dependency: "direct main"
-    description:
-      name: sembast_web
-      sha256: "0dc954ffa88ae75958f4750892e86b29289bb1d0cb16b8f5b27b9fdb84d5d2ee"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.4.6"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -771,6 +747,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.10.2"
+  sqlite3:
+    dependency: "direct main"
+    description:
+      name: sqlite3
+      sha256: "1ae2e821614e7b69628ecb64273e8bc5401b14ab166ee7ea0035c35bb136cbd7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.9.2"
   stack_trace:
     dependency: transitive
     description:
@@ -795,14 +779,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.4.1"
-  synchronized:
-    dependency: transitive
-    description:
-      name: synchronized
-      sha256: "397b146f97613b83d84bdccb439bc8d0f3aebb6c1d14a9641e6f24201c490b2d"
-      url: "https://pub.dev"
-    source: hosted
-    version: "3.4.2"
   term_glyph:
     dependency: transitive
     description:
@@ -892,7 +868,7 @@ packages:
     source: hosted
     version: "15.3.0"
   web:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: web
       sha256: "868d88a33d8a87b18ffc05f9f030ba328ffefba92d6c127917a2ba740f9cfe4a"

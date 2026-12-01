@@ -411,5 +411,6 @@
   "copyJson": "复制 JSON",
   "sortAscending": "升序",
   "sortDescending": "降序",
-  "nostrConnectUrl": "Nostr 连接 URL"
+  "nostrConnectUrl": "Nostr 连接 URL",
+  "showMore": "显示更多"
 }

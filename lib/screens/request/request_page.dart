@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/screens/request/widgets/actions_buttons_view.dart';
 import 'package:peridot/screens/request/request_controller.dart';
 import 'package:peridot/screens/request/widgets/json_viewer.dart';

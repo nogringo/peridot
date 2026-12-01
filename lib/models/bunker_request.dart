@@ -1,4 +1,4 @@
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 
 enum BunkerRequestStatus { pending, blocked, processed }
 

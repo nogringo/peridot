@@ -1,0 +1,805 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+
+import 'package:dostr_core/dostr_core.dart';
+import 'package:peridot/bunker/app.dart';
+import 'package:peridot/bunker/bunker_url.dart';
+import 'package:peridot/bunker/nip46_parser.dart';
+import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/nostr_connect_url.dart';
+import 'package:peridot/bunker/permission.dart';
+import 'package:peridot/utils/generate_secret.dart';
+
+export 'package:peridot/bunker/app.dart';
+export 'package:peridot/bunker/bunker_url.dart';
+export 'package:peridot/bunker/nip46_request.dart';
+export 'package:peridot/bunker/nostr_connect_url.dart';
+export 'package:peridot/bunker/permission.dart';
+
+class Bunker {
+  final RelayReqs _relayReqs;
+  final RelayPublishes _relayPublishes;
+  final LocalSignerFactory _signerFactory;
+  final List<App> _apps = [];
+  final List<String> defaultBunkerRelays = [];
+
+  /// The connected apps. Add, edit and remove them with the methods of the
+  /// bunker, such as [addApp], [updateApp] and [removeApp].
+  late final List<App> apps = UnmodifiableListView(_apps);
+
+  RelayReq? _signingRequests;
+  Map<RelayUrl, Set<String>> _listenedPubkeys = {};
+
+  /// bunker url -> the REQ and the key waiting for its app
+  final Map<String, ({RelayReq req, String bunkerPubkey})> _pendingBunkerUrls =
+      {};
+
+  // connected apps get the user pubkey once, even before being enabled, so their login completes
+  final Set<String> _awaitingPublicKey = {};
+
+  static const _maxSeenRequests = 1000;
+  final _seenRequestIds = <String>{};
+
+  // kind 24133 is ephemeral but some relays keep it: older requests are skipped, with room for skewed clocks
+  static const _maxRequestAge = Duration(minutes: 5);
+
+  bool _disposed = false;
+
+  final _pendingRequestsController = StreamController<Nip46Request>.broadcast();
+  final _blockedRequestsController = StreamController<Nip46Request>.broadcast();
+  final _processedRequestsController =
+      StreamController<Nip46Request>.broadcast();
+  final _changesController = StreamController<void>.broadcast();
+
+  /// Trigger on new unprocessed request, to run with [processRequest] or to
+  /// refuse with [rejectRequest]
+  Stream<Nip46Request> get pendingRequestsStream =>
+      _pendingRequestsController.stream;
+
+  /// Trigger on new blocked request, which was already answered with an error
+  Stream<Nip46Request> get blockedRequestsStream =>
+      _blockedRequestsController.stream;
+
+  /// Trigger on new processed request
+  Stream<Nip46Request> get processedRequestsStream =>
+      _processedRequestsController.stream;
+
+  /// Trigger when [apps] or [privateKeys] changed, so they can be saved.
+  Stream<void> get changes => _changesController.stream;
+
+  /// pubkey -> private key, of the accounts and of the connected apps
+  final Map<String, String> _privateKeys = {};
+
+  final Map<String, NostrSigner> _signers = {};
+
+  /// The accounts of [addSigner], whose signers belong to the caller
+  final Set<String> _externalSigners = {};
+
+  /// The keys to save: the accounts and the keys of the connected apps.
+  List<String> get privateKeys => _privateKeys.values.toList();
+
+  bool get isStarted => _signingRequests != null;
+
+  Bunker({
+    required this._relayReqs,
+    required this._relayPublishes,
+    required this._signerFactory,
+    List<String> privateKeys = const <String>[],
+    List<NostrSigner> signers = const <NostrSigner>[],
+    List<App> apps = const <App>[],
+    List<String> defaultBunkerRelays = const [
+      "wss://promenade.fiatjaf.com",
+      "wss://relay.ditto.pub",
+      "wss://relay.primal.net",
+    ],
+  }) {
+    _apps.addAll(apps);
+    this.defaultBunkerRelays.addAll(defaultBunkerRelays);
+
+    signers.forEach(addSigner);
+    for (final privateKey in privateKeys) {
+      _keepPrivateKey(privateKey);
+    }
+  }
+
+  /// Allows [command] for [app] from now on, such as `sign_event:1`, or
+  /// `sign_event` for the kinds without a permission of their own.
+  void allowForever({required String command, required App app}) =>
+      _setPermission(app, command, isAllowed: true);
+
+  /// Refuses [command] for [app] from now on, see [allowForever].
+  void rejectForever({required String command, required App app}) =>
+      _setPermission(app, command, isAllowed: false);
+
+  void _setPermission(App app, String command, {required bool isAllowed}) {
+    final permission = Permission(command: command, isAllowed: isAllowed);
+    _editApp(app, (current) {
+      final isNew = current.getMatchingPermissions(command).isEmpty;
+      return current.copyWith(
+        permissions: [
+          for (final existing in current.permissions)
+            existing.command == command ? permission : existing,
+          if (isNew) permission,
+        ],
+      );
+    });
+  }
+
+  void addPrivateKey(String privateKey) {
+    _keepPrivateKey(privateKey);
+    _changed();
+  }
+
+  /// Forgets the private key of [pubkey]. An account of [addSigner] goes with
+  /// [removeSigner] instead.
+  void removePrivateKey(String pubkey) {
+    _forgetKey(pubkey);
+    _changed();
+  }
+
+  /// Adds an account whose key stays in [signer], such as a hardware or a
+  /// remote signer. [privateKeys] does not hold it, so add it again after a
+  /// restart. The bunker never disposes it.
+  ///
+  /// Throws an [ArgumentError] when the bunker already has a key for its
+  /// pubkey.
+  void addSigner(NostrSigner signer) {
+    if (_signers.containsKey(signer.publicKey)) {
+      throw ArgumentError.value(
+        signer.publicKey,
+        'signer',
+        'the bunker already has a key for this pubkey',
+      );
+    }
+    _signers[signer.publicKey] = signer;
+    _externalSigners.add(signer.publicKey);
+  }
+
+  /// Forgets the signer that [addSigner] gave for [pubkey], without disposing
+  /// it.
+  void removeSigner(String pubkey) {
+    if (_externalSigners.remove(pubkey)) _signers.remove(pubkey);
+  }
+
+  NostrSigner _keepPrivateKey(String privateKey) {
+    final signer = _createSigner(privateKey);
+    _privateKeys[signer.publicKey] = privateKey;
+    return signer;
+  }
+
+  NostrSigner _createSigner(String privateKey) {
+    final signer = _signerFactory.create(privateKey);
+    final existing = _signers[signer.publicKey];
+    if (existing == null) return _signers[signer.publicKey] = signer;
+
+    unawaited(signer.dispose());
+    if (_externalSigners.contains(signer.publicKey)) {
+      throw ArgumentError(
+        'the account of this private key has a signer, see removeSigner',
+      );
+    }
+    return existing;
+  }
+
+  void _forgetKey(String pubkey) {
+    if (_externalSigners.contains(pubkey)) return;
+    _privateKeys.remove(pubkey);
+    unawaited(_signers.remove(pubkey)?.dispose());
+  }
+
+  /// Adds [app], whose bunker key must be in [privateKeys], see
+  /// [addPrivateKey]. Throws an [ArgumentError] when [apps] already has it.
+  void addApp(App app) {
+    if (_indexOf(app) != -1) {
+      throw ArgumentError.value(
+        app.appPubkey,
+        'app',
+        'already added, see updateApp',
+      );
+    }
+    _apps.add(app);
+    _refreshSigningRequests();
+    _changed();
+  }
+
+  /// Replaces the app that has the [App.appPubkey] and [App.bunkerPubkey] of
+  /// [app], such as `bunker.updateApp(app.copyWith(name: 'Renamed'))`.
+  /// Resubscribes if what the app is listened to on changed, and emits
+  /// [changes].
+  ///
+  /// The relays it leaves go to [App.previousRelays], until the app sends
+  /// `switch_relays` and gets the new ones.
+  ///
+  /// Throws an [ArgumentError] when [App.userPubkey] moves to an account the
+  /// bunker has no key for.
+  void updateApp(App app) {
+    final index = _indexOf(app);
+    if (index != -1 && _apps[index].userPubkey != app.userPubkey) {
+      _checkAccount(app.userPubkey);
+    }
+    _editApp(
+      app,
+      (current) => app._withPreviousRelays(
+        _relaysLeft([...current.previousRelays, ...current.relays], app.relays),
+      ),
+    );
+  }
+
+  void enableApp(App app) =>
+      _editApp(app, (current) => current.copyWith(isEnabled: true));
+
+  void disableApp(App app) =>
+      _editApp(app, (current) => current.copyWith(isEnabled: false));
+
+  /// Removes [app] and forgets its bunker key, unless another app uses it.
+  void removeApp(App app) {
+    final index = _indexOf(app);
+    if (index == -1) return;
+    _apps.removeAt(index);
+    _awaitingPublicKey.remove(app.bunkerPubkey);
+
+    final keyStillUsed =
+        app.bunkerPubkey == app.userPubkey ||
+        _apps.any(
+          (e) =>
+              e.bunkerPubkey == app.bunkerPubkey ||
+              e.userPubkey == app.bunkerPubkey,
+        );
+    if (!keyStillUsed) _forgetKey(app.bunkerPubkey);
+
+    _refreshSigningRequests();
+    _changed();
+  }
+
+  int _indexOf(App app) => _apps.indexWhere(
+    (e) => e.appPubkey == app.appPubkey && e.bunkerPubkey == app.bunkerPubkey,
+  );
+
+  void _editApp(App app, App Function(App current) edit) {
+    final index = _indexOf(app);
+    if (index == -1) return;
+
+    _apps[index] = edit(_apps[index]);
+    _refreshSigningRequests();
+    _changed();
+  }
+
+  /// Listens to the requests of [apps], or listens again if already started.
+  void start() {
+    _listenSigningRequests();
+  }
+
+  /// Stops answering the requests of [apps], until [start].
+  Future<void> stop() async {
+    final req = _signingRequests;
+    _signingRequests = null;
+    await req?.close();
+  }
+
+  void _listenSigningRequests() {
+    final previous = _signingRequests;
+    _listenedPubkeys = _signingPubkeysByRelay();
+
+    final req = _relayReqs.req(
+      relays: {
+        for (final MapEntry(key: relay, value: pubkeys)
+            in _listenedPubkeys.entries)
+          relay: [_requestsFilter(pubkeys)],
+      },
+      closeOnEose: false,
+    );
+    _signingRequests = req;
+
+    // A failed response must not stop the bunker: the app only times out
+    _newEvents(req).listen((event) => _handleRequestEvent(event).ignore());
+
+    // Closed once the new REQ is open, so no request is missed in between
+    unawaited(previous?.close());
+  }
+
+  void _refreshSigningRequests() {
+    if (isStarted &&
+        !_sameSubscription(_signingPubkeysByRelay(), _listenedPubkeys)) {
+      _listenSigningRequests();
+    }
+  }
+
+  static Filter _requestsFilter(Iterable<String> pubkeys) => Filter(
+    kinds: [24133],
+    pTags: pubkeys.toList(),
+    since:
+        DateTime.now().subtract(_maxRequestAge).millisecondsSinceEpoch ~/ 1000,
+  );
+
+  // Each relay only learns the pubkeys of the apps that use it
+  Map<RelayUrl, Set<String>> _signingPubkeysByRelay() {
+    final pubkeysByRelay = <RelayUrl, Set<String>>{};
+    for (final app in _apps) {
+      for (final relay in _appRelays(app)) {
+        final pubkeys = pubkeysByRelay.putIfAbsent(relay, () => {});
+        pubkeys.add(app.bunkerPubkey);
+        if (app.listenOnUserPubkey) pubkeys.add(app.userPubkey);
+      }
+    }
+    return pubkeysByRelay;
+  }
+
+  static bool _sameSubscription(
+    Map<RelayUrl, Set<String>> a,
+    Map<RelayUrl, Set<String>> b,
+  ) =>
+      a.length == b.length &&
+      a.entries.every((entry) {
+        final pubkeys = b[entry.key];
+        return pubkeys != null &&
+            pubkeys.length == entry.value.length &&
+            pubkeys.containsAll(entry.value);
+      });
+
+  static Iterable<RelayUrl> _relayUrls(Iterable<String> urls) =>
+      urls.map(RelayUrl.tryParse).nonNulls;
+
+  static Set<RelayUrl> _appRelays(App app) =>
+      _relayUrls([...app.relays, ...app.previousRelays]).toSet();
+
+  static List<String> _relaysLeft(List<String> from, List<String> to) {
+    final kept = _relayUrls(to).toSet();
+    return [
+      for (final relay in _relayUrls(from).toSet())
+        if (!kept.contains(relay)) relay,
+    ];
+  }
+
+  // dostr_core does not deduplicate: a request sent to several relays arrives once per relay
+  Stream<Nip01Event> _newEvents(RelayReq req) =>
+      req.events.map((received) => received.event).where(_isFirstSighting);
+
+  bool _isFirstSighting(Nip01Event event) {
+    if (!_seenRequestIds.add(event.id)) return false;
+    if (_seenRequestIds.length > _maxSeenRequests) {
+      _seenRequestIds.remove(_seenRequestIds.first);
+    }
+    return true;
+  }
+
+  Future<void> _handleRequestEvent(Nip01Event event) async {
+    // Decrypting costs an ECDH, which the events of unknown apps do not get
+    if (_findApp(event.pubkey, event.getFirstTag('p') ?? '') == null) return;
+
+    final message = await decryptNip46Message(signers: _signers, event: event);
+    if (message == null) return;
+
+    final app = _findApp(message.appPubkey, message.bunkerPubkey);
+    if (app == null) return;
+
+    final Nip46Request request;
+    try {
+      request = toNip46Request(message);
+    } on FormatException catch (e) {
+      await _respond(
+        app: app,
+        bunkerPubkey: message.bunkerPubkey,
+        requestId: message.id,
+        useNip44: message.useNip44,
+        error: e.message,
+      );
+      return;
+    }
+
+    if (app.removeClientTag && request.command == Nip46Commands.signEvent) {
+      _removeClientTag(request);
+    }
+
+    if (_skipsPermissions(request, app)) {
+      await processRequest(request);
+      return;
+    }
+
+    final command = request.commandString;
+    if (app.isCommandBlocked(command)) {
+      _emit(_blockedRequestsController, request);
+      await rejectRequest(request, error: 'Permission denied for $command');
+      return;
+    }
+
+    if (!app.canAutoProcess(command)) {
+      _emit(_pendingRequestsController, request);
+      return;
+    }
+
+    await processRequest(request);
+  }
+
+  bool _skipsPermissions(Nip46Request request, App app) =>
+      switch (request.command) {
+        // they only touch the session of the app, never the account
+        Nip46Commands.switchRelays || Nip46Commands.logout => true,
+        Nip46Commands.getPublicKey => _awaitingPublicKey.remove(
+          app.bunkerPubkey,
+        ),
+        _ => false,
+      };
+
+  void _removeClientTag(Nip46Request request) {
+    final event = jsonDecode(request.params.first) as Map;
+    if (event['tags'] case final List tags) {
+      event['tags'] = [
+        for (final tag in tags)
+          if ((tag as List).firstOrNull != 'client') tag,
+      ];
+    }
+    request.params[0] = jsonEncode(event);
+  }
+
+  /// Runs [request], typically a pending one the user accepted, and answers
+  /// the app.
+  Future<void> processRequest(Nip46Request request) async {
+    final app = getApp(request);
+    if (app == null) return;
+
+    final userSigner = _signers[app.userPubkey];
+    String? result;
+    String? error;
+    if (userSigner == null) {
+      error = 'The bunker has no key for this account';
+    } else {
+      try {
+        result = await _run(request, app, userSigner);
+      } catch (e) {
+        error = 'Error executing command: $e';
+      }
+    }
+
+    await _respond(
+      app: app,
+      bunkerPubkey: request.bunkerPubkey,
+      requestId: request.id,
+      useNip44: request.useNip44,
+      result: result,
+      error: error,
+    );
+    if (error != null) return;
+
+    if (request.command == Nip46Commands.logout) {
+      // NIP-46 acks a logout before the session goes
+      removeApp(app);
+    } else if (request.command == Nip46Commands.switchRelays &&
+        app.previousRelays.isNotEmpty) {
+      // the app is now on the relays it was answered, whatever changed since
+      _editApp(
+        app,
+        (current) => current._withPreviousRelays(
+          _relaysLeft(app.relays, current.relays),
+        ),
+      );
+    }
+    _emit(_processedRequestsController, request);
+  }
+
+  /// Answers [request], typically a pending one, with [error] instead of
+  /// running it.
+  Future<void> rejectRequest(
+    Nip46Request request, {
+    String error = 'Request rejected',
+  }) async {
+    final app = getApp(request);
+    if (app == null) return;
+
+    await _respond(
+      app: app,
+      bunkerPubkey: request.bunkerPubkey,
+      requestId: request.id,
+      useNip44: request.useNip44,
+      error: error,
+    );
+  }
+
+  Future<String> _run(
+    Nip46Request request,
+    App app,
+    NostrSigner userSigner,
+  ) async {
+    final params = request.params;
+
+    switch (request.command) {
+      case Nip46Commands.connect || Nip46Commands.logout:
+        return 'ack';
+      case Nip46Commands.ping:
+        return 'pong';
+      case Nip46Commands.switchRelays:
+        // a list even when nothing changed, where NIP-46 allows null, keeps the result a string
+        return jsonEncode(app.relays);
+      case Nip46Commands.getPublicKey:
+        return userSigner.publicKey;
+      case Nip46Commands.signEvent:
+        return _signEvent(params.first, userSigner);
+      case Nip46Commands.nip04Encrypt:
+        // ignore: deprecated_member_use
+        return userSigner.encryptNip04(
+          plaintext: params[1],
+          recipientPubkey: params[0],
+        );
+      case Nip46Commands.nip04Decrypt:
+        // ignore: deprecated_member_use
+        return userSigner.decryptNip04(
+          ciphertext: params[1],
+          senderPubkey: params[0],
+        );
+      case Nip46Commands.nip44Encrypt:
+        return userSigner.encryptNip44(
+          plaintext: params[1],
+          recipientPubkey: params[0],
+        );
+      case Nip46Commands.nip44Decrypt:
+        return userSigner.decryptNip44(
+          ciphertext: params[1],
+          senderPubkey: params[0],
+        );
+    }
+  }
+
+  Future<String> _signEvent(String json, NostrSigner userSigner) async {
+    final unsigned = jsonDecode(json) as Map;
+    final event = Nip01Event(
+      pubkey: userSigner.publicKey,
+      kind: unsigned['kind'],
+      tags: [
+        for (final tag in unsigned['tags'] ?? const []) List<String>.from(tag),
+      ],
+      content: unsigned['content'] ?? '',
+      createdAt: unsigned['created_at'],
+    );
+    final signedEvent = await userSigner.sign(event);
+    return jsonEncode(signedEvent.toJson());
+  }
+
+  Future<void> _respond({
+    required App app,
+    required String bunkerPubkey,
+    required String requestId,
+    required bool useNip44,
+    String? result,
+    String? error,
+  }) async {
+    final bunkerSigner = _signers[bunkerPubkey];
+    if (bunkerSigner == null || _disposed) return;
+
+    final response = jsonEncode({
+      'id': requestId,
+      'result': ?result,
+      'error': ?error,
+    });
+
+    final String content;
+    if (useNip44) {
+      content = await bunkerSigner.encryptNip44(
+        plaintext: response,
+        recipientPubkey: app.appPubkey,
+      );
+    } else {
+      // ignore: deprecated_member_use
+      content = await bunkerSigner.encryptNip04(
+        plaintext: response,
+        recipientPubkey: app.appPubkey,
+      );
+    }
+
+    final responseEvent = await bunkerSigner.sign(
+      Nip01Event(
+        pubkey: bunkerPubkey,
+        kind: 24133,
+        tags: [
+          ["p", app.appPubkey],
+        ],
+        content: content,
+      ),
+    );
+
+    if (_disposed) return;
+    await _relayPublishes.publish(responseEvent, relays: _appRelays(app)).done;
+  }
+
+  /// Adds the app of [nostrConnect] to [apps] and sends it the connect
+  /// response. The app only gets [permissions]: show the
+  /// [NostrConnectUrl.requestedPermissions] to the user and pass the accepted
+  /// ones. Its requests are answered while the bunker is started.
+  Future<App> connectApp({
+    required String userPubkey,
+    required NostrConnectUrl nostrConnect,
+    List<Permission> permissions = const [],
+    String? appName,
+    AuthorisationMode appAuthorisationMode = AuthorisationMode.alwaysAsk,
+    bool enableApp = false,
+  }) async {
+    _checkAccount(userPubkey);
+
+    final bunkerSigner = _keepPrivateKey(
+      _signerFactory.generateKeyPair().privateKey,
+    );
+
+    final app = App(
+      appPubkey: nostrConnect.clientPubkey,
+      bunkerPubkey: bunkerSigner.publicKey,
+      userPubkey: userPubkey,
+      relays: nostrConnect.relays,
+      permissions: permissions,
+      name: appName ?? nostrConnect.name,
+      authorisationMode: appAuthorisationMode,
+      isEnabled: enableApp,
+    );
+    _apps.add(app);
+    _awaitingPublicKey.add(app.bunkerPubkey);
+    // Opened before the connect response, so the first request of the app is not missed
+    _refreshSigningRequests();
+    _changed();
+
+    await _respond(
+      app: app,
+      bunkerPubkey: app.bunkerPubkey,
+      requestId: generateSecret(),
+      useNip44: true,
+      result: nostrConnect.secret,
+    );
+
+    return app;
+  }
+
+  /// Returns a bunker url for [userPubkey]. The first app that connects with
+  /// it is added to [apps] and given to [onConnected]. Until then, the url can
+  /// be revoked with [cancelBunkerUrl]. The requests of the app are answered
+  /// while the bunker is started.
+  String getBunkerUrl({
+    required String userPubkey,
+    String? appName,
+    AuthorisationMode appAuthorisationMode = AuthorisationMode.alwaysAsk,
+    bool enableApp = false,
+    void Function(App app)? onConnected,
+  }) {
+    _checkAccount(userPubkey);
+
+    final bunkerPrivateKey = _signerFactory.generateKeyPair().privateKey;
+    final bunkerSigner = _createSigner(bunkerPrivateKey);
+    final bunkerPubkey = bunkerSigner.publicKey;
+
+    final bunkerUrl = BunkerUrl(
+      pubkey: bunkerPubkey,
+      relays: [...defaultBunkerRelays],
+    );
+    final url = bunkerUrl.url;
+
+    final req = _relayReqs.req(
+      relays: {
+        for (final relay in _relayUrls(bunkerUrl.relays))
+          relay: [
+            _requestsFilter([bunkerPubkey]),
+          ],
+      },
+      closeOnEose: false,
+    );
+    _pendingBunkerUrls[url] = (req: req, bunkerPubkey: bunkerPubkey);
+
+    _newEvents(req).listen((event) async {
+      final message = await decryptNip46Message(
+        signers: {bunkerPubkey: bunkerSigner},
+        event: event,
+      );
+
+      if (message == null || message.method != 'connect') return;
+      if (message.params.elementAtOrNull(1) != bunkerUrl.secret) return;
+      if (_pendingBunkerUrls.remove(url) == null) return;
+      unawaited(req.close());
+
+      final app = App(
+        appPubkey: message.appPubkey,
+        bunkerPubkey: bunkerPubkey,
+        userPubkey: userPubkey,
+        name: appName ?? connectClientName(message.params),
+        relays: bunkerUrl.relays,
+        permissions: const [
+          Permission(command: "connect"),
+          Permission(command: "get_public_key"),
+          Permission(command: "ping"),
+        ],
+        authorisationMode: appAuthorisationMode,
+        isEnabled: enableApp,
+      );
+      _privateKeys[bunkerPubkey] = bunkerPrivateKey;
+      _apps.add(app);
+      _awaitingPublicKey.add(bunkerPubkey);
+      _refreshSigningRequests();
+      _changed();
+
+      _respond(
+        app: app,
+        bunkerPubkey: bunkerPubkey,
+        requestId: message.id,
+        useNip44: message.useNip44,
+        result: 'ack',
+      ).ignore();
+
+      // Not after the response, which can wait for a slow relay until it times out
+      onConnected?.call(app);
+    });
+
+    return url;
+  }
+
+  /// Revokes [bunkerUrl], a url of [getBunkerUrl] that no app used yet.
+  void cancelBunkerUrl(String bunkerUrl) {
+    final pending = _pendingBunkerUrls.remove(bunkerUrl);
+    if (pending == null) return;
+
+    unawaited(pending.req.close());
+    _forgetKey(pending.bunkerPubkey);
+  }
+
+  App? getApp(Nip46Request request) =>
+      _findApp(request.appPubkey, request.bunkerPubkey);
+
+  App? _findApp(String appPubkey, String bunkerPubkey) => _apps
+      .where(
+        (app) =>
+            app.appPubkey == appPubkey &&
+            (app.bunkerPubkey == bunkerPubkey ||
+                (app.listenOnUserPubkey && app.userPubkey == bunkerPubkey)),
+      )
+      .firstOrNull;
+
+  void _checkAccount(String userPubkey) {
+    if (!_privateKeys.containsKey(userPubkey) &&
+        !_externalSigners.contains(userPubkey)) {
+      throw ArgumentError.value(
+        userPubkey,
+        'userPubkey',
+        'no key for this account',
+      );
+    }
+  }
+
+  void _emit<T>(StreamController<T> controller, T value) {
+    if (!controller.isClosed) controller.add(value);
+  }
+
+  void _changed() => _emit<void>(_changesController, null);
+
+  /// Closes the REQs of the bunker and disposes the signers it created. Await
+  /// it before disposing the [RelayManager].
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
+
+    _pendingRequestsController.close();
+    _blockedRequestsController.close();
+    _processedRequestsController.close();
+    _changesController.close();
+
+    final pendingUrls = [..._pendingBunkerUrls.values];
+    _pendingBunkerUrls.clear();
+    await Future.wait([
+      stop(),
+      for (final pending in pendingUrls) pending.req.close(),
+    ]);
+
+    await Future.wait([
+      for (final MapEntry(key: pubkey, value: signer) in _signers.entries)
+        if (!_externalSigners.contains(pubkey)) signer.dispose(),
+    ]);
+  }
+}
+
+extension on App {
+  App _withPreviousRelays(List<String> previousRelays) => App(
+    appPubkey: appPubkey,
+    bunkerPubkey: bunkerPubkey,
+    userPubkey: userPubkey,
+    name: name,
+    relays: relays,
+    previousRelays: previousRelays,
+    permissions: permissions,
+    authorisationMode: authorisationMode,
+    isEnabled: isEnabled,
+    removeClientTag: removeClientTag,
+    listenOnUserPubkey: listenOnUserPubkey,
+  );
+}

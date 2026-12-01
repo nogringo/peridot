@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/screens/home/widgets/no_apps_view.dart';
 import 'package:peridot/screens/home/widgets/no_requests_view.dart';

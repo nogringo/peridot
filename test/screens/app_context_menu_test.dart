@@ -2,12 +2,12 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/home_controller.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/test_app.dart';
@@ -21,7 +21,7 @@ App? findApp(String appPubkey) =>
 
 Future<void> pumpApplications(WidgetTester tester) async {
   final controller = HomeController()
-    ..appsWithRequests = HomeController.getSortedApps([]);
+    ..appsWithRequests = HomeController.getSortedApps();
   await tester.pumpWidget(
     testApp(Scaffold(body: ApplicationsView(controller: controller))),
   );
@@ -33,17 +33,13 @@ Future<void> rightClick(WidgetTester tester, String text) async {
 }
 
 void main() {
-  var dbCount = 0;
-
   setUpAll(() {
     setUpRepositoryDependencies();
     Repository.to = Repository();
   });
 
   setUp(() async {
-    Repository.to.db = await databaseFactoryMemory.openDatabase(
-      'context_menu_${dbCount++}',
-    );
+    await Repository.to.open(SqliteAppStorage.inMemory());
     Repository.to.usersPubkeys = {user};
     setBunkerApps([
       app(
@@ -54,8 +50,6 @@ void main() {
       ),
     ]);
   });
-
-  tearDown(() => Repository.to.db.close());
 
   testWidgets('a disabled app says so in the list', (tester) async {
     Repository.bunker.enableApp(findApp(alpha)!);

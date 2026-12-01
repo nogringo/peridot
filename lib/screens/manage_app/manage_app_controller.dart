@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
+import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
-import 'package:sembast/sembast.dart';
 
 class ManageAppController extends Controller {
   final String appPubkey;
@@ -17,8 +17,25 @@ class ManageAppController extends Controller {
   App? get app =>
       Repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
 
+  static const requestsPageSize = 20;
+
+  final Map<BunkerRequestStatus, int> _limits = {
+    for (final status in BunkerRequestStatus.values) status: requestsPageSize,
+  };
+  Map<BunkerRequestStatus, List<BunkerRequest>> _requests = {};
+  Map<BunkerRequestStatus, int> _counts = {};
+  int _refreshes = 0;
+
   ManageAppController(this.appPubkey) {
     selectedPubkey = app?.userPubkey ?? "";
+    Repository.to.requestLog.addListener(_refreshRequests);
+    _refreshRequests();
+  }
+
+  @override
+  void dispose() {
+    Repository.to.requestLog.removeListener(_refreshRequests);
+    super.dispose();
   }
 
   void togglePermission(Permission permission) {
@@ -86,16 +103,43 @@ class ManageAppController extends Controller {
     context.go(AppRoutes.appRequest(reqObj.appPubkey, reqObj.id));
   }
 
-  Future<void> deleteRequest(String requestId) async {
-    final requestsStore = stringMapStoreFactory.store('requests');
-    await requestsStore.record(requestId).delete(Repository.to.db);
+  Future<void> deleteRequest(String requestId) =>
+      Repository.to.requestLog.delete([requestId]);
+
+  /// Deletes every request of the app with [status], shown or not.
+  Future<void> deleteAllRequests(BunkerRequestStatus status) => Repository
+      .to
+      .requestLog
+      .deleteWhere(RequestQuery(appPubkey: appPubkey, status: status));
+
+  /// The newest requests of the app with [status], see [showMore].
+  List<BunkerRequest> requestsWith(BunkerRequestStatus status) =>
+      _requests[status] ?? const [];
+
+  int countOf(BunkerRequestStatus status) => _counts[status] ?? 0;
+
+  bool hasMore(BunkerRequestStatus status) =>
+      countOf(status) > requestsWith(status).length;
+
+  void showMore(BunkerRequestStatus status) {
+    _limits[status] = _limits[status]! + requestsPageSize;
+    _refreshRequests();
   }
 
-  Future<void> deleteAllRequests(List<BunkerRequest> requests) async {
-    final requestsStore = stringMapStoreFactory.store('requests');
-    final db = Repository.to.db;
+  Future<void> _refreshRequests() async {
+    final refresh = ++_refreshes;
+    final log = Repository.to.requestLog;
+    final requests = <BunkerRequestStatus, List<BunkerRequest>>{};
+    final counts = <BunkerRequestStatus, int>{};
+    for (final status in BunkerRequestStatus.values) {
+      final query = RequestQuery(appPubkey: appPubkey, status: status);
+      counts[status] = await log.count(query);
+      requests[status] = await log.find(query, limit: _limits[status]);
+    }
+    if (refresh != _refreshes) return;
 
-    final recordKeys = requests.map((req) => req.originalRequest.id).toList();
-    await requestsStore.records(recordKeys).delete(db);
+    _requests = requests;
+    _counts = counts;
+    update();
   }
 }

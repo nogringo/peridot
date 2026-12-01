@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/storage/app_storage.dart';
 
 class AddApplicationController extends Controller {
   final nostrConnectFieldController = TextEditingController();
@@ -153,9 +155,15 @@ class AddApplicationController extends Controller {
     _reloadApp();
     if (app == null) return;
 
-    final requests = await Repository.to.getPendingAndBlockedRequests(
-      appPubkey: app!.appPubkey,
-    );
+    final requests = [
+      for (final status in [
+        BunkerRequestStatus.pending,
+        BunkerRequestStatus.blocked,
+      ])
+        ...await Repository.to.requestLog.find(
+          RequestQuery(appPubkey: app!.appPubkey, status: status),
+        ),
+    ];
     for (var req in requests) {
       if (!app!.canAutoProcess(req.originalRequest.commandString)) continue;
       Repository.bunker.processRequest(req.originalRequest);

@@ -276,22 +276,22 @@ class _AppTile extends StatelessWidget {
           ),
         ),
         subtitle: isDisabled ? Text(l10n.appDisabled) : null,
-        trailing: app.pending.isEmpty && app.blocked.isEmpty
+        trailing: app.pendingCount == 0 && app.blockedCount == 0
             ? null
             : Wrap(
                 spacing: 8,
                 children: [
-                  if (app.pending.isNotEmpty)
+                  if (app.pendingCount > 0)
                     Chip(
                       shape: StadiumBorder(),
                       avatar: Icon(Icons.access_time),
-                      label: Text(app.pending.length.toString()),
+                      label: Text(app.pendingCount.toString()),
                     ),
-                  if (app.blocked.isNotEmpty)
+                  if (app.blockedCount > 0)
                     Chip(
                       shape: StadiumBorder(),
                       avatar: Icon(Icons.cancel),
-                      label: Text(app.blocked.length.toString()),
+                      label: Text(app.blockedCount.toString()),
                     ),
                 ],
               ),

@@ -25,7 +25,7 @@ class RequestsView extends StatelessWidget {
           listenable: controller,
           builder: (context, _) {
             final c = controller;
-            if (c.requests.isEmpty) return NoRequestsView();
+            if (c.pendingRequests.isEmpty) return NoRequestsView();
 
             return ResponsiveListView(
               maxWidth: homeTabMaxWidth,

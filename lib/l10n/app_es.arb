@@ -410,5 +410,6 @@
   "copyJson": "Copiar JSON",
   "sortAscending": "Ascendente",
   "sortDescending": "Descendente",
-  "nostrConnectUrl": "URL de Nostr Connect"
+  "nostrConnectUrl": "URL de Nostr Connect",
+  "showMore": "Mostrar más"
 }

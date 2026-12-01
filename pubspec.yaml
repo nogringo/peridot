@@ -30,16 +30,16 @@ dependencies:
       ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
   material_ui: ^1.11.1
   nativeapi: ^0.6.2
-  nostr_bunker: ^2.0.0
   path: ^1.9.1
   path_provider: ^2.1.6
-  sembast: ^3.8.11
-  sembast_web: ^2.4.6
+  sqlite3: ^3.9.2
   toastification: ^3.2.0
   tray_manager: ^0.9.1
+  web: ^1.1.1
   window_manager: ^0.7.1
 
 dev_dependencies:
+  dostr_nip46: ^0.1.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0

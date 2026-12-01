@@ -13,7 +13,7 @@ import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/widgets/not_found_page.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/test_app.dart';
@@ -23,8 +23,6 @@ final firstUser = Bip340.generateKeyPair().publicKey;
 final secondUser = Bip340.generateKeyPair().publicKey;
 
 void main() {
-  var dbCount = 0;
-
   // Repository's dependencies are `static late final`: set once per file.
   setUpAll(() {
     setUpRepositoryDependencies();
@@ -32,9 +30,7 @@ void main() {
   });
 
   setUp(() async {
-    Repository.to.db = await databaseFactoryMemory.openDatabase(
-      'test_${dbCount++}',
-    );
+    await Repository.to.open(SqliteAppStorage.inMemory());
     Repository.to.usersPubkeys = {firstUser, secondUser};
     setBunkerApps([
       app(
@@ -51,8 +47,6 @@ void main() {
       ),
     ]);
   });
-
-  tearDown(() => Repository.to.db.close());
 
   group('sort buttons', () {
     testWidgets('announce the active sort and its direction', (tester) async {
@@ -96,13 +90,9 @@ void main() {
       ThemeData? theme,
     }) async {
       await tester.runAsync(
-        () => stringMapStoreFactory
-            .store('requests')
-            .record('req1')
-            .put(
-              Repository.to.db,
-              bunkerRequest(id: 'req1', appPubkey: 'app1').toJson(),
-            ),
+        () => Repository.to.requestLog.put(
+          bunkerRequest(id: 'req1', appPubkey: 'app1'),
+        ),
       );
       await tester.pumpWidget(
         testApp(RequestPage(requestId: 'req1'), theme: theme),
@@ -149,13 +139,9 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(
-        () => stringMapStoreFactory
-            .store('requests')
-            .record('orphan')
-            .put(
-              Repository.to.db,
-              bunkerRequest(id: 'orphan', appPubkey: 'deleted').toJson(),
-            ),
+        () => Repository.to.requestLog.put(
+          bunkerRequest(id: 'orphan', appPubkey: 'deleted'),
+        ),
       );
       await tester.pumpWidget(testApp(RequestPage(requestId: 'orphan')));
       for (var i = 0; i < 5; i++) {

@@ -1,0 +1,191 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/storage/app_storage.dart';
+
+BunkerRequest request(
+  String id, {
+  String appPubkey = 'app1',
+  BunkerRequestStatus status = BunkerRequestStatus.pending,
+  int minute = 0,
+  int? kind,
+}) => BunkerRequest(
+  originalRequest: Nip46Request(
+    id: id,
+    command: kind == null ? Nip46Commands.ping : Nip46Commands.signEvent,
+    params: [if (kind != null) '{"kind":$kind}'],
+    appPubkey: appPubkey,
+    bunkerPubkey: 'bunker',
+    useNip44: true,
+  ),
+  status: status,
+  date: DateTime(2026, 1, 1, 0, minute),
+);
+
+List<String> idsOf(List<BunkerRequest> requests) => [
+  for (final request in requests) request.originalRequest.id,
+];
+
+/// What every [AppStorage] must do, run against a new one each time.
+void appStorageContract(Future<AppStorage> Function() open) {
+  late AppStorage storage;
+
+  setUp(() async => storage = await open());
+
+  tearDown(() => storage.close());
+
+  test('settings come back as written, the last write winning', () async {
+    await storage.writeSettings({
+      'relays': ['wss://relay.example.com'],
+      'lastUsed': {'app1': 1800000000123},
+    });
+    await storage.writeSettings({'relays': <String>[]});
+
+    expect(await storage.readSettings(), {
+      'relays': <String>[],
+      'lastUsed': {'app1': 1800000000123},
+    });
+  });
+
+  test('a request comes back by id, replaced by a later put', () async {
+    await storage.putRequest(request('req1'));
+    await storage.putRequest(
+      request('req1', status: BunkerRequestStatus.processed),
+    );
+
+    final stored = await storage.getRequest('req1');
+    expect(stored!.status, BunkerRequestStatus.processed);
+    expect(stored.date, DateTime(2026, 1, 1));
+    expect(await storage.getRequest('missing'), isNull);
+    expect(await storage.countRequests(const RequestQuery()), 1);
+  });
+
+  group('with requests', () {
+    setUp(() async {
+      for (final r in [
+        request('old', minute: 1),
+        request('blocked', minute: 2, status: BunkerRequestStatus.blocked),
+        request('other', minute: 3, appPubkey: 'app2'),
+        request('note', minute: 4, kind: 1),
+        request('reaction', minute: 5, kind: 7),
+        request('done', minute: 6, status: BunkerRequestStatus.processed),
+      ]) {
+        await storage.putRequest(r);
+      }
+    });
+
+    test('lists them newest first, a page at a time', () async {
+      const all = RequestQuery();
+      expect(idsOf(await storage.findRequests(all)), [
+        'done',
+        'reaction',
+        'note',
+        'other',
+        'blocked',
+        'old',
+      ]);
+      expect(idsOf(await storage.findRequests(all, limit: 2)), [
+        'done',
+        'reaction',
+      ]);
+      expect(idsOf(await storage.findRequests(all, offset: 2, limit: 2)), [
+        'note',
+        'other',
+      ]);
+      expect(await storage.findRequests(all, offset: 6), isEmpty);
+    });
+
+    test('filters and counts by app, status and command', () async {
+      const app1 = RequestQuery(appPubkey: 'app1');
+      const pending = RequestQuery(status: BunkerRequestStatus.pending);
+      const app1Pending = RequestQuery(
+        appPubkey: 'app1',
+        status: BunkerRequestStatus.pending,
+      );
+      const notes = RequestQuery(
+        appPubkey: 'app1',
+        status: BunkerRequestStatus.pending,
+        command: 'sign_event:1',
+      );
+
+      expect(idsOf(await storage.findRequests(app1)), [
+        'done',
+        'reaction',
+        'note',
+        'blocked',
+        'old',
+      ]);
+      expect(idsOf(await storage.findRequests(pending)), [
+        'reaction',
+        'note',
+        'other',
+        'old',
+      ]);
+      expect(idsOf(await storage.findRequests(app1Pending, offset: 1)), [
+        'note',
+        'old',
+      ]);
+      expect(idsOf(await storage.findRequests(notes)), ['note']);
+
+      expect(await storage.countRequests(const RequestQuery()), 6);
+      expect(await storage.countRequests(app1), 5);
+      expect(await storage.countRequests(pending), 4);
+      expect(await storage.countRequests(app1Pending), 3);
+      expect(await storage.countRequests(notes), 1);
+    });
+
+    test('deletes by id or by query', () async {
+      await storage.deleteRequests(['old', 'missing']);
+      expect(await storage.countRequests(const RequestQuery()), 5);
+
+      await storage.deleteRequestsWhere(
+        const RequestQuery(
+          appPubkey: 'app1',
+          status: BunkerRequestStatus.pending,
+        ),
+      );
+      expect(idsOf(await storage.findRequests(const RequestQuery())), [
+        'done',
+        'other',
+        'blocked',
+      ]);
+
+      await storage.deleteRequestsWhere(const RequestQuery());
+      expect(await storage.countRequests(const RequestQuery()), 0);
+    });
+  });
+}
+
+/// What Peridot 1.6 kept, with a request it could not read any more.
+final AppData initialData = (
+  settings: {
+    'user_pubkeys': ['user1'],
+  },
+  requests: [
+    request('kept').toJson(),
+    {'originalRequest': 'unreadable'},
+    {
+      ...request('badEvent').toJson(),
+      'originalRequest': {
+        ...request('badEvent').originalRequest.toJson(),
+        'command': 'sign_event',
+        'params': ['not json'],
+      },
+    },
+  ],
+);
+
+/// Checks that a storage opened with [initialData] got it.
+Future<void> expectInitialData(AppStorage storage) async {
+  expect(await storage.readSettings(), {
+    'user_pubkeys': ['user1'],
+  });
+  expect(
+    idsOf(await storage.findRequests(const RequestQuery())),
+    unorderedEquals(['kept', 'badEvent']),
+  );
+  expect(
+    await storage.countRequests(const RequestQuery(command: 'sign_event')),
+    1,
+  );
+}

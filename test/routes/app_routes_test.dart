@@ -11,7 +11,7 @@ import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/services/notification_service.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
 
@@ -21,8 +21,6 @@ final appPubkey = Bip340.generateKeyPair().publicKey;
 final bunkerPubkey = Bip340.generateKeyPair().publicKey;
 
 void main() {
-  var dbCount = 0;
-
   setUpAll(() {
     setUpRepositoryDependencies();
     Repository.to = Repository();
@@ -31,16 +29,12 @@ void main() {
   });
 
   setUp(() async {
-    Repository.to.db = await databaseFactoryMemory.openDatabase(
-      'routes_${dbCount++}',
-    );
+    await Repository.to.open(SqliteAppStorage.inMemory());
     Repository.to.usersPubkeys = {user};
     setBunkerApps([
       app(appPubkey: appPubkey, bunkerPubkey: bunkerPubkey, userPubkey: user),
     ]);
   });
-
-  tearDown(() => Repository.to.db.close());
 
   Future<void> pumpRouter(
     WidgetTester tester, {
@@ -51,13 +45,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.runAsync(
-      () => stringMapStoreFactory
-          .store('requests')
-          .record('req1')
-          .put(
-            Repository.to.db,
-            bunkerRequest(id: 'req1', appPubkey: appPubkey).toJson(),
-          ),
+      () => Repository.to.requestLog.put(
+        bunkerRequest(id: 'req1', appPubkey: appPubkey),
+      ),
     );
     AppRoutes.router.go(location);
     await tester.pumpWidget(

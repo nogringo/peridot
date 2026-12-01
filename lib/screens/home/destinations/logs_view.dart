@@ -27,7 +27,7 @@ class LogsView extends StatelessWidget {
           listenable: controller,
           builder: (context, _) {
             final c = controller;
-            if (c.allRequests.isEmpty) {
+            if (c.logs.isEmpty && !c.hasMoreLogs) {
               return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -75,9 +75,12 @@ class LogsView extends StatelessWidget {
                 Expanded(
                   child: ResponsiveListView.builder(
                     maxWidth: homeTabMaxWidth,
-                    itemCount: c.allRequests.length,
+                    itemCount: c.logs.length + (c.hasMoreLogs ? 1 : 0),
                     itemBuilder: (context, index) {
-                      final req = c.allRequests[index];
+                      if (index == c.logs.length) {
+                        return _NextPageLoader(controller: c);
+                      }
+                      final req = c.logs[index];
                       final app = Repository.bunker.getApp(req.originalRequest);
                       if (app == null) return SizedBox.shrink();
 
@@ -143,6 +146,24 @@ class LogsView extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Reads the next page of logs while the list shows it.
+class _NextPageLoader extends StatelessWidget {
+  final HomeController controller;
+
+  const _NextPageLoader({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => controller.loadMoreLogs(),
+    );
+    return const Padding(
+      padding: EdgeInsets.all(16),
+      child: Center(child: CircularProgressIndicator()),
     );
   }
 }

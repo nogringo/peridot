@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
-import 'package:sembast/sembast_memory.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/test_app.dart';
@@ -31,17 +31,13 @@ FilledButton saveButton(WidgetTester tester) =>
     tester.widget(find.widgetWithText(FilledButton, l10n.save));
 
 void main() {
-  var dbCount = 0;
-
   setUpAll(() {
     setUpRepositoryDependencies();
     Repository.to = Repository();
   });
 
   setUp(() async {
-    Repository.to.db = await databaseFactoryMemory.openDatabase(
-      'rename_${dbCount++}',
-    );
+    await Repository.to.open(SqliteAppStorage.inMemory());
     Repository.to.usersPubkeys = {user};
     setBunkerApps([
       app(
@@ -53,8 +49,6 @@ void main() {
       app(appPubkey: unnamed, bunkerPubkey: 'bunker', userPubkey: user),
     ]);
   });
-
-  tearDown(() => Repository.to.db.close());
 
   testWidgets('renames the app from the title bar', (tester) async {
     await pumpManageApp(tester, named);

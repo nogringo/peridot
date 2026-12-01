@@ -411,5 +411,6 @@
   "copyJson": "Копировать JSON",
   "sortAscending": "По возрастанию",
   "sortDescending": "По убыванию",
-  "nostrConnectUrl": "URL Nostr Connect"
+  "nostrConnectUrl": "URL Nostr Connect",
+  "showMore": "Показать ещё"
 }

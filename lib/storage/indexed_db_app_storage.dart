@@ -1,0 +1,287 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:js_interop';
+
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/storage/app_storage.dart';
+import 'package:web/web.dart' as web;
+
+/// Keeps the settings and the requests in IndexedDB. The requests are indexed
+/// so that a query only walks what it returns.
+class IndexedDbAppStorage implements AppStorage {
+  static const _settings = 'settings';
+  static const _requests = 'requests';
+  static const _meta = 'meta';
+  static const _filledKey = 'filled';
+
+  static const _byDate = 'by_date';
+  static const _byApp = 'by_app';
+  static const _byAppAndStatus = 'by_app_and_status';
+  static const _byStatus = 'by_status';
+
+  final web.IDBDatabase _db;
+
+  IndexedDbAppStorage._(this._db);
+
+  /// Opens the database [name]. The first time, it gets [initialData], in
+  /// the transaction that marks it filled, so a closed tab never leaves it
+  /// half written.
+  static Future<IndexedDbAppStorage> open(
+    String name, {
+    Future<AppData> Function()? initialData,
+  }) async {
+    final request = web.window.indexedDB.open(name, 1);
+    request.onupgradeneeded = ((web.Event _) {
+      final db = request.result as web.IDBDatabase;
+      db.createObjectStore(_settings);
+      db.createObjectStore(_meta);
+      final requests = db.createObjectStore(_requests);
+      requests.createIndex(_byDate, 'date'.toJS);
+      requests.createIndex(_byApp, _keyPath(['appPubkey', 'date']));
+      requests.createIndex(
+        _byAppAndStatus,
+        _keyPath(['appPubkey', 'status', 'date']),
+      );
+      requests.createIndex(_byStatus, _keyPath(['status', 'date']));
+    }).toJS;
+    final storage = IndexedDbAppStorage._(
+      await idbResult(request) as web.IDBDatabase,
+    );
+
+    if (initialData != null) await storage._fillOnce(initialData);
+    return storage;
+  }
+
+  Future<void> _fillOnce(Future<AppData> Function() initialData) async {
+    final meta = _db.transaction(_meta.toJS).objectStore(_meta);
+    if (await idbResult(meta.get(_filledKey.toJS)) != null) return;
+
+    final data = await initialData();
+    final transaction = _db.transaction(
+      [_settings.toJS, _requests.toJS, _meta.toJS].toJS,
+      'readwrite',
+    );
+    _putSettings(transaction, data.settings);
+    final requests = transaction.objectStore(_requests);
+    for (final request in readableRequests(data)) {
+      requests.put(_Row.of(request), request.originalRequest.id.toJS);
+    }
+    transaction.objectStore(_meta).put(true.toJS, _filledKey.toJS);
+    await _completion(transaction);
+  }
+
+  @override
+  Future<Map<String, Object?>> readSettings() async {
+    final store = _db.transaction(_settings.toJS).objectStore(_settings);
+    final keysRequest = store.getAllKeys();
+    final valuesRequest = store.getAll();
+
+    final keys = (await idbResult(keysRequest) as JSArray<JSString>).toDart;
+    final values = (await idbResult(valuesRequest) as JSArray<JSString>).toDart;
+    return {
+      for (var i = 0; i < keys.length; i++)
+        keys[i].toDart: jsonDecode(values[i].toDart),
+    };
+  }
+
+  @override
+  Future<void> writeSettings(Map<String, Object?> values) {
+    final transaction = _db.transaction(_settings.toJS, 'readwrite');
+    _putSettings(transaction, values);
+    return _completion(transaction);
+  }
+
+  @override
+  Future<BunkerRequest?> getRequest(String id) async {
+    final store = _db.transaction(_requests.toJS).objectStore(_requests);
+    final row = await idbResult(store.get(id.toJS)) as _Row?;
+    return row?.request;
+  }
+
+  @override
+  Future<void> putRequest(BunkerRequest request) {
+    final transaction = _db.transaction(_requests.toJS, 'readwrite');
+    transaction
+        .objectStore(_requests)
+        .put(_Row.of(request), request.originalRequest.id.toJS);
+    return _completion(transaction);
+  }
+
+  @override
+  Future<List<BunkerRequest>> findRequests(
+    RequestQuery query, {
+    int offset = 0,
+    int? limit,
+  }) async {
+    final found = <BunkerRequest>[];
+    if (limit == 0) return found;
+
+    var skipped = 0;
+    await _walk(_db.transaction(_requests.toJS), query, (_, row) {
+      if (skipped < offset) {
+        skipped++;
+        return true;
+      }
+      found.add(row.request);
+      return limit == null || found.length < limit;
+    });
+    return found;
+  }
+
+  @override
+  Future<int> countRequests(RequestQuery query) async {
+    final transaction = _db.transaction(_requests.toJS);
+    if (query.command == null) {
+      final (index, range) = _indexFor(query);
+      final store = transaction.objectStore(_requests);
+      final count = await idbResult(store.index(index).count(range));
+      return (count as JSNumber).toDartInt;
+    }
+
+    var count = 0;
+    await _walk(transaction, query, (_, _) {
+      count++;
+      return true;
+    });
+    return count;
+  }
+
+  @override
+  Future<void> deleteRequests(Iterable<String> ids) {
+    final transaction = _db.transaction(_requests.toJS, 'readwrite');
+    final store = transaction.objectStore(_requests);
+    for (final id in ids) {
+      store.delete(id.toJS);
+    }
+    return _completion(transaction);
+  }
+
+  @override
+  Future<void> deleteRequestsWhere(RequestQuery query) async {
+    final transaction = _db.transaction(_requests.toJS, 'readwrite');
+    final completion = _completion(transaction);
+    if (query.appPubkey == null &&
+        query.status == null &&
+        query.command == null) {
+      transaction.objectStore(_requests).clear();
+    } else {
+      await _walk(transaction, query, (cursor, _) {
+        cursor.delete();
+        return true;
+      });
+    }
+    await completion;
+  }
+
+  @override
+  Future<void> close() async => _db.close();
+
+  static void _putSettings(
+    web.IDBTransaction transaction,
+    Map<String, Object?> values,
+  ) {
+    final store = transaction.objectStore(_settings);
+    values.forEach((key, value) => store.put(jsonEncode(value).toJS, key.toJS));
+  }
+
+  /// Walks the requests matching [query], the newest first, until [visit]
+  /// returns false. Everything happens in the cursor callbacks, which keeps
+  /// [transaction] alive.
+  static Future<void> _walk(
+    web.IDBTransaction transaction,
+    RequestQuery query,
+    bool Function(web.IDBCursorWithValue cursor, _Row row) visit,
+  ) {
+    final (index, range) = _indexFor(query);
+    final request = transaction
+        .objectStore(_requests)
+        .index(index)
+        .openCursor(range, 'prev');
+
+    final completer = Completer<void>();
+    request.onsuccess = ((web.Event _) {
+      final cursor = request.result as web.IDBCursorWithValue?;
+      if (cursor == null) return completer.complete();
+
+      final row = cursor.value as _Row;
+      final matches = query.command == null || row.command == query.command;
+      if (matches && !visit(cursor, row)) return completer.complete();
+      cursor.continue_();
+    }).toJS;
+    request.onerror = ((web.Event _) => completer.completeError(
+      StateError('IndexedDB cursor failed: ${request.error?.message}'),
+    )).toJS;
+    return completer.future;
+  }
+
+  static (String, web.IDBKeyRange?) _indexFor(RequestQuery query) {
+    final app = query.appPubkey;
+    final status = query.status?.name;
+    if (app != null && status != null) {
+      return (_byAppAndStatus, _datesOf([app, status]));
+    }
+    if (app != null) return (_byApp, _datesOf([app]));
+    if (status != null) return (_byStatus, _datesOf([status]));
+    return (_byDate, null);
+  }
+
+  /// Every date under [prefix], in an index that ends with the date.
+  static web.IDBKeyRange _datesOf(List<String> prefix) => web.IDBKeyRange.bound(
+    [...prefix, double.negativeInfinity].jsify(),
+    [...prefix, double.infinity].jsify(),
+  );
+
+  static JSAny _keyPath(List<String> fields) =>
+      [for (final field in fields) field.toJS].toJS;
+
+  static Future<void> _completion(web.IDBTransaction transaction) {
+    final completer = Completer<void>();
+    void fail(web.Event _) {
+      if (completer.isCompleted) return;
+      completer.completeError(
+        StateError('IndexedDB write failed: ${transaction.error?.message}'),
+      );
+    }
+
+    transaction.oncomplete = ((web.Event _) => completer.complete()).toJS;
+    transaction.onerror = fail.toJS;
+    transaction.onabort = fail.toJS;
+    return completer.future;
+  }
+}
+
+/// A request as IndexedDB keeps it: the fields the indexes need, and the
+/// whole request as JSON.
+extension type _Row._(JSObject _) implements JSObject {
+  external factory _Row({
+    String appPubkey,
+    String status,
+    String command,
+    int date,
+    String json,
+  });
+
+  factory _Row.of(BunkerRequest request) => _Row(
+    appPubkey: request.originalRequest.appPubkey,
+    status: request.status.name,
+    command: commandOf(request),
+    date: request.date.microsecondsSinceEpoch,
+    json: jsonEncode(request.toJson()),
+  );
+
+  external String get command;
+  external String get json;
+
+  BunkerRequest get request => BunkerRequest.fromJson(jsonDecode(json));
+}
+
+Future<JSAny?> idbResult(web.IDBRequest request) {
+  final completer = Completer<JSAny?>();
+  request.onsuccess = ((web.Event _) => completer.complete(
+    request.result,
+  )).toJS;
+  request.onerror = ((web.Event _) => completer.completeError(
+    StateError('IndexedDB request failed: ${request.error?.message}'),
+  )).toJS;
+  return completer.future;
+}

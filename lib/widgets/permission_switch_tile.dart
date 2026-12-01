@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nostr_bunker/nostr_bunker.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/utils/translate_permission.dart';
 
 class PermissionSwitchTile extends StatelessWidget {

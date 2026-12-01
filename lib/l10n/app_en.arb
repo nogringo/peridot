@@ -1688,5 +1688,9 @@
   "nostrConnectUrl": "Nostr Connect URL",
   "@nostrConnectUrl": {
     "description": "Label for the Nostr Connect URL field"
+  },
+  "showMore": "Show more",
+  "@showMore": {
+    "description": "Button under a list of requests that shows the next ones"
   }
 }

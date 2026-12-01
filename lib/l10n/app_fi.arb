@@ -410,5 +410,6 @@
   "copyJson": "Kopioi JSON",
   "sortAscending": "Nouseva",
   "sortDescending": "Laskeva",
-  "nostrConnectUrl": "Nostr Connect -osoite"
+  "nostrConnectUrl": "Nostr Connect -osoite",
+  "showMore": "Näytä lisää"
 }

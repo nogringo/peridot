@@ -410,5 +410,6 @@
   "copyJson": "JSONをコピー",
   "sortAscending": "昇順",
   "sortDescending": "降順",
-  "nostrConnectUrl": "Nostr コネクト URL"
+  "nostrConnectUrl": "Nostr コネクト URL",
+  "showMore": "さらに表示"
 }
