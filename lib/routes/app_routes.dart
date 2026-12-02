@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
+import 'package:peridot/screens/add_remote_signer/add_remote_signer_page.dart';
 import 'package:peridot/screens/add_application/add_application_page.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/home_tab_page.dart';
@@ -43,7 +44,7 @@ class AppRoutes {
     navigatorKey: navigatorKey,
     refreshListenable: _hasAccounts,
     redirect: (context, state) {
-      if (_hasAccounts.value || state.matchedLocation == addPrivkey) {
+      if (_hasAccounts.value || state.matchedLocation.startsWith(addPrivkey)) {
         return null;
       }
       return addPrivkey;
@@ -105,6 +106,7 @@ class AppRoutes {
                   GoRoute(
                     path: 'add-nsec',
                     builder: (context, state) => const AddPrivkeyPage(),
+                    routes: [_remoteSignerRoute()],
                   ),
                   GoRoute(
                     path: 'backup-account/:pubkey',
@@ -121,8 +123,14 @@ class AppRoutes {
       GoRoute(
         path: addPrivkey,
         builder: (context, state) => const AddPrivkeyPage(),
+        routes: [_remoteSignerRoute()],
       ),
     ],
+  );
+
+  static GoRoute _remoteSignerRoute() => GoRoute(
+    path: 'remote-signer',
+    builder: (context, state) => const AddRemoteSignerPage(),
   );
 
   static GoRoute _requestRoute(String path) => GoRoute(

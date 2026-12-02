@@ -25,7 +25,7 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
       builder: (context, _) {
         final l10n = AppLocalizations.of(context)!;
         return Scaffold(
-          appBar: AppBar(title: Text(l10n.addPrivateKey)),
+          appBar: AppBar(title: Text(l10n.addAnAccount)),
           body: SingleChildScrollView(
             padding: EdgeInsets.symmetric(horizontal: 12),
             child: Center(
@@ -44,23 +44,7 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
                       child: Text(l10n.create),
                     ),
                     SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            l10n.or,
-                            style: TextStyle(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        Expanded(child: Divider()),
-                      ],
-                    ),
+                    _OrDivider(),
                     SizedBox(height: 16),
                     Text(
                       l10n.importOne,
@@ -128,6 +112,10 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
                       onPressed: () => c.importPrivateKey(context),
                       child: Text(l10n.importKey),
                     ),
+                    SizedBox(height: 16),
+                    _OrDivider(),
+                    SizedBox(height: 16),
+                    _SignerLoginView(controller: c),
                     SizedBox(height: kToolbarHeight),
                   ],
                 ),
@@ -136,6 +124,91 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Text(
+            AppLocalizations.of(context)!.or,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+class _SignerLoginView extends StatelessWidget {
+  final AddPrivkeyController controller;
+
+  const _SignerLoginView({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final c = controller;
+    final isIdle = !c.isSignerConnecting;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.useASigner, style: Theme.of(context).textTheme.titleLarge),
+        SizedBox(height: 8),
+        if (c.canUseBrowserExtension) ...[
+          OutlinedButton.icon(
+            onPressed: isIdle ? c.loginWithBrowserExtension : null,
+            icon: Icon(Icons.extension),
+            label: Text(l10n.browserExtension),
+          ),
+          SizedBox(height: 8),
+        ],
+        if (c.canUseSignerApp) ...[
+          OutlinedButton.icon(
+            onPressed: isIdle ? c.loginWithSignerApp : null,
+            icon: Icon(Icons.phone_android),
+            label: Text(l10n.signerApp),
+          ),
+          SizedBox(height: 8),
+        ],
+        OutlinedButton.icon(
+          onPressed: isIdle ? () => c.openRemoteSigner(context) : null,
+          icon: Icon(Icons.cloud_outlined),
+          label: Text(l10n.remoteSigner),
+        ),
+        if (c.isSignerConnecting) ...[
+          SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: LinearProgressIndicator()),
+              SizedBox(width: 8),
+              TextButton(
+                onPressed: c.cancelSignerLogin,
+                child: Text(l10n.cancel),
+              ),
+            ],
+          ),
+        ],
+        if (c.signerError case final error?) ...[
+          SizedBox(height: 8),
+          Text(
+            error.text(l10n),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -52,7 +52,6 @@
   "addRelay": "Ajouter un relais",
   "enterRelayUrl": "Entrez l'URL du relais",
   
-  "addPrivateKey": "Ajouter une Clé Privée",
   "enterPrivateKey": "Entrez votre clé privée (nsec ou hex)",
   "accountAddedSuccessfully": "Compte ajouté avec succès",
   
@@ -411,5 +410,24 @@
   "sortAscending": "Croissant",
   "sortDescending": "Décroissant",
   "nostrConnectUrl": "URL Nostr Connect",
-  "showMore": "Afficher plus"
+  "showMore": "Afficher plus",
+  "useASigner": "Utiliser un signeur",
+  "browserExtension": "Extension de navigateur",
+  "signerApp": "Application de signature",
+  "remoteSigner": "Signeur distant",
+  "noBrowserExtension": "Aucune extension Nostr trouvée dans le navigateur",
+  "noSignerApp": "Aucune application de signature installée",
+  "signerRejected": "Le signeur a refusé",
+  "signerFailed": "Le signeur n'a pas répondu",
+  "accountAlreadyAdded": "Ce compte est déjà ajouté",
+  "bunkerUrl": "URL Bunker",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "URL Bunker invalide",
+  "pasteInYourSigner": "Collez ce lien dans votre signeur distant.",
+  "copyLink": "Copier le lien",
+  "approveInYourSigner": "Votre signeur demande d'approuver la connexion à cette adresse :",
+  "waitingForSigner": "En attente de votre signeur",
+  "linkExpired": "Ce lien a expiré",
+  "newLink": "Nouveau lien",
+  "listenOnUserPubkeyUnavailable": "Indisponible pour un compte dont la clé reste dans un signeur : chaque requête passerait par lui."
 }

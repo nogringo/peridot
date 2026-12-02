@@ -52,7 +52,6 @@
   "addRelay": "Adicionar um relay",
   "enterRelayUrl": "Introduza o URL do relay",
   
-  "addPrivateKey": "Adicionar uma chave privada",
   "enterPrivateKey": "Introduza a sua chave privada (nsec ou hex)",
   "accountAddedSuccessfully": "Conta adicionada com sucesso",
   
@@ -411,5 +410,24 @@
   "sortAscending": "Ascendente",
   "sortDescending": "Descendente",
   "nostrConnectUrl": "URL Nostr Connect",
-  "showMore": "Mostrar mais"
+  "showMore": "Mostrar mais",
+  "useASigner": "Usar um assinador",
+  "browserExtension": "Extensão do navegador",
+  "signerApp": "Aplicação de assinatura",
+  "remoteSigner": "Assinador remoto",
+  "noBrowserExtension": "Nenhuma extensão Nostr encontrada no navegador",
+  "noSignerApp": "Nenhuma aplicação de assinatura instalada",
+  "signerRejected": "O assinador recusou",
+  "signerFailed": "O assinador não respondeu",
+  "accountAlreadyAdded": "Esta conta já foi adicionada",
+  "bunkerUrl": "URL do bunker",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "URL do bunker inválido",
+  "pasteInYourSigner": "Cole este link no seu assinador remoto.",
+  "copyLink": "Copiar link",
+  "approveInYourSigner": "O seu assinador pede-lhe que aprove a ligação neste endereço:",
+  "waitingForSigner": "A aguardar o seu assinador",
+  "linkExpired": "Este link expirou",
+  "newLink": "Novo link",
+  "listenOnUserPubkeyUnavailable": "Indisponível para uma conta cuja chave fica num assinador: cada pedido passaria por ele."
 }

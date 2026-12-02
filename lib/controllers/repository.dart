@@ -2,7 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_nip07/dostr_nip07.dart';
+import 'package:dostr_nip55/dostr_nip55.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -10,8 +13,10 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/request_log.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/open_app_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
@@ -28,10 +33,14 @@ class Repository extends Controller {
   static late final Bunker bunker;
   static late final MetadataFetcher metadataFetcher;
   static late final OutboxFetcher contactListFetcher;
+  static late final RemoteSigners remoteSigners;
 
   bool isAppLoaded = false;
   Set<String> usersPubkeys = {};
   Map<String, int> appLastUsed = {};
+
+  /// The accounts of [usersPubkeys] whose key stays in a signer, by pubkey.
+  final Map<String, SignerAccount> signerAccounts = {};
 
   StreamSubscription<void>? bunkerChangesSub;
   StreamSubscription<Nip46Request>? pendingRequestsSub;
@@ -46,6 +55,7 @@ class Repository extends Controller {
     isAppLoaded = true;
 
     await loadPrivateKeys();
+    await loadSignerAccounts();
     await open(await openAppStorage());
     update();
 
@@ -133,9 +143,30 @@ class Repository extends Controller {
     await saveBunkerState();
   }
 
+  /// Adds the account of [signer], logged in as [account]. Returns false,
+  /// without taking [signer], when [usersPubkeys] already has it.
+  Future<bool> addSignerAccount(
+    SignerAccount account,
+    NostrSigner signer,
+  ) async {
+    if (usersPubkeys.contains(account.pubkey)) return false;
+
+    bunker.addSigner(signer);
+    signerAccounts[account.pubkey] = account;
+    usersPubkeys.add(account.pubkey);
+    update();
+    await saveBunkerState();
+    return true;
+  }
+
   Future<void> removeAccount(String pubkey) async {
     usersPubkeys.remove(pubkey);
-    bunker.removePrivateKey(pubkey);
+    if (signerAccounts.remove(pubkey) != null) {
+      final signer = bunker.removeSigner(pubkey);
+      if (signer != null) unawaited(closeSigner(signer));
+    } else {
+      bunker.removePrivateKey(pubkey);
+    }
     update();
     await saveBunkerState();
   }
@@ -166,6 +197,12 @@ class Repository extends Controller {
         key: StorageKeys.privateKeys,
         value: jsonEncode(bunker.privateKeys),
       ),
+      FlutterSecureStorage().write(
+        key: StorageKeys.signerAccounts,
+        value: jsonEncode([
+          for (final account in signerAccounts.values) account.toJson(),
+        ]),
+      ),
       storage.writeSettings({
         SettingKeys.apps: _appsJson(),
         SettingKeys.defaultBunkerRelays: bunker.defaultBunkerRelays,
@@ -182,6 +219,31 @@ class Repository extends Controller {
       bunker.addPrivateKey(privateKey);
     }
   }
+
+  Future<void> loadSignerAccounts() async {
+    final stored = await FlutterSecureStorage().read(
+      key: StorageKeys.signerAccounts,
+    );
+    if (stored == null) return;
+    for (final json in jsonDecode(stored) as List) {
+      final account = SignerAccount.fromJson(json as Map<String, dynamic>);
+      if (account == null) continue;
+      bunker.addSigner(_restoreSigner(account));
+      signerAccounts[account.pubkey] = account;
+    }
+  }
+
+  static NostrSigner _restoreSigner(SignerAccount account) => switch (account) {
+    Nip07Account() => Nip07Signer(publicKey: account.pubkey),
+    Nip46Account(:final connection) => remoteSigners.restore(
+      connection,
+      account.pubkey,
+    ),
+    Nip55Account(:final package) => Nip55Signer(
+      publicKey: account.pubkey,
+      signerApp: Nip55SignerApp(package: package),
+    ),
+  };
 
   List<Map<String, dynamic>> _appsJson() => [
     for (final app in bunker.apps) app.toJson(),

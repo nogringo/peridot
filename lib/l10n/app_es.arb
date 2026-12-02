@@ -52,7 +52,6 @@
   "addRelay": "Añadir relé",
   "enterRelayUrl": "Ingresa la URL del relé",
   
-  "addPrivateKey": "Añadir Clave Privada",
   "enterPrivateKey": "Ingresa tu clave privada (nsec o hex)",
   "accountAddedSuccessfully": "Cuenta añadida exitosamente",
   
@@ -411,5 +410,24 @@
   "sortAscending": "Ascendente",
   "sortDescending": "Descendente",
   "nostrConnectUrl": "URL de Nostr Connect",
-  "showMore": "Mostrar más"
+  "showMore": "Mostrar más",
+  "useASigner": "Usar un firmante",
+  "browserExtension": "Extensión del navegador",
+  "signerApp": "App firmante",
+  "remoteSigner": "Firmante remoto",
+  "noBrowserExtension": "No se encontró ninguna extensión de Nostr en el navegador",
+  "noSignerApp": "No hay ninguna app firmante instalada",
+  "signerRejected": "El firmante lo rechazó",
+  "signerFailed": "El firmante no respondió",
+  "accountAlreadyAdded": "Esta cuenta ya está añadida",
+  "bunkerUrl": "URL Bunker",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "URL Bunker no válida",
+  "pasteInYourSigner": "Pega este enlace en tu firmante remoto.",
+  "copyLink": "Copiar enlace",
+  "approveInYourSigner": "Tu firmante te pide aprobar la conexión en esta dirección:",
+  "waitingForSigner": "Esperando a tu firmante",
+  "linkExpired": "Este enlace caducó",
+  "newLink": "Nuevo enlace",
+  "listenOnUserPubkeyUnavailable": "No disponible para una cuenta cuya clave permanece en un firmante: cada solicitud pasaría por él."
 }

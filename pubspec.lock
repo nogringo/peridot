@@ -145,6 +145,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.1"
+  dostr_nip07:
+    dependency: "direct main"
+    description:
+      name: dostr_nip07
+      sha256: "75a100a5cc8286c2455b69c3d0df769e868eda02213c04b2e6088fb7ea99fd4b"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.0"
   dostr_nip19:
     dependency: "direct main"
     description:
@@ -162,7 +170,7 @@ packages:
     source: hosted
     version: "0.1.0"
   dostr_nip46:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: dostr_nip46
       sha256: fb7daef87185f2aa6384c63f7b5409ff8337ac7fbd3224758bfcf8b7769663cb
@@ -177,6 +185,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.1.0"
+  dostr_nip55:
+    dependency: "direct main"
+    description:
+      name: dostr_nip55
+      sha256: "10c9e4fa30e9d4303c0834ee01ce666020d45c45f0e34d0f043e254ba93d051c"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.1"
   dostr_noble:
     dependency: "direct main"
     description:

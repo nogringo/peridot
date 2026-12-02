@@ -52,7 +52,6 @@
   "addRelay": "Aggiungi un relay",
   "enterRelayUrl": "Inserisci l'URL del relay",
 
-  "addPrivateKey": "Aggiungi chiave privata",
   "enterPrivateKey": "Inserisci la tua chiave privata (nsec o hex)",
   "accountAddedSuccessfully": "Account aggiunto correttamente",
 
@@ -411,5 +410,24 @@
   "sortAscending": "Crescente",
   "sortDescending": "Decrescente",
   "nostrConnectUrl": "URL Nostr Connect",
-  "showMore": "Mostra altro"
+  "showMore": "Mostra altro",
+  "useASigner": "Usa un firmatario",
+  "browserExtension": "Estensione del browser",
+  "signerApp": "App di firma",
+  "remoteSigner": "Firmatario remoto",
+  "noBrowserExtension": "Nessuna estensione Nostr trovata nel browser",
+  "noSignerApp": "Nessuna app di firma installata",
+  "signerRejected": "Il firmatario ha rifiutato",
+  "signerFailed": "Il firmatario non ha risposto",
+  "accountAlreadyAdded": "Questo account è già stato aggiunto",
+  "bunkerUrl": "URL bunker",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "URL bunker non valido",
+  "pasteInYourSigner": "Incolla questo link nel tuo firmatario remoto.",
+  "copyLink": "Copia link",
+  "approveInYourSigner": "Il tuo firmatario chiede di approvare la connessione a questo indirizzo:",
+  "waitingForSigner": "In attesa del tuo firmatario",
+  "linkExpired": "Questo link è scaduto",
+  "newLink": "Nuovo link",
+  "listenOnUserPubkeyUnavailable": "Non disponibile per un account la cui chiave resta in un firmatario: ogni richiesta passerebbe da esso."
 }

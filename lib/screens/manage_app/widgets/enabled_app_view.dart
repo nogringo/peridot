@@ -29,9 +29,18 @@ class EnabledAppView extends StatelessWidget {
           ),
           SwitchListTile(
             title: Text(l10n.listenOnUserPubkey),
-            subtitle: Text(l10n.listenOnUserPubkeyDescription),
+            subtitle: Text(
+              controller.canListenOnUserPubkey
+                  ? l10n.listenOnUserPubkeyDescription
+                  : l10n.listenOnUserPubkeyUnavailable,
+            ),
             value: controller.app!.listenOnUserPubkey,
-            onChanged: controller.listenOnUserPubkeyChange,
+            // still turns off, for an app that had it before
+            onChanged:
+                controller.canListenOnUserPubkey ||
+                    controller.app!.listenOnUserPubkey
+                ? controller.listenOnUserPubkeyChange
+                : null,
           ),
         ],
       ),

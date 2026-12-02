@@ -1441,7 +1441,7 @@ void main() {
     bunker.removePrivateKey(userSigner.publicKey);
     expect((await send("get_public_key", []))?["result"], userSigner.publicKey);
 
-    bunker.removeSigner(userSigner.publicKey);
+    expect(bunker.removeSigner(userSigner.publicKey), same(userSigner));
     expect((await send("get_public_key", []))?["error"], isA<String>());
 
     await bunker.dispose();

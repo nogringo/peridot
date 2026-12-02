@@ -52,7 +52,6 @@
   "addRelay": "Добавить реле",
   "enterRelayUrl": "Введите URL реле",
   
-  "addPrivateKey": "Добавить приватный ключ",
   "enterPrivateKey": "Введите ваш приватный ключ (nsec или hex)",
   "accountAddedSuccessfully": "Аккаунт успешно добавлен",
   
@@ -412,5 +411,24 @@
   "sortAscending": "По возрастанию",
   "sortDescending": "По убыванию",
   "nostrConnectUrl": "URL Nostr Connect",
-  "showMore": "Показать ещё"
+  "showMore": "Показать ещё",
+  "useASigner": "Использовать подписанта",
+  "browserExtension": "Расширение браузера",
+  "signerApp": "Приложение для подписи",
+  "remoteSigner": "Удалённый подписант",
+  "noBrowserExtension": "Расширение Nostr для браузера не найдено",
+  "noSignerApp": "Приложение для подписи не установлено",
+  "signerRejected": "Подписант отказал",
+  "signerFailed": "Подписант не ответил",
+  "accountAlreadyAdded": "Эта учетная запись уже добавлена",
+  "bunkerUrl": "URL Bunker",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "Недопустимый URL Bunker",
+  "pasteInYourSigner": "Вставьте эту ссылку в приложение удалённого подписанта.",
+  "copyLink": "Скопировать ссылку",
+  "approveInYourSigner": "Подписант просит подтвердить подключение по этому адресу:",
+  "waitingForSigner": "Ожидание подписанта",
+  "linkExpired": "Срок действия ссылки истёк",
+  "newLink": "Новая ссылка",
+  "listenOnUserPubkeyUnavailable": "Недоступно для учетной записи, чей ключ хранится у подписанта: каждый запрос проходил бы через него."
 }

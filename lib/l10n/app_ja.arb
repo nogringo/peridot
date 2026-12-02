@@ -52,7 +52,6 @@
   "addRelay": "リレーを追加",
   "enterRelayUrl": "リレー URL を入力",
   
-  "addPrivateKey": "秘密鍵を追加",
   "enterPrivateKey": "秘密鍵（nsecまたはhex）を入力してください",
   "accountAddedSuccessfully": "アカウントが正常に追加されました",
   
@@ -411,5 +410,24 @@
   "sortAscending": "昇順",
   "sortDescending": "降順",
   "nostrConnectUrl": "Nostr コネクト URL",
-  "showMore": "さらに表示"
+  "showMore": "さらに表示",
+  "useASigner": "サイナーを使う",
+  "browserExtension": "ブラウザ拡張機能",
+  "signerApp": "署名アプリ",
+  "remoteSigner": "リモートサイナー",
+  "noBrowserExtension": "Nostrのブラウザ拡張機能が見つかりません",
+  "noSignerApp": "署名アプリがインストールされていません",
+  "signerRejected": "サイナーが拒否しました",
+  "signerFailed": "サイナーが応答しませんでした",
+  "accountAlreadyAdded": "このアカウントは既に追加されています",
+  "bunkerUrl": "Bunker URL",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "無効なBunker URL",
+  "pasteInYourSigner": "このリンクをリモートサイナーに貼り付けてください。",
+  "copyLink": "リンクをコピー",
+  "approveInYourSigner": "サイナーがこのアドレスで接続の承認を求めています：",
+  "waitingForSigner": "サイナーを待っています",
+  "linkExpired": "このリンクは期限切れです",
+  "newLink": "新しいリンク",
+  "listenOnUserPubkeyUnavailable": "鍵がサイナーにあるアカウントでは使用できません。すべてのリクエストがサイナーを経由するためです。"
 }

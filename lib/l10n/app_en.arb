@@ -215,10 +215,6 @@
     "description": "Placeholder text for relay URL input"
   },
 
-  "addPrivateKey": "Add Private Key",
-  "@addPrivateKey": {
-    "description": "Title for add private key dialog"
-  },
   "enterPrivateKey": "Enter your private key (nsec or hex)",
   "@enterPrivateKey": {
     "description": "Placeholder text for private key input"
@@ -1692,5 +1688,81 @@
   "showMore": "Show more",
   "@showMore": {
     "description": "Button under a list of requests that shows the next ones"
+  },
+  "useASigner": "Use a signer",
+  "@useASigner": {
+    "description": "Title of the add account section that logs in with a signer, which keeps the private key"
+  },
+  "browserExtension": "Browser extension",
+  "@browserExtension": {
+    "description": "Button that logs in with a NIP-07 browser extension, also the type of such an account"
+  },
+  "signerApp": "Signer app",
+  "@signerApp": {
+    "description": "Button that logs in with a NIP-55 Android signer app, also the type of such an account"
+  },
+  "remoteSigner": "Remote signer",
+  "@remoteSigner": {
+    "description": "Button and page title of the NIP-46 remote signer login, also the type of such an account"
+  },
+  "noBrowserExtension": "No Nostr browser extension found",
+  "@noBrowserExtension": {
+    "description": "Error when the browser has no NIP-07 extension"
+  },
+  "noSignerApp": "No signer app is installed",
+  "@noSignerApp": {
+    "description": "Error when Android has no NIP-55 signer app"
+  },
+  "signerRejected": "The signer refused",
+  "@signerRejected": {
+    "description": "Error when the signer refused the login"
+  },
+  "signerFailed": "The signer did not answer",
+  "@signerFailed": {
+    "description": "Error when the signer gave no answer"
+  },
+  "accountAlreadyAdded": "This account is already added",
+  "@accountAlreadyAdded": {
+    "description": "Error when the account of the signer is already in Peridot"
+  },
+  "bunkerUrl": "Bunker URL",
+  "@bunkerUrl": {
+    "description": "Label of the bunker:// URL field of the remote signer login"
+  },
+  "bunkerUrlHint": "bunker://",
+  "@bunkerUrlHint": {
+    "description": "Hint of the bunker:// URL field"
+  },
+  "invalidBunkerUrl": "Invalid bunker URL",
+  "@invalidBunkerUrl": {
+    "description": "Error for a malformed bunker:// URL"
+  },
+  "pasteInYourSigner": "Paste this link in your remote signer.",
+  "@pasteInYourSigner": {
+    "description": "Under the nostrconnect:// link that Peridot shows for a remote signer"
+  },
+  "copyLink": "Copy link",
+  "@copyLink": {
+    "description": "Button that copies the nostrconnect:// link"
+  },
+  "approveInYourSigner": "Your signer asks you to approve the connection at this address:",
+  "@approveInYourSigner": {
+    "description": "Above the https address where the remote signer asks to approve the connection"
+  },
+  "waitingForSigner": "Waiting for your signer",
+  "@waitingForSigner": {
+    "description": "Shown while the remote signer has not finished the login"
+  },
+  "linkExpired": "This link expired",
+  "@linkExpired": {
+    "description": "Error when no remote signer used the nostrconnect:// link in time"
+  },
+  "newLink": "New link",
+  "@newLink": {
+    "description": "Button that replaces an expired nostrconnect:// link"
+  },
+  "listenOnUserPubkeyUnavailable": "Unavailable for an account whose key stays in a signer: every request would go through the signer.",
+  "@listenOnUserPubkeyUnavailable": {
+    "description": "Replaces the listenOnUserPubkey description when the account of the app keeps its key in a signer"
   }
 }

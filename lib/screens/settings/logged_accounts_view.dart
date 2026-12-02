@@ -4,6 +4,7 @@ import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
@@ -28,14 +29,24 @@ class LoggedAccountsView extends StatelessWidget {
               ),
               SizedBox(height: 8),
               ...Repository.to.usersPubkeys.map((pubkey) {
+                final signerAccount = Repository.to.signerAccounts[pubkey];
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: ProfilePicture(pubkey: pubkey),
                   title: ProfileName(pubkey: pubkey),
-                  subtitle: Text(
-                    Npub(pubkey).encode(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  isThreeLine: signerAccount != null,
+                  subtitle: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (signerAccount != null)
+                        Text(_signerName(l10n, signerAccount)),
+                      Text(
+                        Npub(pubkey).encode(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                   trailing: PopupMenuButton<String>(
                     icon: Icon(Icons.more_vert),
@@ -52,16 +63,17 @@ class LoggedAccountsView extends StatelessWidget {
                           ],
                         ),
                       ),
-                      PopupMenuItem(
-                        value: 'backup',
-                        child: Row(
-                          children: [
-                            Icon(Icons.vertical_align_bottom, size: 20),
-                            SizedBox(width: 8),
-                            Text(l10n.backupAccount),
-                          ],
+                      if (signerAccount == null)
+                        PopupMenuItem(
+                          value: 'backup',
+                          child: Row(
+                            children: [
+                              Icon(Icons.vertical_align_bottom, size: 20),
+                              SizedBox(width: 8),
+                              Text(l10n.backupAccount),
+                            ],
+                          ),
                         ),
-                      ),
                       PopupMenuDivider(),
                       PopupMenuItem(
                         value: 'remove',
@@ -99,4 +111,11 @@ class LoggedAccountsView extends StatelessWidget {
       ),
     );
   }
+
+  static String _signerName(AppLocalizations l10n, SignerAccount account) =>
+      switch (account) {
+        Nip07Account() => l10n.browserExtension,
+        Nip46Account() => l10n.remoteSigner,
+        Nip55Account() => l10n.signerApp,
+      };
 }

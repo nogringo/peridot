@@ -52,7 +52,6 @@
   "addRelay": "Lisää rele",
   "enterRelayUrl": "Anna releen osoite",
   
-  "addPrivateKey": "Lisää yksityinen avain",
   "enterPrivateKey": "Anna yksityinen avaimesi (nsec tai hex)",
   "accountAddedSuccessfully": "Tili lisätty",
   
@@ -411,5 +410,24 @@
   "sortAscending": "Nouseva",
   "sortDescending": "Laskeva",
   "nostrConnectUrl": "Nostr Connect -osoite",
-  "showMore": "Näytä lisää"
+  "showMore": "Näytä lisää",
+  "useASigner": "Käytä allekirjoittajaa",
+  "browserExtension": "Selainlaajennus",
+  "signerApp": "Allekirjoitussovellus",
+  "remoteSigner": "Etäallekirjoittaja",
+  "noBrowserExtension": "Nostr-selainlaajennusta ei löytynyt",
+  "noSignerApp": "Allekirjoitussovellusta ei ole asennettu",
+  "signerRejected": "Allekirjoittaja kieltäytyi",
+  "signerFailed": "Allekirjoittaja ei vastannut",
+  "accountAlreadyAdded": "Tämä tili on jo lisätty",
+  "bunkerUrl": "Bunker-osoite",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "Virheellinen bunker-osoite",
+  "pasteInYourSigner": "Liitä tämä linkki etäallekirjoittajaasi.",
+  "copyLink": "Kopioi linkki",
+  "approveInYourSigner": "Allekirjoittajasi pyytää hyväksymään yhteyden tässä osoitteessa:",
+  "waitingForSigner": "Odotetaan allekirjoittajaa",
+  "linkExpired": "Tämä linkki on vanhentunut",
+  "newLink": "Uusi linkki",
+  "listenOnUserPubkeyUnavailable": "Ei käytettävissä tilille, jonka avain pysyy allekirjoittajassa: jokainen pyyntö kulkisi sen kautta."
 }

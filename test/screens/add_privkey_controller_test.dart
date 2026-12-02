@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_nip49/dostr_nip49.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
+import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 
@@ -11,6 +13,7 @@ import '../helpers/localized_context.dart';
 void main() {
   late AddPrivkeyController controller;
 
+  setUpAll(() => Repository.to = Repository());
   setUp(() => controller = AddPrivkeyController());
   tearDown(() => controller.dispose());
 
@@ -81,6 +84,22 @@ void main() {
         expect(controller.passwordError, isNull);
       });
     }
+
+    testWidgets('the key of a signer account says it is already added', (
+      tester,
+    ) async {
+      final keyPair = Bip340.generateKeyPair();
+      Repository.to.signerAccounts[keyPair.publicKey] = Nip07Account(
+        keyPair.publicKey,
+      );
+      addTearDown(Repository.to.signerAccounts.clear);
+      final context = await pumpLocalizedContext(tester);
+      enterKey(keyPair.privateKey);
+
+      await controller.importPrivateKey(context);
+
+      expect(controller.privkeyError, l10n.accountAlreadyAdded);
+    });
 
     testWidgets('editing the key clears its error', (tester) async {
       final context = await pumpLocalizedContext(tester);

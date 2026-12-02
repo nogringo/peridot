@@ -13,6 +13,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/theme.dart';
 import 'package:toastification/toastification.dart';
@@ -40,16 +41,23 @@ void main() async {
     nip65Fetcher: nip65Fetcher,
   );
 
+  final relayPublishes = RelayPublishes(relayManager: relayManager);
+  final LocalSignerFactory signerFactory = kIsWeb
+      ? const WebSignerFactory()
+      : const Bip340SignerFactory();
   Repository.bunker = Bunker(
     relayReqs: relayReqs,
-    relayPublishes: RelayPublishes(relayManager: relayManager),
-    signerFactory: kIsWeb
-        ? const WebSignerFactory()
-        : const Bip340SignerFactory(),
+    relayPublishes: relayPublishes,
+    signerFactory: signerFactory,
     defaultBunkerRelays: const [
       'wss://relay.nmail.li',
       'wss://relay.primal.net',
     ],
+  );
+  Repository.remoteSigners = RemoteSigners(
+    relayReqs: relayReqs,
+    relayPublishes: relayPublishes,
+    signerFactory: signerFactory,
   );
 
   final repository = Repository();

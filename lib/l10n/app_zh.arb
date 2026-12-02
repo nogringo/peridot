@@ -52,7 +52,6 @@
   "addRelay": "添加中继",
   "enterRelayUrl": "输入中继 URL",
   
-  "addPrivateKey": "添加私钥",
   "enterPrivateKey": "输入您的私钥（nsec或hex）",
   "accountAddedSuccessfully": "帐户已成功添加",
   
@@ -412,5 +411,24 @@
   "sortAscending": "升序",
   "sortDescending": "降序",
   "nostrConnectUrl": "Nostr 连接 URL",
-  "showMore": "显示更多"
+  "showMore": "显示更多",
+  "useASigner": "使用签名器",
+  "browserExtension": "浏览器扩展",
+  "signerApp": "签名应用",
+  "remoteSigner": "远程签名器",
+  "noBrowserExtension": "未找到 Nostr 浏览器扩展",
+  "noSignerApp": "未安装签名应用",
+  "signerRejected": "签名器拒绝了",
+  "signerFailed": "签名器没有响应",
+  "accountAlreadyAdded": "该账户已添加",
+  "bunkerUrl": "Bunker URL",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "无效的 Bunker URL",
+  "pasteInYourSigner": "将此链接粘贴到你的远程签名器中。",
+  "copyLink": "复制链接",
+  "approveInYourSigner": "你的签名器请你在此地址批准连接：",
+  "waitingForSigner": "正在等待签名器",
+  "linkExpired": "此链接已过期",
+  "newLink": "新链接",
+  "listenOnUserPubkeyUnavailable": "私钥保存在签名器中的账户不可用：每个请求都会经过签名器。"
 }

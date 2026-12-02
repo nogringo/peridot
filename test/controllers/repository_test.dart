@@ -4,13 +4,17 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_nip07/dostr_nip07.dart';
+import 'package:dostr_nip55/dostr_nip55.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
+import '../bunker/mocks/spy_signer.dart';
 import '../helpers/fixtures.dart';
 
 void main() {
@@ -66,6 +70,102 @@ void main() {
         key: StorageKeys.privateKeys,
       );
       expect(jsonDecode(stored!), [kept.privateKey]);
+    });
+  });
+
+  group('signer accounts', () {
+    SpySigner newSigner([String? privateKey]) {
+      final signer = SpySigner(
+        const Bip340SignerFactory().create(
+          privateKey ?? Bip340.generateKeyPair().privateKey,
+        ),
+      );
+      addTearDown(() => Repository.bunker.removeSigner(signer.publicKey));
+      return signer;
+    }
+
+    Future<Object?> storedAccounts() async => jsonDecode(
+      (await const FlutterSecureStorage().read(
+        key: StorageKeys.signerAccounts,
+      ))!,
+    );
+
+    test('addSignerAccount registers the signer and persists it', () async {
+      final signer = newSigner();
+
+      final added = await repository.addSignerAccount(
+        Nip07Account(signer.publicKey),
+        signer,
+      );
+
+      expect(added, isTrue);
+      expect(repository.usersPubkeys, {signer.publicKey});
+      expect(repository.signerAccounts.keys, [signer.publicKey]);
+      expect(Repository.bunker.privateKeys, isEmpty);
+      expect(await storedAccounts(), [
+        {'type': 'nip07', 'pubkey': signer.publicKey},
+      ]);
+    });
+
+    test('addSignerAccount leaves an account already added', () async {
+      final keyPair = Bip340.generateKeyPair();
+      await repository.addAccount(keyPair.privateKey);
+      final signer = newSigner(keyPair.privateKey);
+
+      final added = await repository.addSignerAccount(
+        Nip07Account(signer.publicKey),
+        signer,
+      );
+
+      expect(added, isFalse);
+      expect(repository.signerAccounts, isEmpty);
+      expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
+      expect(signer.isDisposed, isFalse);
+    });
+
+    test('a new repository restores the signer of each account', () async {
+      final extension = newSigner();
+      final signerApp = newSigner();
+      await repository.addSignerAccount(
+        Nip07Account(extension.publicKey),
+        extension,
+      );
+      await repository.addSignerAccount(
+        Nip55Account(signerApp.publicKey, package: 'com.example.signer'),
+        signerApp,
+      );
+      Repository.bunker
+        ..removeSigner(extension.publicKey)
+        ..removeSigner(signerApp.publicKey);
+
+      final restored = Repository();
+      await restored.loadSignerAccounts();
+      await restored.open(storage);
+
+      expect(restored.usersPubkeys, {extension.publicKey, signerApp.publicKey});
+      expect(restored.signerAccounts[extension.publicKey], isA<Nip07Account>());
+      expect(
+        Repository.bunker.removeSigner(extension.publicKey),
+        isA<Nip07Signer>(),
+      );
+      final restoredApp = Repository.bunker.removeSigner(signerApp.publicKey);
+      expect(
+        (restoredApp! as Nip55Signer).signerApp.package,
+        'com.example.signer',
+      );
+    });
+
+    test('removeAccount closes the signer and forgets the account', () async {
+      final signer = newSigner();
+      await repository.addSignerAccount(Nip07Account(signer.publicKey), signer);
+
+      await repository.removeAccount(signer.publicKey);
+
+      expect(repository.usersPubkeys, isEmpty);
+      expect(repository.signerAccounts, isEmpty);
+      expect(signer.isDisposed, isTrue);
+      expect(Repository.bunker.removeSigner(signer.publicKey), isNull);
+      expect(await storedAccounts(), isEmpty);
     });
   });
 

@@ -52,7 +52,6 @@
   "addRelay": "Relay hinzufügen",
   "enterRelayUrl": "Relay-URL eingeben",
 
-  "addPrivateKey": "Privaten Schlüssel hinzufügen",
   "enterPrivateKey": "Geben Sie Ihren privaten Schlüssel ein (nsec oder hex)",
   "accountAddedSuccessfully": "Konto erfolgreich hinzugefügt",
 
@@ -411,5 +410,24 @@
   "sortAscending": "Aufsteigend",
   "sortDescending": "Absteigend",
   "nostrConnectUrl": "Nostr Connect-URL",
-  "showMore": "Mehr anzeigen"
+  "showMore": "Mehr anzeigen",
+  "useASigner": "Einen Signer verwenden",
+  "browserExtension": "Browsererweiterung",
+  "signerApp": "Signer-App",
+  "remoteSigner": "Remote-Signer",
+  "noBrowserExtension": "Keine Nostr-Browsererweiterung gefunden",
+  "noSignerApp": "Keine Signer-App installiert",
+  "signerRejected": "Der Signer hat abgelehnt",
+  "signerFailed": "Der Signer hat nicht geantwortet",
+  "accountAlreadyAdded": "Dieses Konto wurde bereits hinzugefügt",
+  "bunkerUrl": "Bunker-URL",
+  "bunkerUrlHint": "bunker://",
+  "invalidBunkerUrl": "Ungültige Bunker-URL",
+  "pasteInYourSigner": "Fügen Sie diesen Link in Ihren Remote-Signer ein.",
+  "copyLink": "Link kopieren",
+  "approveInYourSigner": "Ihr Signer bittet Sie, die Verbindung unter dieser Adresse zu bestätigen:",
+  "waitingForSigner": "Warte auf Ihren Signer",
+  "linkExpired": "Dieser Link ist abgelaufen",
+  "newLink": "Neuer Link",
+  "listenOnUserPubkeyUnavailable": "Nicht verfügbar für ein Konto, dessen Schlüssel in einem Signer bleibt: Jede Anfrage würde über den Signer laufen."
 }

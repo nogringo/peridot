@@ -4,6 +4,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/services/remote_signers.dart';
 
 /// Sets the `static late final` dependencies of [Repository], once per file.
 /// Nothing asks a relay.
@@ -15,11 +16,17 @@ RelayManager setUpRepositoryDependencies() {
     relayManager: relayManager,
     eventVerifier: Bip340EventVerifier(),
   );
+  final relayPublishes = RelayPublishes(relayManager: relayManager);
   Repository.bunker = Bunker(
     relayReqs: relayReqs,
-    relayPublishes: RelayPublishes(relayManager: relayManager),
+    relayPublishes: relayPublishes,
     signerFactory: const Bip340SignerFactory(),
     defaultBunkerRelays: const [],
+  );
+  Repository.remoteSigners = RemoteSigners(
+    relayReqs: relayReqs,
+    relayPublishes: relayPublishes,
+    signerFactory: const Bip340SignerFactory(),
   );
   Repository.metadataFetcher = MetadataFetcher(
     reqs: relayReqs,

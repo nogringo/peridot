@@ -1,13 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip49/dostr_nip49.dart';
+import 'package:dostr_nip55/dostr_nip55.dart';
+import 'package:go_router/go_router.dart';
 import 'package:peridot/controllers/controller.dart';
+import 'package:peridot/controllers/signer_login.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/utils/parse_private_key.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/routes/app_routes.dart';
 
-class AddPrivkeyController extends Controller {
+class AddPrivkeyController extends Controller with SignerLogin {
   final privkeyFieldController = TextEditingController();
   final ncryptsecPasswordFieldController = TextEditingController();
   bool isNcryptsec = false;
@@ -18,6 +24,9 @@ class AddPrivkeyController extends Controller {
 
   String get privkey => privkeyFieldController.text.trim().toLowerCase();
   String get password => ncryptsecPasswordFieldController.text.trim();
+
+  bool get canUseBrowserExtension => kIsWeb;
+  bool get canUseSignerApp => Nip55SignerApp.isSupported;
 
   @override
   void dispose() {
@@ -88,6 +97,12 @@ class AddPrivkeyController extends Controller {
       update();
       return;
     }
+    final pubkey = Bip340.getPublicKey(privateKey);
+    if (Repository.to.signerAccounts.containsKey(pubkey)) {
+      privkeyError = l10n.accountAlreadyAdded;
+      update();
+      return;
+    }
     await addAccount(privateKey);
   }
 
@@ -112,5 +127,37 @@ class AddPrivkeyController extends Controller {
 
   void createAccount() {
     addAccount(Bip340.generateKeyPair().privateKey);
+  }
+
+  Future<void> loginWithBrowserExtension() async {
+    if (!await Nip07Signer.waitForExtension()) {
+      showSignerError(SignerLoginError.noBrowserExtension);
+      return;
+    }
+    await loginWithSigner(() async {
+      final signer = await Nip07Signer.connect();
+      return (Nip07Account(signer.publicKey), signer);
+    });
+  }
+
+  Future<void> loginWithSignerApp() async {
+    if (!await const Nip55SignerApp().isAppInstalled()) {
+      showSignerError(SignerLoginError.noSignerApp);
+      return;
+    }
+    await loginWithSigner(() async {
+      final login = await const Nip55SignerApp().login();
+      final signer = Nip55Signer(
+        publicKey: login.pubkey,
+        signerApp: Nip55SignerApp(package: login.package),
+      );
+      return (Nip55Account(signer.publicKey, package: login.package), signer);
+    });
+  }
+
+  /// Opens the remote signer login under the current page, from the settings
+  /// or not.
+  void openRemoteSigner(BuildContext context) {
+    context.go('${GoRouterState.of(context).uri.path}/remote-signer');
   }
 }

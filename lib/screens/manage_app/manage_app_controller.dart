@@ -93,8 +93,20 @@ class ManageAppController extends Controller {
     update();
   }
 
+  /// Each request sent to the user pubkey would go through the signer.
+  bool get canListenOnUserPubkey =>
+      !Repository.to.signerAccounts.containsKey(app?.userPubkey);
+
   void switchAccount(BuildContext context) {
-    Repository.bunker.updateApp(app!.copyWith(userPubkey: selectedPubkey));
+    final isSignerAccount = Repository.to.signerAccounts.containsKey(
+      selectedPubkey,
+    );
+    Repository.bunker.updateApp(
+      app!.copyWith(
+        userPubkey: selectedPubkey,
+        listenOnUserPubkey: isSignerAccount ? false : null,
+      ),
+    );
     update();
     Navigator.pop(context);
   }

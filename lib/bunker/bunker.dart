@@ -157,10 +157,9 @@ class Bunker {
   }
 
   /// Forgets the signer that [addSigner] gave for [pubkey], without disposing
-  /// it.
-  void removeSigner(String pubkey) {
-    if (_externalSigners.remove(pubkey)) _signers.remove(pubkey);
-  }
+  /// it, and returns it.
+  NostrSigner? removeSigner(String pubkey) =>
+      _externalSigners.remove(pubkey) ? _signers.remove(pubkey) : null;
 
   NostrSigner _keepPrivateKey(String privateKey) {
     final signer = _createSigner(privateKey);

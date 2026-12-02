@@ -10,8 +10,11 @@ dependencies:
   dostr_bip340: ^0.1.0
   dostr_core: ^0.1.1
   dostr_fetchers: ^0.1.0
+  dostr_nip07: ^0.1.0
   dostr_nip19: ^0.1.0
+  dostr_nip46: ^0.1.0
   dostr_nip49: ^0.1.0
+  dostr_nip55: ^0.1.1
   dostr_noble: ^0.1.0
   dostr_rust_verifier: ^0.1.0
   dostr_string_color: ^0.1.0
@@ -39,7 +42,6 @@ dependencies:
   window_manager: ^0.7.1
 
 dev_dependencies:
-  dostr_nip46: ^0.1.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
