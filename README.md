@@ -4,7 +4,7 @@ Nostr bunker for desktop. Protect your Nostr identity, verify requests before th
 
 ## Usage
 
-Download the latest version from [releases](https://github.com/nogringo/peridot/releases) or use the [web app](https://nogringo.github.io/peridot/).
+Download the latest version from [releases](https://github.com/nogringo/peridot/releases) or use the [web app](https://peridot.uid.ovh).
 
 ### macOS
 
