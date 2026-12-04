@@ -20,6 +20,24 @@ static void first_frame_cb(MyApplication* self, FlView *view)
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+static void queue_allocate_tree(GtkWidget* widget, gpointer user_data) {
+  gtk_widget_queue_allocate(widget);
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), queue_allocate_tree, nullptr);
+  }
+}
+
+// On Wayland, hiding the window to the tray destroys its surface. Showing it
+// again maps the Flutter view before GTK makes the new surface, and the view
+// only looks for it again on size-allocate, so the window stays black.
+// Remove once a Flutter stable release fixes flutter/flutter#197519.
+static gboolean window_map_event_cb(GtkWidget* window,
+                                    GdkEvent* event,
+                                    FlView* view) {
+  queue_allocate_tree(GTK_WIDGET(view), nullptr);
+  return FALSE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -74,6 +92,7 @@ static void my_application_activate(GApplication* application) {
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  g_signal_connect(window, "map-event", G_CALLBACK(window_map_event_cb), view);
 
   // Show the window when Flutter renders, unless the login item started Peridot
   // in the tray.
