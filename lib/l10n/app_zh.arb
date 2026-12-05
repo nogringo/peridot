@@ -476,5 +476,18 @@
   "previousRelays": "之前的中继",
   "today": "今天",
   "yesterday": "昨天",
-  "seeAll": "查看全部"
+  "seeAll": "查看全部",
+  "permissionsLegend": "为每一项选择由 Peridot 允许、每次询问你，还是拒绝。",
+  "permissionGroupAccount": "账户",
+  "permissionGroupEncryption": "加密",
+  "permissionGroupEncryptionDescription": "NIP-44 是当前格式，NIP-04 是旧格式。",
+  "permissionGroupSignEvents": "签名事件",
+  "anyEventKind": "任意类型的事件",
+  "unknownKindDescription": "Peridot 不知道这些事件的用途",
+  "riskAnyKind": "包括修改你的个人资料和删除你的事件",
+  "riskProfile": "可以替换你的个人资料",
+  "riskFollowList": "可以替换你的关注列表",
+  "riskDeletion": "可以请求中继删除你的事件",
+  "riskVanish": "请求中继清除此账户的所有内容",
+  "riskRelayList": "可以替换你的中继列表"
 }

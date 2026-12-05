@@ -476,5 +476,18 @@
   "previousRelays": "Предыдущие реле",
   "today": "Сегодня",
   "yesterday": "Вчера",
-  "seeAll": "Показать все"
+  "seeAll": "Показать все",
+  "permissionsLegend": "Выберите для каждого, разрешает ли его Peridot, спрашивает вас каждый раз или отклоняет.",
+  "permissionGroupAccount": "Аккаунт",
+  "permissionGroupEncryption": "Шифрование",
+  "permissionGroupEncryptionDescription": "Текущий формат: NIP-44, старый: NIP-04.",
+  "permissionGroupSignEvents": "Подпись событий",
+  "anyEventKind": "Событие любого типа",
+  "unknownKindDescription": "Peridot не знает, для чего нужны эти события",
+  "riskAnyKind": "Включает изменение вашего профиля и удаление ваших событий",
+  "riskProfile": "Может заменить ваш профиль",
+  "riskFollowList": "Может заменить список ваших подписок",
+  "riskDeletion": "Может попросить реле удалить ваши события",
+  "riskVanish": "Просит реле стереть всё, что относится к этому аккаунту",
+  "riskRelayList": "Может заменить ваш список реле"
 }

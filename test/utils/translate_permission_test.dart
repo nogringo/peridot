@@ -52,10 +52,10 @@ void main() {
     );
   });
 
-  testWidgets('title cases unknown permissions', (tester) async {
+  testWidgets('sentence cases unknown permissions', (tester) async {
     final context = await pumpLocalizedContext(tester);
 
-    expect(translatePermission(context, 'switch_relays'), 'Switch Relays');
-    expect(translatePermission(context, 'GET_RELAYS_V2'), 'Get Relays V2');
+    expect(translatePermission(context, 'switch_relays'), 'Switch relays');
+    expect(translatePermission(context, 'GET_RELAYS_V2'), 'Get relays v2');
   });
 }

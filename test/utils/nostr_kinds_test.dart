@@ -33,6 +33,6 @@ void main() {
       NostrKinds.getDescription(context, 9031),
       l10n.unknownEventKind(9031),
     );
-    expect(NostrKinds.getDescription(context, 4999), 'Event Kind 4999');
+    expect(NostrKinds.getDescription(context, 4999), 'Event kind 4999');
   });
 }

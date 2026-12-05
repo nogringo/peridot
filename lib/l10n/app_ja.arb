@@ -475,5 +475,18 @@
   "previousRelays": "以前のリレー",
   "today": "今日",
   "yesterday": "昨日",
-  "seeAll": "すべて表示"
+  "seeAll": "すべて表示",
+  "permissionsLegend": "それぞれについて、Peridot が許可するか、毎回確認するか、拒否するかを選んでください。",
+  "permissionGroupAccount": "アカウント",
+  "permissionGroupEncryption": "暗号化",
+  "permissionGroupEncryptionDescription": "NIP-44 が現在の形式で、NIP-04 は古い形式です。",
+  "permissionGroupSignEvents": "イベントへの署名",
+  "anyEventKind": "すべての種類のイベント",
+  "unknownKindDescription": "Peridot はこれらのイベントの用途を知りません",
+  "riskAnyKind": "プロフィールの変更やイベントの削除も含みます",
+  "riskProfile": "プロフィールを置き換えられます",
+  "riskFollowList": "フォローリストを置き換えられます",
+  "riskDeletion": "イベントの削除をリレーに依頼できます",
+  "riskVanish": "このアカウントのすべてを消去するようリレーに依頼します",
+  "riskRelayList": "リレーリストを置き換えられます"
 }

@@ -279,11 +279,11 @@
   "@permission_connect": {
     "description": "Permission name for connect action"
   },
-  "permission_get_public_key": "Get Public Key",
+  "permission_get_public_key": "Get public key",
   "@permission_get_public_key": {
     "description": "Permission name for getting public key"
   },
-  "permission_sign_event": "Sign Event",
+  "permission_sign_event": "Sign event",
   "@permission_sign_event": {
     "description": "Permission name for signing events"
   },
@@ -291,7 +291,7 @@
   "@permission_ping": {
     "description": "Permission name for ping action"
   },
-  "permission_get_relays": "Get Relays",
+  "permission_get_relays": "Get relays",
   "@permission_get_relays": {
     "description": "Permission name for getting relays"
   },
@@ -672,15 +672,15 @@
     }
   },
 
-  "userMetadata": "User Metadata",
+  "userMetadata": "User metadata",
   "@userMetadata": {
     "description": "Nostr event kind 0"
   },
-  "shortTextNote": "Short Text Note",
+  "shortTextNote": "Short text note",
   "@shortTextNote": {
     "description": "Nostr event kind 1"
   },
-  "recommendRelay": "Recommend Relay",
+  "recommendRelay": "Recommend relay",
   "@recommendRelay": {
     "description": "Nostr event kind 2"
   },
@@ -688,11 +688,11 @@
   "@follows": {
     "description": "Nostr event kind 3"
   },
-  "encryptedDirectMessages": "Encrypted Direct Messages",
+  "encryptedDirectMessages": "Encrypted direct messages",
   "@encryptedDirectMessages": {
     "description": "Nostr event kind 4"
   },
-  "eventDeletionRequest": "Event Deletion Request",
+  "eventDeletionRequest": "Event deletion request",
   "@eventDeletionRequest": {
     "description": "Nostr event kind 5"
   },
@@ -704,15 +704,15 @@
   "@reaction": {
     "description": "Nostr event kind 7"
   },
-  "badgeAward": "Badge Award",
+  "badgeAward": "Badge award",
   "@badgeAward": {
     "description": "Nostr event kind 8"
   },
-  "chatMessage": "Chat Message",
+  "chatMessage": "Chat message",
   "@chatMessage": {
     "description": "Nostr event kind 9"
   },
-  "groupChatThreadedReply": "Group Chat Threaded Reply",
+  "groupChatThreadedReply": "Group chat threaded reply",
   "@groupChatThreadedReply": {
     "description": "Nostr event kind 10"
   },
@@ -720,7 +720,7 @@
   "@thread": {
     "description": "Nostr event kind 11"
   },
-  "groupThreadReply": "Group Thread Reply",
+  "groupThreadReply": "Group thread reply",
   "@groupThreadReply": {
     "description": "Nostr event kind 12"
   },
@@ -728,15 +728,15 @@
   "@seal": {
     "description": "Nostr event kind 13"
   },
-  "directMessage": "Direct Message",
+  "directMessage": "Direct message",
   "@directMessage": {
     "description": "Nostr event kind 14"
   },
-  "fileMessage": "File Message",
+  "fileMessage": "File message",
   "@fileMessage": {
     "description": "Nostr event kind 15"
   },
-  "genericRepost": "Generic Repost",
+  "genericRepost": "Generic repost",
   "@genericRepost": {
     "description": "Nostr event kind 16"
   },
@@ -748,11 +748,11 @@
   "@picture": {
     "description": "Nostr event kind 20"
   },
-  "videoEvent": "Video Event",
+  "videoEvent": "Video event",
   "@videoEvent": {
     "description": "Nostr event kind 21"
   },
-  "shortFormPortraitVideoEvent": "Short-form Portrait Video Event",
+  "shortFormPortraitVideoEvent": "Short-form portrait video event",
   "@shortFormPortraitVideoEvent": {
     "description": "Nostr event kind 22"
   },
@@ -772,27 +772,27 @@
   "@promptReference": {
     "description": "Nostr event kind 33"
   },
-  "channelCreation": "Channel Creation",
+  "channelCreation": "Channel creation",
   "@channelCreation": {
     "description": "Nostr event kind 40"
   },
-  "channelMetadata": "Channel Metadata",
+  "channelMetadata": "Channel metadata",
   "@channelMetadata": {
     "description": "Nostr event kind 41"
   },
-  "channelMessage": "Channel Message",
+  "channelMessage": "Channel message",
   "@channelMessage": {
     "description": "Nostr event kind 42"
   },
-  "channelHideMessage": "Channel Hide Message",
+  "channelHideMessage": "Channel hide message",
   "@channelHideMessage": {
     "description": "Nostr event kind 43"
   },
-  "channelMuteUser": "Channel Mute User",
+  "channelMuteUser": "Channel mute user",
   "@channelMuteUser": {
     "description": "Nostr event kind 44"
   },
-  "requestToVanish": "Request to Vanish",
+  "requestToVanish": "Request to vanish",
   "@requestToVanish": {
     "description": "Nostr event kind 62"
   },
@@ -804,27 +804,27 @@
   "@mlsKeyPackage": {
     "description": "Nostr event kind 443"
   },
-  "mlsWelcome": "MLS Welcome",
+  "mlsWelcome": "MLS welcome",
   "@mlsWelcome": {
     "description": "Nostr event kind 444"
   },
-  "mlsGroupEvent": "MLS Group Event",
+  "mlsGroupEvent": "MLS group event",
   "@mlsGroupEvent": {
     "description": "Nostr event kind 445"
   },
-  "mergeRequests": "Merge Requests",
+  "mergeRequests": "Merge requests",
   "@mergeRequests": {
     "description": "Nostr event kind 818"
   },
-  "pollResponse": "Poll Response",
+  "pollResponse": "Poll response",
   "@pollResponse": {
     "description": "Nostr event kind 1018"
   },
-  "marketplaceBid": "Marketplace Bid",
+  "marketplaceBid": "Marketplace bid",
   "@marketplaceBid": {
     "description": "Nostr event kind 1021"
   },
-  "marketplaceBidConfirmation": "Marketplace Bid Confirmation",
+  "marketplaceBidConfirmation": "Marketplace bid confirmation",
   "@marketplaceBidConfirmation": {
     "description": "Nostr event kind 1022"
   },
@@ -832,11 +832,11 @@
   "@openTimestamps": {
     "description": "Nostr event kind 1040"
   },
-  "giftWrap": "Gift Wrap",
+  "giftWrap": "Gift wrap",
   "@giftWrap": {
     "description": "Nostr event kind 1059"
   },
-  "fileMetadata": "File Metadata",
+  "fileMetadata": "File metadata",
   "@fileMetadata": {
     "description": "Nostr event kind 1063"
   },
@@ -848,39 +848,39 @@
   "@comment": {
     "description": "Nostr event kind 1111"
   },
-  "voiceMessage": "Voice Message",
+  "voiceMessage": "Voice message",
   "@voiceMessage": {
     "description": "Nostr event kind 1222"
   },
-  "voiceMessageComment": "Voice Message Comment",
+  "voiceMessageComment": "Voice message comment",
   "@voiceMessageComment": {
     "description": "Nostr event kind 1244"
   },
-  "liveChatMessage": "Live Chat Message",
+  "liveChatMessage": "Live chat message",
   "@liveChatMessage": {
     "description": "Nostr event kind 1311"
   },
-  "codeSnippet": "Code Snippet",
+  "codeSnippet": "Code snippet",
   "@codeSnippet": {
     "description": "Nostr event kind 1337"
   },
-  "gitPatch": "Git Patch",
+  "gitPatch": "Git patch",
   "@gitPatch": {
     "description": "Nostr event kind 1617"
   },
-  "gitPullRequest": "Git Pull Request",
+  "gitPullRequest": "Git pull request",
   "@gitPullRequest": {
     "description": "Nostr event kind 1618"
   },
-  "gitStatusUpdate": "Git Status Update",
+  "gitStatusUpdate": "Git status update",
   "@gitStatusUpdate": {
     "description": "Nostr event kind 1619"
   },
-  "gitIssue": "Git Issue",
+  "gitIssue": "Git issue",
   "@gitIssue": {
     "description": "Nostr event kind 1621"
   },
-  "gitIssueUpdate": "Git Issue Update",
+  "gitIssueUpdate": "Git issue update",
   "@gitIssueUpdate": {
     "description": "Nostr event kind 1622"
   },
@@ -888,19 +888,19 @@
   "@status": {
     "description": "Nostr event kind 1630"
   },
-  "statusUpdate": "Status Update",
+  "statusUpdate": "Status update",
   "@statusUpdate": {
     "description": "Nostr event kind 1631"
   },
-  "statusDelete": "Status Delete",
+  "statusDelete": "Status delete",
   "@statusDelete": {
     "description": "Nostr event kind 1632"
   },
-  "statusReply": "Status Reply",
+  "statusReply": "Status reply",
   "@statusReply": {
     "description": "Nostr event kind 1633"
   },
-  "problemTracker": "Problem Tracker",
+  "problemTracker": "Problem tracker",
   "@problemTracker": {
     "description": "Nostr event kind 1971"
   },
@@ -916,7 +916,7 @@
   "@relayReviews": {
     "description": "Nostr event kind 1986"
   },
-  "aiEmbeddings": "AI Embeddings / Vector lists",
+  "aiEmbeddings": "AI embeddings / vector lists",
   "@aiEmbeddings": {
     "description": "Nostr event kind 1987"
   },
@@ -924,55 +924,55 @@
   "@torrent": {
     "description": "Nostr event kind 2003"
   },
-  "torrentComment": "Torrent Comment",
+  "torrentComment": "Torrent comment",
   "@torrentComment": {
     "description": "Nostr event kind 2004"
   },
-  "coinjoinPool": "Coinjoin Pool",
+  "coinjoinPool": "Coinjoin pool",
   "@coinjoinPool": {
     "description": "Nostr event kind 2022"
   },
-  "communityPostApproval": "Community Post Approval",
+  "communityPostApproval": "Community post approval",
   "@communityPostApproval": {
     "description": "Nostr event kind 4550"
   },
-  "jobRequest": "Job Request",
+  "jobRequest": "Job request",
   "@jobRequest": {
     "description": "Nostr event kinds 5000-5999"
   },
-  "jobResult": "Job Result",
+  "jobResult": "Job result",
   "@jobResult": {
     "description": "Nostr event kinds 6000-6999"
   },
-  "jobFeedback": "Job Feedback",
+  "jobFeedback": "Job feedback",
   "@jobFeedback": {
     "description": "Nostr event kind 7000"
   },
-  "cashuWalletToken": "Cashu Wallet Token",
+  "cashuWalletToken": "Cashu wallet token",
   "@cashuWalletToken": {
     "description": "Nostr event kind 7374"
   },
-  "cashuWalletProofs": "Cashu Wallet Proofs",
+  "cashuWalletProofs": "Cashu wallet proofs",
   "@cashuWalletProofs": {
     "description": "Nostr event kind 7375"
   },
-  "cashuWalletHistory": "Cashu Wallet History",
+  "cashuWalletHistory": "Cashu wallet history",
   "@cashuWalletHistory": {
     "description": "Nostr event kind 7376"
   },
-  "geocacheCreate": "Geocache Create",
+  "geocacheCreate": "Geocache create",
   "@geocacheCreate": {
     "description": "Nostr event kind 7516"
   },
-  "geocacheUpdate": "Geocache Update",
+  "geocacheUpdate": "Geocache update",
   "@geocacheUpdate": {
     "description": "Nostr event kind 7517"
   },
-  "groupControlEvent": "Group Control Event",
+  "groupControlEvent": "Group control event",
   "@groupControlEvent": {
     "description": "Nostr event kinds 9000-9030"
   },
-  "zapGoal": "Zap Goal",
+  "zapGoal": "Zap goal",
   "@zapGoal": {
     "description": "Nostr event kind 9041"
   },
@@ -984,7 +984,7 @@
   "@tidalLogin": {
     "description": "Nostr event kind 9467"
   },
-  "zapRequest": "Zap Request",
+  "zapRequest": "Zap request",
   "@zapRequest": {
     "description": "Nostr event kind 9734"
   },
@@ -996,103 +996,103 @@
   "@highlights": {
     "description": "Nostr event kind 9802"
   },
-  "muteList": "Mute List",
+  "muteList": "Mute list",
   "@muteList": {
     "description": "Nostr event kind 10000"
   },
-  "pinList": "Pin List",
+  "pinList": "Pin list",
   "@pinList": {
     "description": "Nostr event kind 10001"
   },
-  "relayListMetadata": "Relay List Metadata",
+  "relayListMetadata": "Relay list metadata",
   "@relayListMetadata": {
     "description": "Nostr event kind 10002"
   },
-  "bookmarkList": "Bookmark List",
+  "bookmarkList": "Bookmark list",
   "@bookmarkList": {
     "description": "Nostr event kind 10003"
   },
-  "communitiesList": "Communities List",
+  "communitiesList": "Communities list",
   "@communitiesList": {
     "description": "Nostr event kind 10004"
   },
-  "publicChatsList": "Public Chats List",
+  "publicChatsList": "Public chats list",
   "@publicChatsList": {
     "description": "Nostr event kind 10005"
   },
-  "blockedRelaysList": "Blocked Relays List",
+  "blockedRelaysList": "Blocked relays list",
   "@blockedRelaysList": {
     "description": "Nostr event kind 10006"
   },
-  "searchRelaysList": "Search Relays List",
+  "searchRelaysList": "Search relays list",
   "@searchRelaysList": {
     "description": "Nostr event kind 10007"
   },
-  "userGroups": "User Groups",
+  "userGroups": "User groups",
   "@userGroups": {
     "description": "Nostr event kind 10009"
   },
-  "favoritesList": "Favorites List",
+  "favoritesList": "Favorites list",
   "@favoritesList": {
     "description": "Nostr event kind 10012"
   },
-  "privateEventsList": "Private Events List",
+  "privateEventsList": "Private events list",
   "@privateEventsList": {
     "description": "Nostr event kind 10013"
   },
-  "interestsList": "Interests List",
+  "interestsList": "Interests list",
   "@interestsList": {
     "description": "Nostr event kind 10015"
   },
-  "mediaFollowsList": "Media Follows List",
+  "mediaFollowsList": "Media follows list",
   "@mediaFollowsList": {
     "description": "Nostr event kind 10019"
   },
-  "peopleFollowsList": "People Follows List",
+  "peopleFollowsList": "People follows list",
   "@peopleFollowsList": {
     "description": "Nostr event kind 10020"
   },
-  "userEmojiList": "User Emoji List",
+  "userEmojiList": "User emoji list",
   "@userEmojiList": {
     "description": "Nostr event kind 10030"
   },
-  "dmRelayList": "DM Relay List",
+  "dmRelayList": "DM relay list",
   "@dmRelayList": {
     "description": "Nostr event kind 10050"
   },
-  "keyPackageRelayList": "KeyPackage Relay List",
+  "keyPackageRelayList": "KeyPackage relay list",
   "@keyPackageRelayList": {
     "description": "Nostr event kind 10051"
   },
-  "userServerList": "User Server List",
+  "userServerList": "User server list",
   "@userServerList": {
     "description": "Nostr event kind 10063"
   },
-  "fileStorageServerList": "File Storage Server List",
+  "fileStorageServerList": "File storage server list",
   "@fileStorageServerList": {
     "description": "Nostr event kind 10096"
   },
-  "relayMonitorAnnouncement": "Relay Monitor Announcement",
+  "relayMonitorAnnouncement": "Relay monitor announcement",
   "@relayMonitorAnnouncement": {
     "description": "Nostr event kind 10166"
   },
-  "roomPresence": "Room Presence",
+  "roomPresence": "Room presence",
   "@roomPresence": {
     "description": "Nostr event kind 10312"
   },
-  "proxyAnnouncement": "Proxy Announcement",
+  "proxyAnnouncement": "Proxy announcement",
   "@proxyAnnouncement": {
     "description": "Nostr event kind 10377"
   },
-  "transportMethodAnnouncement": "Transport Method Announcement",
+  "transportMethodAnnouncement": "Transport method announcement",
   "@transportMethodAnnouncement": {
     "description": "Nostr event kind 11111"
   },
-  "walletInfo": "Wallet Info",
+  "walletInfo": "Wallet info",
   "@walletInfo": {
     "description": "Nostr event kind 13194"
   },
-  "cashuWalletEvent": "Cashu Wallet Event",
+  "cashuWalletEvent": "Cashu wallet event",
   "@cashuWalletEvent": {
     "description": "Nostr event kind 17375"
   },
@@ -1100,15 +1100,15 @@
   "@lightningPubRpc": {
     "description": "Nostr event kind 21000"
   },
-  "clientAuthentication": "Client Authentication",
+  "clientAuthentication": "Client authentication",
   "@clientAuthentication": {
     "description": "Nostr event kind 22242"
   },
-  "walletRequest": "Wallet Request",
+  "walletRequest": "Wallet request",
   "@walletRequest": {
     "description": "Nostr event kind 23194"
   },
-  "walletResponse": "Wallet Response",
+  "walletResponse": "Wallet response",
   "@walletResponse": {
     "description": "Nostr event kind 23195"
   },
@@ -1120,55 +1120,55 @@
   "@blobsStoredOnMediaservers": {
     "description": "Nostr event kind 24242"
   },
-  "httpAuth": "HTTP Auth",
+  "httpAuth": "HTTP auth",
   "@httpAuth": {
     "description": "Nostr event kind 27235"
   },
-  "categorizedPeopleList": "Categorized People List",
+  "categorizedPeopleList": "Categorized people list",
   "@categorizedPeopleList": {
     "description": "Nostr event kind 30000"
   },
-  "categorizedBookmarkList": "Categorized Bookmark List",
+  "categorizedBookmarkList": "Categorized bookmark list",
   "@categorizedBookmarkList": {
     "description": "Nostr event kind 30001"
   },
-  "categorizedRelayList": "Categorized Relay List",
+  "categorizedRelayList": "Categorized relay list",
   "@categorizedRelayList": {
     "description": "Nostr event kind 30002"
   },
-  "bookmarkSets": "Bookmark Sets",
+  "bookmarkSets": "Bookmark sets",
   "@bookmarkSets": {
     "description": "Nostr event kind 30003"
   },
-  "curationSets": "Curation Sets",
+  "curationSets": "Curation sets",
   "@curationSets": {
     "description": "Nostr event kind 30004"
   },
-  "videoSets": "Video Sets",
+  "videoSets": "Video sets",
   "@videoSets": {
     "description": "Nostr event kind 30005"
   },
-  "kindMuteSets": "Kind Mute Sets",
+  "kindMuteSets": "Kind mute sets",
   "@kindMuteSets": {
     "description": "Nostr event kind 30007"
   },
-  "profileBadges": "Profile Badges",
+  "profileBadges": "Profile badges",
   "@profileBadges": {
     "description": "Nostr event kind 30008"
   },
-  "badgeDefinition": "Badge Definition",
+  "badgeDefinition": "Badge definition",
   "@badgeDefinition": {
     "description": "Nostr event kind 30009"
   },
-  "interestSets": "Interest Sets",
+  "interestSets": "Interest sets",
   "@interestSets": {
     "description": "Nostr event kind 30015"
   },
-  "createOrUpdateStall": "Create or Update Stall",
+  "createOrUpdateStall": "Create or update stall",
   "@createOrUpdateStall": {
     "description": "Nostr event kind 30017"
   },
-  "createOrUpdateProduct": "Create or Update Product",
+  "createOrUpdateProduct": "Create or update product",
   "@createOrUpdateProduct": {
     "description": "Nostr event kind 30018"
   },
@@ -1176,75 +1176,75 @@
   "@marketplaceUiUx": {
     "description": "Nostr event kind 30019"
   },
-  "productSoldAsAuction": "Product Sold as Auction",
+  "productSoldAsAuction": "Product sold as auction",
   "@productSoldAsAuction": {
     "description": "Nostr event kind 30020"
   },
-  "longFormContent": "Long-form Content",
+  "longFormContent": "Long-form content",
   "@longFormContent": {
     "description": "Nostr event kind 30023"
   },
-  "draftLongFormContent": "Draft Long-form Content",
+  "draftLongFormContent": "Draft long-form content",
   "@draftLongFormContent": {
     "description": "Nostr event kind 30024"
   },
-  "emojiSets": "Emoji Sets",
+  "emojiSets": "Emoji sets",
   "@emojiSets": {
     "description": "Nostr event kind 30030"
   },
-  "curatedPublicationItem": "Curated Publication Item",
+  "curatedPublicationItem": "Curated publication item",
   "@curatedPublicationItem": {
     "description": "Nostr event kind 30040"
   },
-  "curatedPublicationDraft": "Curated Publication Draft",
+  "curatedPublicationDraft": "Curated publication draft",
   "@curatedPublicationDraft": {
     "description": "Nostr event kind 30041"
   },
-  "releaseArtifactSets": "Release Artifact Sets",
+  "releaseArtifactSets": "Release artifact sets",
   "@releaseArtifactSets": {
     "description": "Nostr event kind 30063"
   },
-  "applicationSpecificData": "Application-specific Data",
+  "applicationSpecificData": "Application-specific data",
   "@applicationSpecificData": {
     "description": "Nostr event kind 30078"
   },
-  "relayDiscovery": "Relay Discovery",
+  "relayDiscovery": "Relay discovery",
   "@relayDiscovery": {
     "description": "Nostr event kind 30166"
   },
-  "appCurationSets": "App Curation Sets",
+  "appCurationSets": "App curation sets",
   "@appCurationSets": {
     "description": "Nostr event kind 30267"
   },
-  "liveEvent": "Live Event",
+  "liveEvent": "Live event",
   "@liveEvent": {
     "description": "Nostr event kind 30311"
   },
-  "userStatus": "User Status",
+  "userStatus": "User status",
   "@userStatus": {
     "description": "Nostr event kind 30315"
   },
-  "slideSet": "Slide Set",
+  "slideSet": "Slide set",
   "@slideSet": {
     "description": "Nostr event kind 30388"
   },
-  "classifiedListing": "Classified Listing",
+  "classifiedListing": "Classified listing",
   "@classifiedListing": {
     "description": "Nostr event kind 30402"
   },
-  "draftClassifiedListing": "Draft Classified Listing",
+  "draftClassifiedListing": "Draft classified listing",
   "@draftClassifiedListing": {
     "description": "Nostr event kind 30403"
   },
-  "repositoryAnnouncement": "Repository Announcement",
+  "repositoryAnnouncement": "Repository announcement",
   "@repositoryAnnouncement": {
     "description": "Nostr event kind 30617"
   },
-  "repositoryStateAnnouncement": "Repository State Announcement",
+  "repositoryStateAnnouncement": "Repository state announcement",
   "@repositoryStateAnnouncement": {
     "description": "Nostr event kind 30618"
   },
-  "wikiArticle": "Wiki Article",
+  "wikiArticle": "Wiki article",
   "@wikiArticle": {
     "description": "Nostr event kind 30818"
   },
@@ -1252,11 +1252,11 @@
   "@redirects": {
     "description": "Nostr event kind 30819"
   },
-  "draftEvent": "Draft Event",
+  "draftEvent": "Draft event",
   "@draftEvent": {
     "description": "Nostr event kind 31234"
   },
-  "linkSet": "Link Set",
+  "linkSet": "Link set",
   "@linkSet": {
     "description": "Nostr event kind 31388"
   },
@@ -1264,11 +1264,11 @@
   "@feed": {
     "description": "Nostr event kind 31890"
   },
-  "dateBasedCalendarEvent": "Date-Based Calendar Event",
+  "dateBasedCalendarEvent": "Date-based calendar event",
   "@dateBasedCalendarEvent": {
     "description": "Nostr event kind 31922"
   },
-  "timeBasedCalendarEvent": "Time-Based Calendar Event",
+  "timeBasedCalendarEvent": "Time-based calendar event",
   "@timeBasedCalendarEvent": {
     "description": "Nostr event kind 31923"
   },
@@ -1276,99 +1276,99 @@
   "@calendar": {
     "description": "Nostr event kind 31924"
   },
-  "calendarEventRsvp": "Calendar Event RSVP",
+  "calendarEventRsvp": "Calendar event RSVP",
   "@calendarEventRsvp": {
     "description": "Nostr event kind 31925"
   },
-  "handlerRecommendation": "Handler Recommendation",
+  "handlerRecommendation": "Handler recommendation",
   "@handlerRecommendation": {
     "description": "Nostr event kind 31989"
   },
-  "handlerInformation": "Handler Information",
+  "handlerInformation": "Handler information",
   "@handlerInformation": {
     "description": "Nostr event kind 31990"
   },
-  "softwareApplication": "Software Application",
+  "softwareApplication": "Software application",
   "@softwareApplication": {
     "description": "Nostr event kind 32267"
   },
-  "communityDefinition": "Community Definition",
+  "communityDefinition": "Community definition",
   "@communityDefinition": {
     "description": "Nostr event kind 34550"
   },
-  "geocacheListing": "Geocache Listing",
+  "geocacheListing": "Geocache listing",
   "@geocacheListing": {
     "description": "Nostr event kind 37516"
   },
-  "mintAnnouncement": "Mint Announcement",
+  "mintAnnouncement": "Mint announcement",
   "@mintAnnouncement": {
     "description": "Nostr event kind 38172"
   },
-  "mintQuote": "Mint Quote",
+  "mintQuote": "Mint quote",
   "@mintQuote": {
     "description": "Nostr event kind 38173"
   },
-  "peerToPeerOrder": "Peer-to-peer Order",
+  "peerToPeerOrder": "Peer-to-peer order",
   "@peerToPeerOrder": {
     "description": "Nostr event kind 38383"
   },
-  "groupMetadata": "Group Metadata",
+  "groupMetadata": "Group metadata",
   "@groupMetadata": {
     "description": "Nostr event kind 39000"
   },
-  "groupAdminMetadata": "Group Admin Metadata",
+  "groupAdminMetadata": "Group admin metadata",
   "@groupAdminMetadata": {
     "description": "Nostr event kind 39001"
   },
-  "groupMemberMetadata": "Group Member Metadata",
+  "groupMemberMetadata": "Group member metadata",
   "@groupMemberMetadata": {
     "description": "Nostr event kind 39002"
   },
-  "groupAdminsList": "Group Admins List",
+  "groupAdminsList": "Group admins list",
   "@groupAdminsList": {
     "description": "Nostr event kind 39003"
   },
-  "groupMembersList": "Group Members List",
+  "groupMembersList": "Group members list",
   "@groupMembersList": {
     "description": "Nostr event kind 39004"
   },
-  "groupRoles": "Group Roles",
+  "groupRoles": "Group roles",
   "@groupRoles": {
     "description": "Nostr event kind 39005"
   },
-  "groupPermissions": "Group Permissions",
+  "groupPermissions": "Group permissions",
   "@groupPermissions": {
     "description": "Nostr event kind 39006"
   },
-  "groupChatMessage": "Group Chat Message",
+  "groupChatMessage": "Group chat message",
   "@groupChatMessage": {
     "description": "Nostr event kind 39007"
   },
-  "groupChatThread": "Group Chat Thread",
+  "groupChatThread": "Group chat thread",
   "@groupChatThread": {
     "description": "Nostr event kind 39008"
   },
-  "groupPinned": "Group Pinned",
+  "groupPinned": "Group pinned",
   "@groupPinned": {
     "description": "Nostr event kind 39009"
   },
-  "starterPacks": "Starter Packs",
+  "starterPacks": "Starter packs",
   "@starterPacks": {
     "description": "Nostr event kind 39089"
   },
-  "mediaStarterPacks": "Media Starter Packs",
+  "mediaStarterPacks": "Media starter packs",
   "@mediaStarterPacks": {
     "description": "Nostr event kind 39092"
   },
-  "webBookmarks": "Web Bookmarks",
+  "webBookmarks": "Web bookmarks",
   "@webBookmarks": {
     "description": "Nostr event kind 39701"
   },
-  "videoView": "Video View",
+  "videoView": "Video view",
   "@videoView": {
     "description": "Nostr event kind 34237"
   },
-  "unknownEventKind": "Event Kind {kind}",
+  "unknownEventKind": "Event kind {kind}",
   "@unknownEventKind": {
     "description": "Fallback for unknown event kinds",
     "placeholders": {
@@ -2018,5 +2018,57 @@
   "seeAll": "See all",
   "@seeAll": {
     "description": "Button by the title of the activity of an app that opens all of its answered requests"
+  },
+  "permissionsLegend": "Choose for each one whether Peridot allows it, asks you every time, or rejects it.",
+  "@permissionsLegend": {
+    "description": "Under the requested permissions of a new app: what the three buttons of each permission do"
+  },
+  "permissionGroupAccount": "Account",
+  "@permissionGroupAccount": {
+    "description": "Title of the permissions of a new app about its access to the account, such as getting the public key"
+  },
+  "permissionGroupEncryption": "Encryption",
+  "@permissionGroupEncryption": {
+    "description": "Title of the encryption and decryption permissions of a new app"
+  },
+  "permissionGroupEncryptionDescription": "NIP-44 is the current format, NIP-04 the older one.",
+  "@permissionGroupEncryptionDescription": {
+    "description": "Under the encryption permissions of a new app: why there are two of each"
+  },
+  "permissionGroupSignEvents": "Sign events",
+  "@permissionGroupSignEvents": {
+    "description": "Title of the event signing permissions of a new app, one per kind"
+  },
+  "anyEventKind": "Any kind of event",
+  "@anyEventKind": {
+    "description": "A permission to sign events of every kind"
+  },
+  "unknownKindDescription": "Peridot does not know what these events are for",
+  "@unknownKindDescription": {
+    "description": "Under a permission to sign a kind the app does not know"
+  },
+  "riskAnyKind": "Includes changing your profile and deleting your events",
+  "@riskAnyKind": {
+    "description": "Warning under a permission to sign events of every kind"
+  },
+  "riskProfile": "Can replace your profile",
+  "@riskProfile": {
+    "description": "Warning under a permission to sign kind 0 events"
+  },
+  "riskFollowList": "Can replace your follow list",
+  "@riskFollowList": {
+    "description": "Warning under a permission to sign kind 3 events"
+  },
+  "riskDeletion": "Can ask relays to delete your events",
+  "@riskDeletion": {
+    "description": "Warning under a permission to sign kind 5 events (NIP-09)"
+  },
+  "riskVanish": "Asks relays to erase everything from this account",
+  "@riskVanish": {
+    "description": "Warning under a permission to sign kind 62 events (NIP-62)"
+  },
+  "riskRelayList": "Can replace your relay list",
+  "@riskRelayList": {
+    "description": "Warning under a permission to sign kind 10002 events"
   }
 }

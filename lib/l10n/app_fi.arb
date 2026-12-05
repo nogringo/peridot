@@ -475,5 +475,18 @@
   "previousRelays": "Aiemmat releet",
   "today": "Tänään",
   "yesterday": "Eilen",
-  "seeAll": "Näytä kaikki"
+  "seeAll": "Näytä kaikki",
+  "permissionsLegend": "Valitse kullekin, salliiko Peridot sen, kysyykö se sinulta joka kerta vai hylkääkö sen.",
+  "permissionGroupAccount": "Tili",
+  "permissionGroupEncryption": "Salaus",
+  "permissionGroupEncryptionDescription": "NIP-44 on nykyinen muoto, NIP-04 vanhempi.",
+  "permissionGroupSignEvents": "Tapahtumien allekirjoitus",
+  "anyEventKind": "Mikä tahansa tapahtumatyyppi",
+  "unknownKindDescription": "Peridot ei tiedä, mihin näitä tapahtumia käytetään",
+  "riskAnyKind": "Sisältää profiilisi muuttamisen ja tapahtumiesi poistamisen",
+  "riskProfile": "Voi korvata profiilisi",
+  "riskFollowList": "Voi korvata seurattaviesi luettelon",
+  "riskDeletion": "Voi pyytää releitä poistamaan tapahtumasi",
+  "riskVanish": "Pyytää releitä poistamaan kaiken tältä tililtä",
+  "riskRelayList": "Voi korvata releluettelosi"
 }

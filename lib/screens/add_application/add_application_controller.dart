@@ -7,6 +7,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
+import 'package:peridot/utils/rule_risk.dart';
 
 class AddApplicationController extends Controller {
   final Repository repository;
@@ -106,11 +107,7 @@ class AddApplicationController extends Controller {
     app = await repository.bunker.connectApp(
       userPubkey: selectedPubkey,
       nostrConnect: nostrConnect,
-      // Granted until the user turns them off on the next step
-      rules: [
-        for (final permission in nostrConnect.requestedPermissions)
-          Rule.fromPermission(permission),
-      ],
+      rules: nostrConnect.requestedPermissions.map(requestedRule).toList(),
     );
 
     isNostrConnectConnecting = false;
@@ -127,11 +124,8 @@ class AddApplicationController extends Controller {
     update();
   }
 
-  void toggleRule(Rule rule) {
+  void setRuleAction(Rule rule, RuleAction action) {
     if (app == null) return;
-    final action = rule.action == RuleAction.allow
-        ? RuleAction.reject
-        : RuleAction.allow;
     repository.bunker.setRule(
       app: app!,
       rule: rule.copyWith(action: action),

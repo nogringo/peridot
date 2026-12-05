@@ -55,17 +55,9 @@ String translatePermission(BuildContext context, String permission) {
       translatedBase = l10n.permission_nip44_decrypt;
       break;
     default:
-      // If no specific translation found for basePermission,
-      // format the original permission (including suffix if present)
-      // to Title Case and return.
-      return permission
-          .replaceAll('_', ' ')
-          .split(' ')
-          .map((word) {
-            if (word.isEmpty) return word;
-            return word[0].toUpperCase() + word.substring(1).toLowerCase();
-          })
-          .join(' ');
+      final words = permission.replaceAll('_', ' ').toLowerCase();
+      if (words.isEmpty) return words;
+      return words[0].toUpperCase() + words.substring(1);
   }
 
   // If a translation was found for the base permission, append the kind suffix

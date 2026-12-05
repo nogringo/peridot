@@ -26,12 +26,15 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.addAnApp)),
-      body: ListenableBuilder(
-        listenable: c,
-        builder: (context, _) {
-          return LayoutBuilder(
+    return ListenableBuilder(
+      listenable: c,
+      builder: (context, _) {
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.addAnApp)),
+          bottomNavigationBar: c.currentStep == 2
+              ? _FinishBar(onFinish: () => c.finish(context))
+              : null,
+          body: LayoutBuilder(
             builder: (context, constraints) {
               final isWide = constraints.maxWidth > 500;
               return Stepper(
@@ -76,9 +79,44 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
                 controlsBuilder: (_, _) => Container(),
               );
             },
-          );
-        },
-      ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Stays in view while the permissions scroll, which can be a long list.
+class _FinishBar extends StatelessWidget {
+  final VoidCallback onFinish;
+
+  const _FinishBar({required this.onFinish});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Divider(height: 1),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: onFinish,
+                    child: Text(AppLocalizations.of(context)!.finish),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

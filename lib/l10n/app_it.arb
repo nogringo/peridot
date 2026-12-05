@@ -475,5 +475,18 @@
   "previousRelays": "Relay precedenti",
   "today": "Oggi",
   "yesterday": "Ieri",
-  "seeAll": "Vedi tutto"
+  "seeAll": "Vedi tutto",
+  "permissionsLegend": "Scegli per ciascuna se Peridot la consente, ti chiede ogni volta o la rifiuta.",
+  "permissionGroupAccount": "Account",
+  "permissionGroupEncryption": "Cifratura",
+  "permissionGroupEncryptionDescription": "NIP-44 è il formato attuale, NIP-04 quello precedente.",
+  "permissionGroupSignEvents": "Firma eventi",
+  "anyEventKind": "Qualsiasi tipo di evento",
+  "unknownKindDescription": "Peridot non sa a cosa servono questi eventi",
+  "riskAnyKind": "Include la modifica del tuo profilo e la cancellazione dei tuoi eventi",
+  "riskProfile": "Può sostituire il tuo profilo",
+  "riskFollowList": "Può sostituire il tuo elenco dei seguiti",
+  "riskDeletion": "Può chiedere ai relay di cancellare i tuoi eventi",
+  "riskVanish": "Chiede ai relay di cancellare tutto ciò che proviene da questo account",
+  "riskRelayList": "Può sostituire il tuo elenco di relay"
 }
