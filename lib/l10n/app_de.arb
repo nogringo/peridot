@@ -452,5 +452,6 @@
   "relays": "Relays",
   "previousRelays": "Vorherige Relays",
   "today": "Heute",
-  "yesterday": "Gestern"
+  "yesterday": "Gestern",
+  "seeAll": "Alle anzeigen"
 }

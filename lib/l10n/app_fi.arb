@@ -452,5 +452,6 @@
   "relays": "Releet",
   "previousRelays": "Aiemmat releet",
   "today": "Tänään",
-  "yesterday": "Eilen"
+  "yesterday": "Eilen",
+  "seeAll": "Näytä kaikki"
 }

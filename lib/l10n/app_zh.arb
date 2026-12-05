@@ -453,5 +453,6 @@
   "relays": "中继",
   "previousRelays": "之前的中继",
   "today": "今天",
-  "yesterday": "昨天"
+  "yesterday": "昨天",
+  "seeAll": "查看全部"
 }

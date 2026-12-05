@@ -37,32 +37,10 @@ class RequestList extends StatelessWidget {
             if (entry case DateTime day)
               DayHeader(day: day)
             else if (entry case BunkerRequest request)
-              ListTile(
+              AppRequestTile(
+                request: request,
+                showsStatus: showsStatus,
                 shape: borderAreaTileShape,
-                title: Row(
-                  spacing: 8,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        translatePermission(
-                          context,
-                          request.originalRequest.commandString,
-                        ),
-                      ),
-                    ),
-                    // Centers the icon on the time, unlike the baseline row.
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: [
-                        RequestTime(date: request.date),
-                        if (showsStatus) StatusIcon(status: request.status),
-                      ],
-                    ),
-                  ],
-                ),
                 onTap: () =>
                     controller.openReqScreen(context, request.originalRequest),
               ),
@@ -80,6 +58,54 @@ class RequestList extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// A request in a list of its app, under the header of its day.
+class AppRequestTile extends StatelessWidget {
+  final BunkerRequest request;
+  final bool showsStatus;
+  final ShapeBorder? shape;
+  final VoidCallback onTap;
+
+  const AppRequestTile({
+    super.key,
+    required this.request,
+    this.showsStatus = false,
+    this.shape,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      shape: shape,
+      title: Row(
+        spacing: 8,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Text(
+              translatePermission(
+                context,
+                request.originalRequest.commandString,
+              ),
+            ),
+          ),
+          // Centers the icon on the time, unlike the baseline row.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              RequestTime(date: request.date),
+              if (showsStatus) StatusIcon(status: request.status),
+            ],
+          ),
+        ],
+      ),
+      onTap: onTap,
     );
   }
 }

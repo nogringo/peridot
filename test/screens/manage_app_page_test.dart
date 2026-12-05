@@ -7,9 +7,8 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/bunker_request.dart';
-import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
-import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/screens/manage_app/widgets/request_list.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/widgets/profile.dart';
@@ -156,6 +155,30 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('the activity shows the newest requests and links to all', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 7; i++) {
+        await Repository.to.requestLog.put(
+          bunkerRequest(
+            id: 'req$i',
+            appPubkey: alpha,
+            status: BunkerRequestStatus.processed,
+            date: now.subtract(Duration(minutes: i)),
+          ),
+        );
+      }
+    });
+    await pumpPage(tester);
+
+    expect(find.byType(AppRequestTile), findsNWidgets(5));
+    expect(find.text(l10n.seeAll), findsOneWidget);
+    expect(find.text(l10n.showMore), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('the activity shows its time under the header of its day', (
     tester,
   ) async {
@@ -180,49 +203,6 @@ void main() {
     expect(find.text('January 2, 2020'), findsOneWidget);
     expect(find.text(DateFormat.Hms('en').format(today)), findsOneWidget);
     expect(find.text(DateFormat.Hms('en').format(older)), findsOneWidget);
-    await drainMetadataRequests(tester);
-  });
-
-  testWidgets('the activity filters the blocked requests', (tester) async {
-    await putRequests(tester);
-    await pumpPage(tester);
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SegmentedButton<ActivityFilter>),
-        matching: find.text(l10n.blocked),
-      ),
-    );
-    await settleRequests(tester);
-
-    expect(find.text(l10n.permission_nip44_decrypt), findsOneWidget);
-    expect(find.text(l10n.permission_nip44_encrypt), findsNothing);
-    expect(find.byType(StatusIcon), findsNothing);
-    await drainMetadataRequests(tester);
-  });
-
-  testWidgets('deleting the activity asks first and keeps pending requests', (
-    tester,
-  ) async {
-    await putRequests(tester);
-    await pumpPage(tester);
-
-    await tester.tap(find.byTooltip(l10n.deleteAll));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.deleteActivityMessage(2)), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(FilledButton, l10n.delete));
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-    await settleRequests(tester);
-
-    final left = await tester.runAsync(
-      () => Repository.to.requestLog.find(RequestQuery(appPubkey: alpha)),
-    );
-    expect(left!.map((request) => request.status), [
-      BunkerRequestStatus.pending,
-    ]);
-    expect(find.text(l10n.activity), findsNothing);
-    expect(find.text(l10n.pendingRequestsCount(1)), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 

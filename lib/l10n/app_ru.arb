@@ -453,5 +453,6 @@
   "relays": "Реле",
   "previousRelays": "Предыдущие реле",
   "today": "Сегодня",
-  "yesterday": "Вчера"
+  "yesterday": "Вчера",
+  "seeAll": "Показать все"
 }

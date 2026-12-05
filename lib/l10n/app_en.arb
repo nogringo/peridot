@@ -1874,5 +1874,9 @@
   "yesterday": "Yesterday",
   "@yesterday": {
     "description": "Header of the requests of yesterday in a list"
+  },
+  "seeAll": "See all",
+  "@seeAll": {
+    "description": "Button by the title of the activity of an app that opens all of its answered requests"
   }
 }

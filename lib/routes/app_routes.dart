@@ -9,6 +9,7 @@ import 'package:peridot/screens/home/home_tab_page.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/screens/backup_account/backup_account_page.dart';
+import 'package:peridot/screens/manage_app/app_activity_page.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
 
 class AppRoutes {
@@ -28,6 +29,10 @@ class AppRoutes {
   static String manageApp(String appPubkey) => '/manage-app/$appPubkey';
   static String appRequest(String appPubkey, String requestId) =>
       '/manage-app/$appPubkey/request/$requestId';
+  static String appActivity(String appPubkey) =>
+      '/manage-app/$appPubkey/activity';
+  static String appActivityRequest(String appPubkey, String requestId) =>
+      '${appActivity(appPubkey)}/$requestId';
   static String pendingRequest(String requestId) => '$requests/$requestId';
   static String loggedRequest(String requestId) => '$logs/$requestId';
 
@@ -71,7 +76,16 @@ class AppRoutes {
                     builder: (context, state) => ManageAppPage(
                       appPubkey: state.pathParameters['appPubkey']!,
                     ),
-                    routes: [_requestRoute('request/:requestId')],
+                    routes: [
+                      _requestRoute('request/:requestId'),
+                      GoRoute(
+                        path: 'activity',
+                        builder: (context, state) => AppActivityPage(
+                          appPubkey: state.pathParameters['appPubkey']!,
+                        ),
+                        routes: [_requestRoute(':requestId')],
+                      ),
+                    ],
                   ),
                 ],
               ),

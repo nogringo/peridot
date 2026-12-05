@@ -6,7 +6,10 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/screens/manage_app/app_activity_page.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
+import 'package:peridot/screens/manage_app/widgets/request_list.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/settings/settings_page.dart';
@@ -90,6 +93,46 @@ void main() {
       await settle(tester);
       expect(find.byType(RequestPage), findsNothing);
       expect(find.byType(NavigationBar), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the activity of an app opens from its page and goes back', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => Repository.to.requestLog.put(
+          bunkerRequest(
+            id: 'answered',
+            appPubkey: appPubkey,
+            status: BunkerRequestStatus.processed,
+          ),
+        ),
+      );
+      // Tall enough to show the activity at the end of the app page.
+      await pumpRouter(
+        tester,
+        size: const Size(400, 2400),
+        location: AppRoutes.manageApp(appPubkey),
+      );
+
+      await tester.tap(find.text(l10n.seeAll));
+      await settle(tester);
+      expect(find.byType(AppActivityPage), findsOneWidget);
+
+      await tester.tap(find.byType(AppRequestTile));
+      await settle(tester);
+      expect(
+        AppRoutes.router.state.uri.path,
+        AppRoutes.appActivityRequest(appPubkey, 'answered'),
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+      expect(find.byType(AppActivityPage), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await settle(tester);
+      expect(AppRoutes.router.state.uri.path, AppRoutes.manageApp(appPubkey));
       await unmount(tester);
     });
 

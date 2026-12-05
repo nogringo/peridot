@@ -7,6 +7,7 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/widgets/request_tile.dart';
+import 'package:peridot/widgets/next_page_loader.dart';
 import 'package:peridot/widgets/request_date.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 
@@ -52,7 +53,7 @@ class LogsView extends StatelessWidget {
               itemCount: entries.length + (c.hasMoreLogs ? 1 : 0),
               itemBuilder: (context, index) {
                 if (index == entries.length) {
-                  return _NextPageLoader(controller: c);
+                  return NextPageLoader(onShown: c.loadMoreLogs);
                 }
                 return switch (entries[index]) {
                   DateTime day => DayHeader(day: day),
@@ -143,24 +144,6 @@ class DeleteLogsButton extends StatelessWidget {
           icon: Icon(Icons.delete_sweep_outlined),
         );
       },
-    );
-  }
-}
-
-/// Reads the next page of logs while the list shows it.
-class _NextPageLoader extends StatelessWidget {
-  final HomeController controller;
-
-  const _NextPageLoader({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => controller.loadMoreLogs(),
-    );
-    return const Padding(
-      padding: EdgeInsets.all(16),
-      child: Center(child: CircularProgressIndicator()),
     );
   }
 }
