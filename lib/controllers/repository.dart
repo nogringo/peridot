@@ -26,7 +26,7 @@ import 'package:peridot/storage/setting_keys.dart';
 // TODO show a diferent request screeen for know kinds like 0, 5
 // TODO check cascading delete
 // TODO import export apps
-// TODO protect private keys on web: secure storage keeps its AES key in localStorage, readable from any nogringo.github.io page
+// TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
 
 class Repository extends Controller {
   static late final Repository to;
