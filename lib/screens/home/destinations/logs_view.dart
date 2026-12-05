@@ -7,6 +7,7 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/widgets/request_tile.dart';
+import 'package:peridot/widgets/request_date.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 
 class LogsView extends StatelessWidget {

@@ -1,6 +1,7 @@
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -150,7 +151,35 @@ void main() {
     expect(find.text(l10n.permission_get_public_key), findsOneWidget);
     expect(find.text(l10n.permission_nip44_encrypt), findsOneWidget);
     expect(find.text(l10n.permission_nip44_decrypt), findsOneWidget);
-    expect(find.byType(StatusChip), findsNWidgets(2));
+    expect(find.byType(StatusChip), findsNothing);
+    expect(find.byType(StatusIcon), findsNWidgets(2));
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('the activity shows its time under the header of its day', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day, 9, 30, 15);
+    final older = DateTime(2020, 1, 2, 8);
+    await tester.runAsync(() async {
+      for (final (id, date) in [('today', today), ('older', older)]) {
+        await Repository.to.requestLog.put(
+          bunkerRequest(
+            id: id,
+            appPubkey: alpha,
+            status: BunkerRequestStatus.processed,
+            date: date,
+          ),
+        );
+      }
+    });
+    await pumpPage(tester);
+
+    expect(find.text(l10n.today), findsOneWidget);
+    expect(find.text('January 2, 2020'), findsOneWidget);
+    expect(find.text(DateFormat.Hms('en').format(today)), findsOneWidget);
+    expect(find.text(DateFormat.Hms('en').format(older)), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 
@@ -168,7 +197,7 @@ void main() {
 
     expect(find.text(l10n.permission_nip44_decrypt), findsOneWidget);
     expect(find.text(l10n.permission_nip44_encrypt), findsNothing);
-    expect(find.byType(StatusChip), findsNothing);
+    expect(find.byType(StatusIcon), findsNothing);
     await drainMetadataRequests(tester);
   });
 

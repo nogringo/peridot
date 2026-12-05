@@ -75,6 +75,7 @@ BunkerRequest bunkerRequest({
   Nip46Commands command = Nip46Commands.ping,
   List<String> params = const [],
   String? raw,
+  DateTime? date,
 }) {
   return BunkerRequest(
     originalRequest: nip46Request(
@@ -84,6 +85,7 @@ BunkerRequest bunkerRequest({
       params: params,
       raw: raw,
     ),
+    date: date,
     status: status,
   );
 }

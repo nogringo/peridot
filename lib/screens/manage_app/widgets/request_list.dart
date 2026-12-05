@@ -1,13 +1,13 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/border_area_view.dart';
+import 'package:peridot/widgets/request_date.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
-/// Requests of the app, each opening its request page.
+/// Requests of the app by day, each opening its request page.
 class RequestList extends StatelessWidget {
   final ManageAppController controller;
   final List<BunkerRequest> requests;
@@ -27,27 +27,45 @@ class RequestList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final dateFormat = DateFormat.yMMMMd(l10n.localeName).add_Hms();
     final onShowMore = this.onShowMore;
     return BorderAreaView(
       padding: const EdgeInsets.all(8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final request in requests)
-            ListTile(
-              shape: borderAreaTileShape,
-              title: Text(
-                translatePermission(
-                  context,
-                  request.originalRequest.commandString,
+          for (final entry in withDays(requests))
+            if (entry case DateTime day)
+              DayHeader(day: day)
+            else if (entry case BunkerRequest request)
+              ListTile(
+                shape: borderAreaTileShape,
+                title: Row(
+                  spacing: 8,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        translatePermission(
+                          context,
+                          request.originalRequest.commandString,
+                        ),
+                      ),
+                    ),
+                    // Centers the icon on the time, unlike the baseline row.
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        RequestTime(date: request.date),
+                        if (showsStatus) StatusIcon(status: request.status),
+                      ],
+                    ),
+                  ],
                 ),
+                onTap: () =>
+                    controller.openReqScreen(context, request.originalRequest),
               ),
-              subtitle: Text(dateFormat.format(request.date)),
-              trailing: showsStatus ? StatusChip(status: request.status) : null,
-              onTap: () =>
-                  controller.openReqScreen(context, request.originalRequest),
-            ),
           if (onShowMore != null)
             Padding(
               // Lines the label up with the titles of the tiles.
