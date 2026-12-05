@@ -86,10 +86,12 @@ class MainApp extends StatelessWidget {
           AppLocalizations.delegate,
           ...GlobalMaterialLocalizations.delegates,
         ],
-        // toastification still renders with package:flutter/material.dart widgets.
-        builder: (context, child) =>
-            // ignore: deprecated_member_use
-            MaterialUiCompatibilityBridge(child: child!),
+        builder: (context, child) => AnnotatedRegion(
+          value: navigationBarStyle(Theme.of(context).brightness),
+          // toastification still renders with package:flutter/material.dart widgets.
+          // ignore: deprecated_member_use
+          child: MaterialUiCompatibilityBridge(child: child!),
+        ),
         supportedLocales: AppLocalizations.supportedLocales,
         theme: appTheme(Brightness.light),
         darkTheme: appTheme(Brightness.dark),

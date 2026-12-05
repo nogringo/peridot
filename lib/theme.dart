@@ -1,4 +1,16 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+
+// Without it, Android puts a light scrim behind the three-button navigation
+// bar, which stays light while a dialog darkens the page.
+SystemUiOverlayStyle navigationBarStyle(Brightness brightness) =>
+    SystemUiOverlayStyle(
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarContrastEnforced: false,
+      systemNavigationBarIconBrightness: brightness == Brightness.light
+          ? Brightness.dark
+          : Brightness.light,
+    );
 
 const menuShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.all(Radius.circular(12)),
