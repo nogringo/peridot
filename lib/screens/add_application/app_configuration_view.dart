@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
 import 'package:peridot/widgets/permission_switch_tile.dart';
-import 'package:peridot/widgets/trust_level_options_view.dart';
+import 'package:peridot/widgets/trust_level_picker.dart';
 
 class AppConfigurationView extends StatelessWidget {
   final AddApplicationController controller;
@@ -70,31 +69,13 @@ class TrustLevelView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final selectedAuthorisationMode = controller.appAuthorisationMode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.trustLevel, style: Theme.of(context).textTheme.titleMedium),
-        TrustLevelOptionsView(
-          appMode: selectedAuthorisationMode,
-          optionMode: AuthorisationMode.alwaysAsk,
-          onSelected: () =>
-              controller.setAuthorisationMode(AuthorisationMode.alwaysAsk),
-        ),
-        SizedBox(height: 8),
-        TrustLevelOptionsView(
-          appMode: selectedAuthorisationMode,
-          optionMode: AuthorisationMode.allowCommonRequests,
-          onSelected: () => controller.setAuthorisationMode(
-            AuthorisationMode.allowCommonRequests,
-          ),
-        ),
-        SizedBox(height: 8),
-        TrustLevelOptionsView(
-          appMode: selectedAuthorisationMode,
-          optionMode: AuthorisationMode.fullyTrust,
-          onSelected: () =>
-              controller.setAuthorisationMode(AuthorisationMode.fullyTrust),
+        TrustLevelPicker(
+          mode: controller.appAuthorisationMode,
+          onChanged: controller.setAuthorisationMode,
         ),
       ],
     );

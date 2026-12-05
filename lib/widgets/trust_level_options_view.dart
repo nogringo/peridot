@@ -27,8 +27,8 @@ class TrustLevelOptionsView extends StatelessWidget {
         l10n.alwaysAskPermissionDescription,
       ),
       AuthorisationMode.allowCommonRequests => (
-        l10n.allowCommonActions,
-        l10n.allowCommonActionsDescription,
+        l10n.smartMode,
+        l10n.smartModeDescription,
       ),
       AuthorisationMode.fullyTrust => (
         l10n.fullyTrust,

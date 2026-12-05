@@ -1399,21 +1399,33 @@
   "@alwaysAskPermissionDescription": {
     "description": "Trust level option description"
   },
-  "allowCommonActions": "Allow common actions",
-  "@allowCommonActions": {
+  "smartMode": "Smart mode",
+  "@smartMode": {
     "description": "Trust level option title"
   },
-  "allowCommonActionsDescription": "Common requests are automatically processed, you will choose what to do with the others",
-  "@allowCommonActionsDescription": {
+  "smartModeDescription": "Usual requests are automatically processed, you will be asked to approve unusual ones",
+  "@smartModeDescription": {
     "description": "Trust level option description"
   },
   "fullyTrust": "Fully trust",
   "@fullyTrust": {
     "description": "Trust level option title"
   },
-  "fullyTrustDescription": "Every requests are automatically processed",
+  "fullyTrustDescription": "Every request is automatically processed",
   "@fullyTrustDescription": {
     "description": "Trust level option description"
+  },
+  "fullyTrustConfirmTitle": "Fully trust this app?",
+  "@fullyTrustConfirmTitle": {
+    "description": "Title of the dialog confirming the fully trust level"
+  },
+  "fullyTrustConfirmMessage": "This app will be able to do anything in your name without asking you: read your private messages, change your profile and contacts, publish or delete anything. Only choose this for an app you trust completely.",
+  "@fullyTrustConfirmMessage": {
+    "description": "Body of the dialog confirming the fully trust level"
+  },
+  "showAllTrustLevels": "Show all levels",
+  "@showAllTrustLevels": {
+    "description": "Button that reveals the fully trust level"
   },
   "enableThisApp": "Enable this app",
   "@enableThisApp": {

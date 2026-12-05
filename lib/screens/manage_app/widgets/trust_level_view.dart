@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
-import 'package:peridot/widgets/trust_level_options_view.dart';
+import 'package:peridot/widgets/trust_level_picker.dart';
 
 class TrustLevelView extends StatelessWidget {
   final ManageAppController controller;
@@ -28,32 +27,9 @@ class TrustLevelView extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Column(
-              children: [
-                TrustLevelOptionsView(
-                  appMode: appMode,
-                  optionMode: AuthorisationMode.alwaysAsk,
-                  onSelected: () => controller.updateAuthorisationMode(
-                    AuthorisationMode.alwaysAsk,
-                  ),
-                ),
-                SizedBox(height: 8),
-                TrustLevelOptionsView(
-                  appMode: appMode,
-                  optionMode: AuthorisationMode.allowCommonRequests,
-                  onSelected: () => controller.updateAuthorisationMode(
-                    AuthorisationMode.allowCommonRequests,
-                  ),
-                ),
-                SizedBox(height: 8),
-                TrustLevelOptionsView(
-                  appMode: appMode,
-                  optionMode: AuthorisationMode.fullyTrust,
-                  onSelected: () => controller.updateAuthorisationMode(
-                    AuthorisationMode.fullyTrust,
-                  ),
-                ),
-              ],
+            child: TrustLevelPicker(
+              mode: appMode,
+              onChanged: controller.updateAuthorisationMode,
             ),
           ),
           SizedBox(height: 8),
