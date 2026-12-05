@@ -384,6 +384,50 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
+    testWidgets('a request the user answered later says when and by whom', (
+      tester,
+    ) async {
+      final request = signEventRequest(status: BunkerRequestStatus.blocked)
+        ..decision = RequestDecision.user;
+      request.answeredAt = request.date.add(const Duration(minutes: 2));
+      await pumpRequestPage(tester, request: request);
+
+      expect(find.text(l10n.answeredAt), findsOneWidget);
+      expect(find.text(l10n.answeredBy), findsOneWidget);
+      expect(find.text(l10n.answeredByYou), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an automatic answer names the setting that gave it', (
+      tester,
+    ) async {
+      final request = signEventRequest(status: BunkerRequestStatus.processed)
+        ..decision = const RequestDecision.permission('sign_event');
+      request.answeredAt = request.date;
+      await pumpRequestPage(tester, request: request);
+
+      expect(find.text(l10n.answeredAt), findsNothing);
+      expect(find.text(l10n.appBrandName), findsOneWidget);
+      expect(
+        find.text(l10n.decisionPermission(l10n.permission_sign_event)),
+        findsOneWidget,
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a request answered before the decision was kept', (
+      tester,
+    ) async {
+      await pumpRequestPage(
+        tester,
+        request: signEventRequest(status: BunkerRequestStatus.processed),
+      );
+
+      expect(find.text(l10n.answeredBy), findsNothing);
+      expect(find.text(l10n.answeredAt), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
     testWidgets('a processed request leaves room for the app name on a phone', (
       tester,
     ) async {

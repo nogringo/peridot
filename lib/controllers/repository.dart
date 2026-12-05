@@ -44,8 +44,8 @@ class Repository extends Controller {
 
   StreamSubscription<void>? bunkerChangesSub;
   StreamSubscription<Nip46Request>? pendingRequestsSub;
-  StreamSubscription<Nip46Request>? blockedRequestsSub;
-  StreamSubscription<Nip46Request>? processedRequestsSub;
+  StreamSubscription<AnsweredRequest>? blockedRequestsSub;
+  StreamSubscription<AnsweredRequest>? processedRequestsSub;
 
   late AppStorage storage;
   late RequestLog requestLog;
@@ -88,24 +88,17 @@ class Repository extends Controller {
       update();
     });
 
-    blockedRequestsSub = bunker.blockedRequestsStream.listen((req) {
-      requestLog.put(
-        BunkerRequest(
-          originalRequest: req,
-          status: BunkerRequestStatus.blocked,
-        ),
-      );
-    });
+    blockedRequestsSub = bunker.blockedRequestsStream.listen(
+      (answered) => requestLog.putAnswer(answered, BunkerRequestStatus.blocked),
+    );
 
-    processedRequestsSub = bunker.processedRequestsStream.listen((req) async {
-      await requestLog.put(
-        BunkerRequest(
-          originalRequest: req,
-          status: BunkerRequestStatus.processed,
-        ),
-      );
+    processedRequestsSub = bunker.processedRequestsStream.listen((
+      answered,
+    ) async {
+      await requestLog.putAnswer(answered, BunkerRequestStatus.processed);
 
-      appLastUsed[req.appPubkey] = DateTime.now().millisecondsSinceEpoch;
+      appLastUsed[answered.request.appPubkey] =
+          DateTime.now().millisecondsSinceEpoch;
       await saveAppLastUsed();
     });
   }

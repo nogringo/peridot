@@ -133,16 +133,19 @@ class RequestController extends Controller {
   void allowOnce(BuildContext context) {
     Navigator.pop(context);
 
-    Repository.bunker.processRequest(request!.originalRequest);
+    Repository.bunker.processRequest(
+      request!.originalRequest,
+      decision: RequestDecision.user,
+    );
   }
 
-  void rejectOnce(BuildContext context) async {
+  void rejectOnce(BuildContext context) {
     Navigator.pop(context);
 
-    Repository.bunker.rejectRequest(request!.originalRequest);
-
-    request!.status = BunkerRequestStatus.blocked;
-    await Repository.to.requestLog.put(request!);
+    Repository.bunker.rejectRequest(
+      request!.originalRequest,
+      decision: RequestDecision.user,
+    );
   }
 
   Future<void> deleteRequest(BuildContext context) async {

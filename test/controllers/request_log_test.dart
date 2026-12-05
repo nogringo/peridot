@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/request_log.dart';
+import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
@@ -20,5 +22,42 @@ void main() {
     await pumpEventQueue();
 
     expect(counts, [1, 2, 1, 0]);
+  });
+
+  test('an answer keeps the date the pending request came', () async {
+    final log = RequestLog(SqliteAppStorage.inMemory());
+    final pending = request('req1', minute: 5);
+    await log.put(pending);
+
+    await log.putAnswer((
+      request: pending.originalRequest,
+      decision: RequestDecision.user,
+    ), BunkerRequestStatus.blocked);
+
+    final answered = await log.get('req1');
+    expect(answered!.status, BunkerRequestStatus.blocked);
+    expect(answered.date, pending.date);
+    expect(answered.decision, RequestDecision.user);
+    expect(answered.answeredAt!.isAfter(pending.date), isTrue);
+  });
+
+  test('an automatic answer is dated when it is given', () async {
+    final log = RequestLog(SqliteAppStorage.inMemory());
+    final before = DateTime.now();
+
+    await log.putAnswer((
+      request: request('req1').originalRequest,
+      decision: const RequestDecision.authorisationMode(
+        AuthorisationMode.fullyTrust,
+      ),
+    ), BunkerRequestStatus.processed);
+
+    final answered = await log.get('req1');
+    expect(answered!.status, BunkerRequestStatus.processed);
+    expect(answered.date.isBefore(before), isFalse);
+    expect(
+      answered.decision,
+      const RequestDecision.authorisationMode(AuthorisationMode.fullyTrust),
+    );
   });
 }

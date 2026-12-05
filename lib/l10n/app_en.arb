@@ -1501,6 +1501,46 @@
   "@receivedAt": {
     "description": "Label of the date a request was received"
   },
+  "answeredAt": "Answered",
+  "@answeredAt": {
+    "description": "Label of the date a request was allowed or refused"
+  },
+  "answeredBy": "Answered by",
+  "@answeredBy": {
+    "description": "Label of who allowed or refused a request: the user, or Peridot from a setting of the app"
+  },
+  "answeredByYou": "You",
+  "@answeredByYou": {
+    "description": "Value of answeredBy when the user allowed or refused the request"
+  },
+  "decisionPermission": "Saved permission: {permission}",
+  "@decisionPermission": {
+    "description": "Why Peridot answered a request on its own: a permission saved for the app",
+    "placeholders": {
+      "permission": {
+        "type": "String",
+        "description": "The name of the permission, such as Sign event"
+      }
+    }
+  },
+  "decisionTrustLevel": "Trust level: {level}",
+  "@decisionTrustLevel": {
+    "description": "Why Peridot answered a request on its own: the trust level of the app",
+    "placeholders": {
+      "level": {
+        "type": "String",
+        "description": "The name of the trust level, such as Smart mode"
+      }
+    }
+  },
+  "decisionNoPermissionNeeded": "Needs no permission",
+  "@decisionNoPermissionNeeded": {
+    "description": "Why Peridot answered a request on its own: the request only touches the session of the app, such as a logout"
+  },
+  "decisionAppDisabled": "The app is disabled",
+  "@decisionAppDisabled": {
+    "description": "Why Peridot refused a request on its own: the app is disabled"
+  },
   "createdAt": "Created",
   "@createdAt": {
     "description": "Label of the created_at date of the event an app asks to sign"

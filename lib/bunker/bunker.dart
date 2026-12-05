@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/bunker/app.dart';
 import 'package:peridot/bunker/bunker_url.dart';
+import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_parser.dart';
 import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
@@ -13,6 +14,7 @@ import 'package:peridot/utils/generate_secret.dart';
 
 export 'package:peridot/bunker/app.dart';
 export 'package:peridot/bunker/bunker_url.dart';
+export 'package:peridot/bunker/decision.dart';
 export 'package:peridot/bunker/nip46_request.dart';
 export 'package:peridot/bunker/nostr_connect_url.dart';
 export 'package:peridot/bunker/permission.dart';
@@ -47,9 +49,10 @@ class Bunker {
   bool _disposed = false;
 
   final _pendingRequestsController = StreamController<Nip46Request>.broadcast();
-  final _blockedRequestsController = StreamController<Nip46Request>.broadcast();
+  final _blockedRequestsController =
+      StreamController<AnsweredRequest>.broadcast();
   final _processedRequestsController =
-      StreamController<Nip46Request>.broadcast();
+      StreamController<AnsweredRequest>.broadcast();
   final _changesController = StreamController<void>.broadcast();
 
   /// Trigger on new unprocessed request, to run with [processRequest] or to
@@ -57,12 +60,12 @@ class Bunker {
   Stream<Nip46Request> get pendingRequestsStream =>
       _pendingRequestsController.stream;
 
-  /// Trigger on new blocked request, which was already answered with an error
-  Stream<Nip46Request> get blockedRequestsStream =>
+  /// Trigger on a refused request, as it is answered with an error
+  Stream<AnsweredRequest> get blockedRequestsStream =>
       _blockedRequestsController.stream;
 
   /// Trigger on new processed request
-  Stream<Nip46Request> get processedRequestsStream =>
+  Stream<AnsweredRequest> get processedRequestsStream =>
       _processedRequestsController.stream;
 
   /// Trigger when [apps] or [privateKeys] changed, so they can be saved.
@@ -404,23 +407,26 @@ class Bunker {
     }
 
     if (_skipsPermissions(request, app)) {
-      await processRequest(request);
+      await processRequest(
+        request,
+        decision: RequestDecision.noPermissionNeeded,
+      );
       return;
     }
 
     final command = request.commandString;
-    if (app.isCommandBlocked(command)) {
-      _emit(_blockedRequestsController, request);
-      await rejectRequest(request, error: 'Permission denied for $command');
-      return;
+    switch (app.decide(command)) {
+      case null:
+        _emit(_pendingRequestsController, request);
+      case (isAllowed: false, :final decision):
+        await rejectRequest(
+          request,
+          decision: decision,
+          error: 'Permission denied for $command',
+        );
+      case (isAllowed: true, :final decision):
+        await processRequest(request, decision: decision);
     }
-
-    if (!app.canAutoProcess(command)) {
-      _emit(_pendingRequestsController, request);
-      return;
-    }
-
-    await processRequest(request);
   }
 
   bool _skipsPermissions(Nip46Request request, App app) =>
@@ -446,7 +452,10 @@ class Bunker {
 
   /// Runs [request], typically a pending one the user accepted, and answers
   /// the app.
-  Future<void> processRequest(Nip46Request request) async {
+  Future<void> processRequest(
+    Nip46Request request, {
+    required RequestDecision decision,
+  }) async {
     final app = getApp(request);
     if (app == null) return;
 
@@ -486,18 +495,20 @@ class Bunker {
         ),
       );
     }
-    _emit(_processedRequestsController, request);
+    _emit(_processedRequestsController, (request: request, decision: decision));
   }
 
   /// Answers [request], typically a pending one, with [error] instead of
   /// running it.
   Future<void> rejectRequest(
     Nip46Request request, {
+    required RequestDecision decision,
     String error = 'Request rejected',
   }) async {
     final app = getApp(request);
     if (app == null) return;
 
+    _emit(_blockedRequestsController, (request: request, decision: decision));
     await _respond(
       app: app,
       bunkerPubkey: request.bunkerPubkey,

@@ -310,7 +310,8 @@ class _EventView extends StatelessWidget {
   }
 }
 
-/// When the request came, and when and under which id the event is signed.
+/// When the request came and was answered, who answered it, and when and
+/// under which id the event is signed.
 class _Details extends StatelessWidget {
   final RequestController controller;
 
@@ -320,6 +321,13 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat.yMMMMd(l10n.localeName).add_Hms();
+    final request = controller.request!;
+    final receivedAt = dateFormat.format(request.date);
+    final answeredAt = switch (request.answeredAt) {
+      final date? => dateFormat.format(date),
+      null => null,
+    };
+    final decision = request.decision;
     final createdAt = controller.eventCreatedAt;
     final id = controller.eventId;
     final nonce = controller.eventTags
@@ -336,10 +344,12 @@ class _Details extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: DetailsTable(
           rows: [
-            (
-              l10n.receivedAt,
-              Text(dateFormat.format(controller.request!.date)),
-            ),
+            (l10n.receivedAt, Text(receivedAt)),
+            // an automatic answer comes in the same second
+            if (answeredAt != null && answeredAt != receivedAt)
+              (l10n.answeredAt, Text(answeredAt)),
+            if (decision != null)
+              (l10n.answeredBy, _DecisionView(decision: decision)),
             if (createdAt != null)
               (l10n.createdAt, Text(dateFormat.format(createdAt))),
             if (id != null)
@@ -357,6 +367,45 @@ class _Details extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _DecisionView extends StatelessWidget {
+  final RequestDecision decision;
+
+  const _DecisionView({required this.decision});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final reason = switch (decision.reason) {
+      DecisionReason.user => null,
+      DecisionReason.permission => l10n.decisionPermission(
+        translatePermission(context, decision.permission!),
+      ),
+      DecisionReason.authorisationMode => l10n.decisionTrustLevel(
+        switch (decision.authorisationMode!) {
+          AuthorisationMode.alwaysAsk => l10n.alwaysAskPermission,
+          AuthorisationMode.allowCommonRequests => l10n.smartMode,
+          AuthorisationMode.fullyTrust => l10n.fullyTrust,
+        },
+      ),
+      DecisionReason.noPermissionNeeded => l10n.decisionNoPermissionNeeded,
+      DecisionReason.appDisabled => l10n.decisionAppDisabled,
+    };
+    if (reason == null) return Text(l10n.answeredByYou);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.appBrandName),
+        Text(
+          reason,
+          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

@@ -57,6 +57,42 @@ void main() {
       expect(BunkerRequest.fromJson(json).originalRequest.raw, isNull);
     });
 
+    test('keeps who answered it and when', () {
+      for (final decision in [
+        RequestDecision.user,
+        RequestDecision.noPermissionNeeded,
+        RequestDecision.appDisabled,
+        const RequestDecision.permission('sign_event'),
+        const RequestDecision.authorisationMode(
+          AuthorisationMode.allowCommonRequests,
+        ),
+      ]) {
+        final original =
+            bunkerRequest(id: 'r1', status: BunkerRequestStatus.processed)
+              ..decision = decision
+              ..answeredAt = DateTime(2026, 12, 5, 9, 30);
+
+        final decoded = BunkerRequest.fromJson(
+          jsonDecode(jsonEncode(original.toJson())),
+        );
+
+        expect(decoded.decision, decision);
+        expect(decoded.answeredAt, original.answeredAt);
+      }
+    });
+
+    test('reads a request answered before the decision was kept', () {
+      final json = bunkerRequest(
+        id: 'r1',
+        status: BunkerRequestStatus.processed,
+      ).toJson();
+      expect(json, isNot(contains('decision')));
+
+      final decoded = BunkerRequest.fromJson(json);
+      expect(decoded.decision, isNull);
+      expect(decoded.answeredAt, isNull);
+    });
+
     test('stores the status by name', () {
       for (final status in BunkerRequestStatus.values) {
         final json = bunkerRequest(id: 'r1', status: status).toJson();

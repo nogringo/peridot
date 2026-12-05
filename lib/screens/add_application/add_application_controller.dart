@@ -164,9 +164,14 @@ class AddApplicationController extends Controller {
           RequestQuery(appPubkey: app!.appPubkey, status: status),
         ),
     ];
-    for (var req in requests) {
-      if (!app!.canAutoProcess(req.originalRequest.commandString)) continue;
-      Repository.bunker.processRequest(req.originalRequest);
+    for (final req in requests) {
+      final request = req.originalRequest;
+      if (app!.decide(request.commandString) case (
+        isAllowed: true,
+        :final decision,
+      )) {
+        Repository.bunker.processRequest(request, decision: decision);
+      }
     }
 
     Repository.to.update();

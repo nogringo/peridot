@@ -1,4 +1,5 @@
 import 'package:peridot/bunker/common_commands.dart';
+import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/permission.dart';
 
 /// What happens to a request that no permission of the app allows or refuses:
@@ -131,20 +132,30 @@ class App {
     return getMatchingPermissions(command.split(':').first);
   }
 
-  bool isCommandBlocked(String command) =>
-      !isEnabled ||
-      _decidingPermissions(command).any((permission) => !permission.isAllowed);
-
-  bool canAutoProcess(String command) {
-    if (!isEnabled) return false;
-    if (authorisationMode == AuthorisationMode.fullyTrust) return true;
+  /// The answer the settings of the app give to [command], null when they
+  /// leave it to the user. A permission comes before the trust level.
+  ({bool isAllowed, RequestDecision decision})? decide(String command) {
+    if (!isEnabled) {
+      return (isAllowed: false, decision: RequestDecision.appDisabled);
+    }
 
     final permissions = _decidingPermissions(command);
     if (permissions.isNotEmpty) {
-      return permissions.every((permission) => permission.isAllowed);
+      return (
+        isAllowed: permissions.every((permission) => permission.isAllowed),
+        decision: RequestDecision.permission(permissions.first.command),
+      );
     }
 
-    return authorisationMode == AuthorisationMode.allowCommonRequests &&
-        commonCommands.contains(command);
+    final trusted = switch (authorisationMode) {
+      AuthorisationMode.fullyTrust => true,
+      AuthorisationMode.allowCommonRequests => commonCommands.contains(command),
+      AuthorisationMode.alwaysAsk => false,
+    };
+    if (!trusted) return null;
+    return (
+      isAllowed: true,
+      decision: RequestDecision.authorisationMode(authorisationMode),
+    );
   }
 }

@@ -676,7 +676,7 @@ void main() {
       apps: [app],
       privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
     );
-    final processedRequests = <Nip46Request>[];
+    final processedRequests = <AnsweredRequest>[];
     bunker.processedRequestsStream.listen(processedRequests.add);
 
     bunker.start();
@@ -693,7 +693,7 @@ void main() {
     await Future.delayed(const Duration(milliseconds: 500));
 
     expect(
-      processedRequests.where((r) => r.command == Nip46Commands.ping),
+      processedRequests.where((r) => r.request.command == Nip46Commands.ping),
       hasLength(1),
     );
   });
@@ -741,7 +741,7 @@ void main() {
 
     final edited = bunker.apps.single;
     expect(edited.permissions.map((p) => p.command), ["ping"]);
-    expect(edited.isCommandBlocked("sign_event:1"), isFalse);
+    expect(edited.decide("sign_event:1"), isNull);
   });
 
   test("Starting twice keeps the bunker started", () async {
@@ -815,13 +815,13 @@ void main() {
         ],
         privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
       );
-      final blockedRequests = <Nip46Request>[];
+      final blockedRequests = <AnsweredRequest>[];
       bunker.blockedRequestsStream.listen(blockedRequests.add);
       bunker.pendingRequestsStream.listen((request) {
         if (request.command == Nip46Commands.getPublicKey) {
-          bunker.processRequest(request);
+          bunker.processRequest(request, decision: RequestDecision.user);
         } else {
-          bunker.rejectRequest(request);
+          bunker.rejectRequest(request, decision: RequestDecision.user);
         }
       });
 
@@ -838,7 +838,10 @@ void main() {
 
       final blocked = await send("ping", []);
       expect(blocked?["error"], contains("ping"));
-      expect(blockedRequests, hasLength(1));
+      expect(
+        blockedRequests.single.decision,
+        equals(const RequestDecision.permission("ping")),
+      );
 
       final accepted = await send("get_public_key", []);
       expect(accepted?["result"], equals(userKeyPair.publicKey));
@@ -847,6 +850,7 @@ void main() {
         jsonEncode({"kind": 1, "content": "", "tags": [], "created_at": 0}),
       ]);
       expect(rejected?["error"], equals("Request rejected"));
+      expect(blockedRequests.last.decision, equals(RequestDecision.user));
     },
   );
 
@@ -872,7 +876,7 @@ void main() {
       final pending = <Nip46Request>[];
       bunker.pendingRequestsStream.listen((request) {
         pending.add(request);
-        bunker.rejectRequest(request);
+        bunker.rejectRequest(request, decision: RequestDecision.user);
       });
 
       bunker.start();
@@ -1195,16 +1199,73 @@ void main() {
     );
     final bunker = createBunker(apps: [app]);
 
-    expect(app.canAutoProcess("sign_event:1"), isTrue);
-    expect(app.isCommandBlocked("sign_event:0"), isTrue);
+    expect(app.decide("sign_event:1")?.isAllowed, isTrue);
+    expect(app.decide("sign_event:0")?.isAllowed, isFalse);
 
     bunker.rejectForever(command: "sign_event", app: app);
     bunker.allowForever(command: "sign_event:1", app: app);
 
     final edited = bunker.apps.single;
-    expect(edited.canAutoProcess("sign_event:1"), isTrue);
-    expect(edited.isCommandBlocked("sign_event:7"), isTrue);
+    expect(edited.decide("sign_event:1")?.isAllowed, isTrue);
+    expect(edited.decide("sign_event:7")?.isAllowed, isFalse);
     expect(edited.permissions, hasLength(3));
+  });
+
+  test("An app answers with what decided: disabled, permission, trust", () {
+    App appWith({
+      List<Permission> permissions = const [],
+      AuthorisationMode authorisationMode = AuthorisationMode.alwaysAsk,
+      bool isEnabled = true,
+    }) => trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      permissions: permissions,
+      authorisationMode: authorisationMode,
+      isEnabled: isEnabled,
+    );
+
+    expect(
+      appWith(
+        permissions: [Permission(command: "ping")],
+        isEnabled: false,
+      ).decide("ping"),
+      equals((isAllowed: false, decision: RequestDecision.appDisabled)),
+    );
+    expect(
+      appWith(
+        permissions: [Permission(command: "sign_event:1", isAllowed: false)],
+        authorisationMode: AuthorisationMode.fullyTrust,
+      ).decide("sign_event:1"),
+      equals((
+        isAllowed: false,
+        decision: const RequestDecision.permission("sign_event:1"),
+      )),
+    );
+    expect(
+      appWith(permissions: [Permission(command: "sign_event")])
+          .decide("sign_event:1"),
+      equals((
+        isAllowed: true,
+        decision: const RequestDecision.permission("sign_event"),
+      )),
+    );
+    expect(
+      appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
+          .decide("sign_event:7"),
+      equals((
+        isAllowed: true,
+        decision: const RequestDecision.authorisationMode(
+          AuthorisationMode.allowCommonRequests,
+        ),
+      )),
+    );
+    expect(
+      appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
+          .decide("nip44_decrypt"),
+      isNull,
+    );
+    expect(appWith().decide("ping"), isNull);
   });
 
   test("Apps are added and edited through the bunker", () async {
@@ -1278,7 +1339,7 @@ void main() {
     final (:bunker, :app, :appPrivateKey) = await startBunkerWithApp(
       isEnabled: false,
     );
-    final processedRequests = <Nip46Request>[];
+    final processedRequests = <AnsweredRequest>[];
     bunker.processedRequestsStream.listen(processedRequests.add);
 
     final response = await sendRawNip46Request(
@@ -1293,7 +1354,9 @@ void main() {
       () => processedRequests.isNotEmpty,
       "The logout was never processed",
     );
-    expect(processedRequests.single.command, equals(Nip46Commands.logout));
+    final (:request, :decision) = processedRequests.single;
+    expect(request.command, equals(Nip46Commands.logout));
+    expect(decision, equals(RequestDecision.noPermissionNeeded));
     expect(bunker.apps, isEmpty);
     expect(bunker.privateKeys, hasLength(1));
   });
@@ -1355,7 +1418,7 @@ void main() {
         ],
         privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
       );
-      final processedRequests = <Nip46Request>[];
+      final processedRequests = <AnsweredRequest>[];
       bunker.processedRequestsStream.listen(processedRequests.add);
 
       for (final relay in mockRelays) {
@@ -1381,7 +1444,7 @@ void main() {
       );
       await Future.delayed(const Duration(milliseconds: 300));
       expect(
-        processedRequests.map((request) => request.id),
+        processedRequests.map((answered) => answered.request.id),
         equals(["recent"]),
       );
     },
@@ -1436,9 +1499,9 @@ void main() {
       permissions: [const Permission(command: "sign_event:1")],
       enableApp: true,
     );
-    expect(app.canAutoProcess("sign_event:1"), isTrue);
-    expect(app.canAutoProcess("sign_event:4"), isFalse);
-    expect(app.canAutoProcess("nip44_decrypt"), isFalse);
+    expect(app.decide("sign_event:1")?.isAllowed, isTrue);
+    expect(app.decide("sign_event:4"), isNull);
+    expect(app.decide("nip44_decrypt"), isNull);
   });
 
   test("A stopped bunker answers a new app only once started", () async {

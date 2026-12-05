@@ -1,3 +1,4 @@
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
@@ -24,6 +25,25 @@ class RequestLog extends Controller {
   Future<void> put(BunkerRequest request) async {
     await _storage.putRequest(request);
     update();
+  }
+
+  /// Saves the answer to a request, which keeps the date it came if it was
+  /// pending.
+  Future<void> putAnswer(
+    AnsweredRequest answered,
+    BunkerRequestStatus status,
+  ) async {
+    final (:request, :decision) = answered;
+    final pending = await get(request.id);
+    await put(
+      BunkerRequest(
+        originalRequest: request,
+        date: pending?.date,
+        status: status,
+        decision: decision,
+        answeredAt: DateTime.now(),
+      ),
+    );
   }
 
   Future<void> delete(Iterable<String> ids) async {
