@@ -26,11 +26,6 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   go_router: ^18.1.0
   intl: ^0.20.3
-  # win32_registry 3 port (leanflutter/launch_at_startup#41), needed for win32 6
-  launch_at_startup:
-    git:
-      url: https://github.com/ashim-kr-saha/launch_at_startup.git
-      ref: da79f797071fb716d3ff3c82e726272c3ec20a3c
   material_ui: ^1.11.1
   nativeapi: ^0.6.2
   path: ^1.9.1

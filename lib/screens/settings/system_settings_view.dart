@@ -22,9 +22,7 @@ class SystemSettingsView extends StatelessWidget {
             title: Text(l10n.startOnSystemStartup),
             subtitle: Text(l10n.startOnSystemStartupDescription),
             value: settingsController.isAutoStartEnabled,
-            onChanged: (value) async {
-              await settingsController.toggleAutoStart();
-            },
+            onChanged: (_) => settingsController.toggleAutoStart(),
           ),
         ),
       if (TrayService.isSupported)

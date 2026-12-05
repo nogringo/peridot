@@ -68,7 +68,7 @@ void main() async {
   NotificationService.to = await NotificationService().init();
 
   SettingsController.to = SettingsController();
-  await SettingsController.to.checkAutoStartStatus();
+  SettingsController.to.checkAutoStartStatus();
 
   runApp(const MainApp());
 }

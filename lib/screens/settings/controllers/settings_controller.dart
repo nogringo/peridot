@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/toast_utils.dart';
-import 'package:launch_at_startup/launch_at_startup.dart';
+import 'package:nativeapi/nativeapi.dart' show LaunchAtLogin;
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -28,62 +28,36 @@ class SettingsController extends Controller {
         TargetPlatform.linux,
       ].contains(defaultTargetPlatform);
 
-  Future<void> checkAutoStartStatus() async {
+  // The runners start hidden in the tray with --hidden. macOS ignores
+  // arguments and detects the login launch itself.
+  late final LaunchAtLogin? _launchAtLogin =
+      LaunchAtLogin.createWithIdAndDisplayName(appTitle, appTitle)
+        ?..setProgram(Platform.resolvedExecutable, const ['--hidden']);
+
+  void checkAutoStartStatus() {
     if (!supportsAutoStart) return;
     try {
-      // Setup first before checking status
-      _setupLaunchAtStartup();
-      isAutoStartEnabled = await launchAtStartup.isEnabled();
-      await _addHiddenArgToOlderEntry();
+      isAutoStartEnabled = _launchAtLogin?.isEnabled ?? false;
+      // isEnabled ignores arguments, so rewrite the entry: older ones lack
+      // --hidden and open the window.
+      if (isAutoStartEnabled) _launchAtLogin!.enable();
     } catch (e) {
-      // If checking fails, assume it's disabled
       isAutoStartEnabled = false;
     }
     update();
   }
 
-  // The runners start hidden in the tray with --hidden. macOS ignores
-  // arguments and detects the login launch itself.
-  void _setupLaunchAtStartup({List<String> args = const ['--hidden']}) {
-    launchAtStartup.setup(
-      appName: appTitle,
-      appPath: Platform.resolvedExecutable,
-      packageName: 'io.github.nogringo.peridot',
-      args: args,
-    );
-  }
+  void toggleAutoStart() {
+    final launchAtLogin = _launchAtLogin;
+    if (launchAtLogin == null) return;
 
-  // Login entries from older versions lack --hidden and open the window.
-  Future<void> _addHiddenArgToOlderEntry() async {
-    if (defaultTargetPlatform == TargetPlatform.macOS) return;
-
-    _setupLaunchAtStartup(args: const []);
-    final hasOlderEntry = await launchAtStartup.isEnabled();
-    _setupLaunchAtStartup();
-    if (!hasOlderEntry) return;
-
-    await launchAtStartup.enable();
-    isAutoStartEnabled = true;
-  }
-
-  Future<void> toggleAutoStart() async {
-    try {
-      _setupLaunchAtStartup(); // Ensure it's setup before any operation
-
-      if (isAutoStartEnabled) {
-        // Disable auto-start
-        await launchAtStartup.disable();
-        isAutoStartEnabled = false;
-      } else {
-        // Enable auto-start
-        await launchAtStartup.enable();
-        isAutoStartEnabled = true;
-      }
-      update();
-    } catch (e) {
-      // If toggle fails, keep the current state
-      // Could show a toast notification here if needed
+    if (isAutoStartEnabled) {
+      launchAtLogin.disable();
+    } else {
+      launchAtLogin.enable();
     }
+    isAutoStartEnabled = launchAtLogin.isEnabled;
+    update();
   }
 
   void handleAccountMenuAction(
