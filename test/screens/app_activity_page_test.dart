@@ -29,7 +29,7 @@ Future<void> putRequests(WidgetTester tester) async {
   ];
   await tester.runAsync(() async {
     for (final (i, (command, status)) in requests.indexed) {
-      await Repository.to.requestLog.put(
+      await repository.requestLog.put(
         bunkerRequest(
           id: 'req$i',
           appPubkey: alpha,
@@ -51,7 +51,11 @@ Future<void> pumpPage(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    testApp(AppActivityPage(appId: appId ?? alphaId), theme: theme),
+    testApp(
+      AppActivityPage(appId: appId ?? alphaId),
+      theme: theme,
+      repository: repository,
+    ),
   );
   await settleRequests(tester);
 }
@@ -64,7 +68,7 @@ Future<void> settleRequests(WidgetTester tester) async {
 
 Future<List<BunkerRequestStatus>> statusesLeft(WidgetTester tester) async {
   final left = await tester.runAsync(
-    () => Repository.to.requestLog.find(RequestQuery(appId: alphaId)),
+    () => repository.requestLog.find(RequestQuery(appId: alphaId)),
   );
   return [for (final request in left!) request.status];
 }
@@ -79,16 +83,14 @@ Future<void> deleteAll(WidgetTester tester, {required int count}) async {
   await settleRequests(tester);
 }
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {user};
+    setBunkerApps(repository, [
       app(
         appPubkey: alpha,
         bunkerPubkey: 'bunker',
@@ -149,7 +151,7 @@ void main() {
     final count = AppActivityController.pageSize + 5;
     await tester.runAsync(() async {
       for (var i = 0; i < count; i++) {
-        await Repository.to.requestLog.put(
+        await repository.requestLog.put(
           bunkerRequest(
             id: 'req$i',
             appPubkey: alpha,

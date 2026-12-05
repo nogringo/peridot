@@ -5,6 +5,7 @@ import 'package:peridot/screens/add_application/add_application_controller.dart'
 import 'package:peridot/screens/add_application/app_configuration_view.dart';
 import 'package:peridot/screens/add_application/choose_account_view.dart';
 import 'package:peridot/screens/add_application/connect_an_app_view.dart';
+import 'package:peridot/controllers/repository.dart';
 
 class AddApplicationPage extends StatefulWidget {
   const AddApplicationPage({super.key});
@@ -14,7 +15,7 @@ class AddApplicationPage extends StatefulWidget {
 }
 
 class _AddApplicationPageState extends State<AddApplicationPage> {
-  final c = AddApplicationController();
+  late final c = AddApplicationController(Repository.of(context));
 
   @override
   void dispose() {

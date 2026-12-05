@@ -5,6 +5,7 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/widgets/requests_icon_view.dart';
 import 'package:peridot/widgets/brand_logo.dart';
+import 'package:peridot/controllers/repository.dart';
 
 enum HomeTab { applications, requests, logs }
 
@@ -51,7 +52,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  final controller = HomeController()..init();
+  late final controller = HomeController(Repository.of(context))..init();
   var lastTabIndex = 0;
 
   StatefulNavigationShell get navigationShell => widget.navigationShell;

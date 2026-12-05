@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/widgets/profile.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 
 class SwitchAccountDialog extends StatelessWidget {
@@ -21,7 +20,7 @@ class SwitchAccountDialog extends StatelessWidget {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ...Repository.to.usersPubkeys.map((pubkey) {
+              ...controller.repository.usersPubkeys.map((pubkey) {
                 final isSelected = controller.selectedPubkey == pubkey;
                 return Semantics(
                   inMutuallyExclusiveGroup: true,

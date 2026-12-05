@@ -10,6 +10,7 @@ import 'package:peridot/utils/json_lines.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
 class RequestController extends Controller {
+  final Repository repository;
   BunkerRequest? request;
   bool isLoading = true;
 
@@ -24,7 +25,7 @@ class RequestController extends Controller {
 
   bool isRawCopied = false;
 
-  App? get app => Repository.bunker.appWithId(request!.appId);
+  App? get app => repository.bunker.appWithId(request!.appId);
 
   bool get isRequestPending => request!.status == BunkerRequestStatus.pending;
   bool get isRequestBlocked => request!.status == BunkerRequestStatus.blocked;
@@ -60,12 +61,12 @@ class RequestController extends Controller {
     _ => null,
   };
 
-  RequestController(String requestKey) {
+  RequestController(this.repository, String requestKey) {
     _loadRequest(requestKey);
   }
 
   Future<void> _loadRequest(String requestKey) async {
-    request = await Repository.to.requestLog.get(requestKey);
+    request = await repository.requestLog.get(requestKey);
     event = _decodeEvent(request?.originalRequest);
     eventId = _eventId();
     rawLines = _rawLines(request?.originalRequest.raw);
@@ -138,7 +139,7 @@ class RequestController extends Controller {
   void allowOnce(BuildContext context) {
     Navigator.pop(context);
 
-    Repository.bunker.processRequest(
+    repository.bunker.processRequest(
       request!.originalRequest,
       decision: RequestDecision.user,
     );
@@ -147,7 +148,7 @@ class RequestController extends Controller {
   void rejectOnce(BuildContext context) {
     Navigator.pop(context);
 
-    Repository.bunker.rejectRequest(
+    repository.bunker.rejectRequest(
       request!.originalRequest,
       decision: RequestDecision.user,
     );
@@ -165,17 +166,17 @@ class RequestController extends Controller {
     final app = this.app;
     if (rule == null || app == null || !context.mounted) return;
 
-    Repository.bunker.setRule(app: app, rule: rule);
+    repository.bunker.setRule(app: app, rule: rule);
     final edited = this.app!;
     final answersThis =
         isRequestPending && edited.isEnabled && edited.decide(original) != null;
     if (answersThis) Navigator.pop(context);
-    await Repository.to.answerPendingRequests(edited, rule);
+    await repository.answerPendingRequests(edited, rule);
   }
 
   Future<void> deleteRequest(BuildContext context) async {
     Navigator.pop(context);
 
-    await Repository.to.requestLog.delete([request!.key]);
+    await repository.requestLog.delete([request!.key]);
   }
 }

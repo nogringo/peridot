@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_remote_signer/add_remote_signer_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
+import 'package:go_router/go_router.dart';
+import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/routes/app_routes.dart';
 
 class AddRemoteSignerPage extends StatefulWidget {
   const AddRemoteSignerPage({super.key});
@@ -11,7 +14,12 @@ class AddRemoteSignerPage extends StatefulWidget {
 }
 
 class _AddRemoteSignerPageState extends State<AddRemoteSignerPage> {
-  final c = AddRemoteSignerController();
+  late final c = AddRemoteSignerController(
+    Repository.of(context),
+    onAccountAdded: () {
+      if (mounted) context.go(AppRoutes.applications);
+    },
+  );
 
   @override
   void dispose() {

@@ -10,6 +10,12 @@ import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/utils/toast_utils.dart';
 
 class AddRemoteSignerController extends Controller with SignerLogin {
+  @override
+  final Repository repository;
+
+  @override
+  final void Function() onAccountAdded;
+
   static const _clientMetadata = Nip46ClientMetadata(
     name: appTitle,
     url: 'https://github.com/nogringo/peridot',
@@ -33,7 +39,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
 
   String get bunkerUrl => bunkerUrlFieldController.text.trim();
 
-  AddRemoteSignerController() {
+  AddRemoteSignerController(this.repository, {required this.onAccountAdded}) {
     renewNostrConnect();
   }
 
@@ -87,7 +93,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
     final url = bunkerUrl;
     authUrl = null;
     await loginWithSigner(() async {
-      final connection = await Repository.remoteSigners.connectWithBunkerUrl(
+      final connection = await repository.remoteSigners.connectWithBunkerUrl(
         url,
         authCallback: _onAuthUrl,
         clientMetadata: _clientMetadata,
@@ -98,7 +104,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
 
   /// Shows a new nostrconnect:// link and waits for a remote signer to use it.
   Future<void> renewNostrConnect() async {
-    final nostrConnect = this.nostrConnect = Repository.remoteSigners
+    final nostrConnect = this.nostrConnect = repository.remoteSigners
         .createNostrConnect(
           relays: nostrConnectRelays.map(RelayUrl.parse).toList(),
           clientMetadata: _clientMetadata,
@@ -108,7 +114,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
 
     final BunkerConnection connection;
     try {
-      connection = await Repository.remoteSigners.connectWithNostrConnect(
+      connection = await repository.remoteSigners.connectWithNostrConnect(
         nostrConnect,
       );
     } on SignerRequestException {
@@ -123,7 +129,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
   Future<(SignerAccount, NostrSigner)> _login(
     BunkerConnection connection,
   ) async {
-    final signer = await Repository.remoteSigners.createSigner(
+    final signer = await repository.remoteSigners.createSigner(
       connection,
       authCallback: _onAuthUrl,
     );

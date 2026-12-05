@@ -22,7 +22,7 @@ final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
 
-App alphaApp() => Repository.bunker.apps.single;
+App alphaApp() => repository.bunker.apps.single;
 
 Future<void> putRequests(WidgetTester tester) async {
   final requests = [
@@ -32,7 +32,7 @@ Future<void> putRequests(WidgetTester tester) async {
   ];
   await tester.runAsync(() async {
     for (final (i, (command, status)) in requests.indexed) {
-      await Repository.to.requestLog.put(
+      await repository.requestLog.put(
         bunkerRequest(
           id: 'req$i',
           appPubkey: alpha,
@@ -50,7 +50,11 @@ Future<void> pumpPage(WidgetTester tester, {ThemeData? theme}) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    testApp(ManageAppPage(appId: App.idOf(alpha, 'bunker')), theme: theme),
+    testApp(
+      ManageAppPage(appId: App.idOf(alpha, 'bunker')),
+      theme: theme,
+      repository: repository,
+    ),
   );
   await settleRequests(tester);
 }
@@ -61,16 +65,14 @@ Future<void> settleRequests(WidgetTester tester) async {
   }
 }
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {user};
+    setBunkerApps(repository, [
       app(
         appPubkey: alpha,
         bunkerPubkey: 'bunker',
@@ -81,17 +83,20 @@ void main() {
   });
 
   test('an app that shares its client key keeps its own requests', () async {
-    setBunkerApps([
-      ...Repository.bunker.apps,
+    setBunkerApps(repository, [
+      ...repository.bunker.apps,
       app(appPubkey: alpha, bunkerPubkey: 'other', userPubkey: user),
     ]);
     for (final bunkerPubkey in ['bunker', 'other']) {
-      await Repository.to.requestLog.put(
+      await repository.requestLog.put(
         bunkerRequest(id: 'same', appPubkey: alpha, bunkerPubkey: bunkerPubkey),
       );
     }
 
-    final controller = ManageAppController(App.idOf(alpha, 'other'));
+    final controller = ManageAppController(
+      repository,
+      App.idOf(alpha, 'other'),
+    );
     addTearDown(controller.dispose);
     await pumpEventQueue();
 
@@ -168,8 +173,8 @@ void main() {
     tester,
   ) async {
     // As loadApp does, but from the test body: its fake async zone gets the events.
-    final changes = Repository.bunker.changes.listen(
-      (_) => Repository.to.update(),
+    final changes = repository.bunker.changes.listen(
+      (_) => repository.update(),
     );
     addTearDown(changes.cancel);
     await pumpPage(tester);
@@ -200,7 +205,7 @@ void main() {
   testWidgets('editing a rule changes its action and keeps its place', (
     tester,
   ) async {
-    Repository.bunker.setRule(
+    repository.bunker.setRule(
       app: alphaApp(),
       rule: Rule(method: 'sign_event', kind: 1),
     );
@@ -249,7 +254,7 @@ void main() {
     final now = DateTime.now();
     await tester.runAsync(() async {
       for (var i = 0; i < 7; i++) {
-        await Repository.to.requestLog.put(
+        await repository.requestLog.put(
           bunkerRequest(
             id: 'req$i',
             appPubkey: alpha,
@@ -275,7 +280,7 @@ void main() {
     final older = DateTime(2020, 1, 2, 8);
     await tester.runAsync(() async {
       for (final (id, date) in [('today', today), ('older', older)]) {
-        await Repository.to.requestLog.put(
+        await repository.requestLog.put(
           bunkerRequest(
             id: id,
             appPubkey: alpha,

@@ -21,6 +21,7 @@ class RequestContextMenu extends StatelessWidget {
 
   Future<void> _open(BuildContext context, Offset position) async {
     final l10n = AppLocalizations.of(context)!;
+    final repository = Repository.of(context);
     final original = request.originalRequest;
     // No "Allow": the request page shows what the app asks before it is signed.
     final action = await showMenuAt(context, position, [
@@ -36,12 +37,12 @@ class RequestContextMenu extends StatelessWidget {
     ]);
     switch (action) {
       case _RequestMenuAction.reject:
-        await Repository.bunker.rejectRequest(
+        await repository.bunker.rejectRequest(
           original,
           decision: RequestDecision.user,
         );
       case _RequestMenuAction.delete:
-        await Repository.to.requestLog.delete([request.key]);
+        await repository.requestLog.delete([request.key]);
       case null:
         break;
     }

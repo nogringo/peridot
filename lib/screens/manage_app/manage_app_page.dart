@@ -29,8 +29,8 @@ class _ManageAppPageState extends State<ManageAppPage> {
   @override
   void initState() {
     super.initState();
-    controller = ManageAppController(widget.appId);
-    listenable = Listenable.merge([controller, Repository.to]);
+    controller = ManageAppController(Repository.of(context), widget.appId);
+    listenable = Listenable.merge([controller, controller.repository]);
   }
 
   @override

@@ -11,9 +11,16 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/utils/parse_private_key.dart';
 import 'package:peridot/controllers/repository.dart';
-import 'package:peridot/routes/app_routes.dart';
 
 class AddPrivkeyController extends Controller with SignerLogin {
+  @override
+  final Repository repository;
+
+  @override
+  final void Function() onAccountAdded;
+
+  AddPrivkeyController(this.repository, {required this.onAccountAdded});
+
   final privkeyFieldController = TextEditingController();
   final ncryptsecPasswordFieldController = TextEditingController();
   bool isNcryptsec = false;
@@ -98,7 +105,7 @@ class AddPrivkeyController extends Controller with SignerLogin {
       return;
     }
     final pubkey = Bip340.getPublicKey(privateKey);
-    if (Repository.to.signerAccounts.containsKey(pubkey)) {
+    if (repository.signerAccounts.containsKey(pubkey)) {
       privkeyError = l10n.accountAlreadyAdded;
       update();
       return;
@@ -121,8 +128,8 @@ class AddPrivkeyController extends Controller with SignerLogin {
   }
 
   Future<void> addAccount(String privateKey) async {
-    await Repository.to.addAccount(privateKey);
-    AppRoutes.router.go(AppRoutes.applications);
+    await repository.addAccount(privateKey);
+    onAccountAdded();
   }
 
   void createAccount() {

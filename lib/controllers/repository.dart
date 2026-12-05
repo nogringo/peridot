@@ -6,6 +6,7 @@ import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip55/dostr_nip55.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -29,11 +30,21 @@ import 'package:peridot/storage/setting_keys.dart';
 // TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
 
 class Repository extends Controller {
-  static late final Repository to;
-  static late final Bunker bunker;
-  static late final MetadataFetcher metadataFetcher;
-  static late final OutboxFetcher contactListFetcher;
-  static late final RemoteSigners remoteSigners;
+  final Bunker bunker;
+  final MetadataFetcher metadataFetcher;
+  final OutboxFetcher contactListFetcher;
+  final RemoteSigners remoteSigners;
+
+  Repository({
+    required this.bunker,
+    required this.metadataFetcher,
+    required this.contactListFetcher,
+    required this.remoteSigners,
+  });
+
+  /// The repository the [RepositoryScope] above [context] gives.
+  static Repository of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<RepositoryScope>()!.repository;
 
   bool isAppLoaded = false;
   Set<String> usersPubkeys = {};
@@ -277,7 +288,7 @@ class Repository extends Controller {
     }
   }
 
-  static NostrSigner _restoreSigner(SignerAccount account) => switch (account) {
+  NostrSigner _restoreSigner(SignerAccount account) => switch (account) {
     Nip07Account() => Nip07Signer(publicKey: account.pubkey),
     Nip46Account(:final connection) => remoteSigners.restore(
       connection,
@@ -292,4 +303,20 @@ class Repository extends Controller {
   List<Map<String, dynamic>> _appsJson() => [
     for (final app in bunker.apps) app.toJson(),
   ];
+}
+
+/// Gives [repository] to the widgets below, see [Repository.of]. They listen
+/// to it for its changes.
+class RepositoryScope extends InheritedWidget {
+  final Repository repository;
+
+  const RepositoryScope({
+    super.key,
+    required this.repository,
+    required super.child,
+  });
+
+  @override
+  bool updateShouldNotify(RepositoryScope oldWidget) =>
+      repository != oldWidget.repository;
 }

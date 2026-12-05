@@ -8,13 +8,18 @@ import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 
+import '../helpers/fixtures.dart';
 import '../helpers/localized_context.dart';
 
 void main() {
   late AddPrivkeyController controller;
 
-  setUpAll(() => Repository.to = Repository());
-  setUp(() => controller = AddPrivkeyController());
+  late Repository repository;
+
+  setUp(() {
+    repository = testRepository();
+    controller = AddPrivkeyController(repository, onAccountAdded: () {});
+  });
   tearDown(() => controller.dispose());
 
   test('detects an ncryptsec regardless of case', () {
@@ -89,10 +94,10 @@ void main() {
       tester,
     ) async {
       final keyPair = Bip340.generateKeyPair();
-      Repository.to.signerAccounts[keyPair.publicKey] = Nip07Account(
+      repository.signerAccounts[keyPair.publicKey] = Nip07Account(
         keyPair.publicKey,
       );
-      addTearDown(Repository.to.signerAccounts.clear);
+      addTearDown(repository.signerAccounts.clear);
       final context = await pumpLocalizedContext(tester);
       enterKey(keyPair.privateKey);
 
@@ -152,7 +157,12 @@ void main() {
     });
 
     testWidgets('the page shows the error text', (tester) async {
-      await tester.pumpWidget(localizedApp(const AddPrivkeyPage()));
+      await tester.pumpWidget(
+        RepositoryScope(
+          repository: repository,
+          child: localizedApp(const AddPrivkeyPage()),
+        ),
+      );
       await tester.enterText(find.byType(TextField).first, 'hello');
       await tester.tap(find.text(l10n.importKey));
       await tester.pump();

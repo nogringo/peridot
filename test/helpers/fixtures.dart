@@ -6,10 +6,10 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/services/remote_signers.dart';
 
-/// Sets the `static late final` dependencies of [Repository], once per file.
-/// Nothing asks a relay.
-RelayManager setUpRepositoryDependencies() {
-  final relayManager = RelayManager(
+/// A new repository, whose storage is still to [Repository.open]. Nothing
+/// asks a relay.
+Repository testRepository({RelayManager? relayManager}) {
+  relayManager ??= RelayManager(
     nostrTransportFactory: webSocketTransportFactory(),
   );
   final relayReqs = RelayReqs(
@@ -17,31 +17,29 @@ RelayManager setUpRepositoryDependencies() {
     eventVerifier: Bip340EventVerifier(),
   );
   final relayPublishes = RelayPublishes(relayManager: relayManager);
-  Repository.bunker = Bunker(
-    relayReqs: relayReqs,
-    relayPublishes: relayPublishes,
-    signerFactory: const Bip340SignerFactory(),
-    defaultBunkerRelays: const [],
+  return Repository(
+    bunker: Bunker(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      signerFactory: const Bip340SignerFactory(),
+      defaultBunkerRelays: const [],
+    ),
+    remoteSigners: RemoteSigners(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      signerFactory: const Bip340SignerFactory(),
+    ),
+    metadataFetcher: MetadataFetcher(reqs: relayReqs, relays: const []),
+    contactListFetcher: OutboxFetcher(
+      reqs: relayReqs,
+      kind: 3,
+      relays: const [],
+    ),
   );
-  Repository.remoteSigners = RemoteSigners(
-    relayReqs: relayReqs,
-    relayPublishes: relayPublishes,
-    signerFactory: const Bip340SignerFactory(),
-  );
-  Repository.metadataFetcher = MetadataFetcher(
-    reqs: relayReqs,
-    relays: const [],
-  );
-  Repository.contactListFetcher = OutboxFetcher(
-    reqs: relayReqs,
-    kind: 3,
-    relays: const [],
-  );
-  return relayManager;
 }
 
-void setBunkerApps(List<App> apps) {
-  final bunker = Repository.bunker;
+void setBunkerApps(Repository repository, List<App> apps) {
+  final bunker = repository.bunker;
   for (final app in bunker.apps.toList()) {
     bunker.removeApp(app);
   }

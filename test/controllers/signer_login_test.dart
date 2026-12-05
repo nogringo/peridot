@@ -13,23 +13,37 @@ import 'package:peridot/storage/sqlite_app_storage.dart';
 import '../bunker/mocks/spy_signer.dart';
 import '../helpers/fixtures.dart';
 
-class _Login extends Controller with SignerLogin {}
+class _Login extends Controller with SignerLogin {
+  @override
+  final Repository repository;
+
+  int accountsAdded = 0;
+
+  _Login(this.repository);
+
+  @override
+  void Function() get onAccountAdded =>
+      () => accountsAdded++;
+}
 
 void main() {
   late RelayManager relayManager;
+  late Repository repository;
   late _Login login;
 
-  setUpAll(() async {
-    relayManager = setUpRepositoryDependencies();
-    Repository.to = Repository();
-    await Repository.to.open(SqliteAppStorage.inMemory());
-  });
+  setUpAll(
+    () => relayManager = RelayManager(
+      nostrTransportFactory: webSocketTransportFactory(),
+    ),
+  );
 
   tearDownAll(() => relayManager.dispose());
 
-  setUp(() {
+  setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    login = _Login();
+    repository = testRepository(relayManager: relayManager);
+    await repository.open(SqliteAppStorage.inMemory());
+    login = _Login(repository);
   });
 
   tearDown(() => login.dispose());
@@ -40,7 +54,7 @@ void main() {
 
   test('an account already added closes the new signer', () async {
     final signer = newSigner();
-    Repository.to.usersPubkeys.add(signer.publicKey);
+    repository.usersPubkeys.add(signer.publicKey);
 
     await login.loginWithSigner(
       () async => (Nip07Account(signer.publicKey), signer),
@@ -81,7 +95,7 @@ void main() {
     await done;
 
     expect(signer.isDisposed, isTrue);
-    expect(Repository.to.usersPubkeys, isNot(contains(signer.publicKey)));
+    expect(repository.usersPubkeys, isNot(contains(signer.publicKey)));
     expect(login.signerError, isNull);
   });
 }

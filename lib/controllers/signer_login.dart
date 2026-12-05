@@ -5,7 +5,6 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/signer_account.dart';
-import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/services/remote_signers.dart';
 
 enum SignerLoginError {
@@ -26,12 +25,17 @@ enum SignerLoginError {
 
 /// Adds an account whose key stays in a signer.
 mixin SignerLogin on Controller {
+  Repository get repository;
+
+  /// Opens the applications once an account is added.
+  void Function() get onAccountAdded;
+
   bool isSignerConnecting = false;
   SignerLoginError? signerError;
   int _attempt = 0;
   bool _isClosed = false;
 
-  /// Adds the account [login] logs in with, then opens the applications. A
+  /// Adds the account [login] logs in with, then calls [onAccountAdded]. A
   /// later call, [cancelSignerLogin] or [dispose] abandons it.
   Future<void> loginWithSigner(
     Future<(SignerAccount, NostrSigner)> Function() login,
@@ -47,7 +51,7 @@ mixin SignerLogin on Controller {
       final (account, signer) = await login();
       if (attempt != _attempt) {
         unawaited(closeSigner(signer));
-      } else if (!await Repository.to.addSignerAccount(account, signer)) {
+      } else if (!await repository.addSignerAccount(account, signer)) {
         unawaited(closeSigner(signer));
         error = SignerLoginError.alreadyAdded;
       }
@@ -63,9 +67,7 @@ mixin SignerLogin on Controller {
       }
     }
 
-    if (attempt == _attempt && error == null) {
-      AppRoutes.router.go(AppRoutes.applications);
-    }
+    if (attempt == _attempt && error == null) onAccountAdded();
   }
 
   @override

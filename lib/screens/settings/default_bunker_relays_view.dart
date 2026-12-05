@@ -9,6 +9,7 @@ class DefaultBunkerRelaysView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final repository = Repository.of(context);
     final l10n = AppLocalizations.of(context)!;
 
     return BorderAreaView(
@@ -24,7 +25,7 @@ class DefaultBunkerRelaysView extends StatelessWidget {
             listenable: SettingsController.to,
             builder: (context, _) {
               return Column(
-                children: Repository.bunker.defaultBunkerRelays.map((relay) {
+                children: repository.bunker.defaultBunkerRelays.map((relay) {
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(relay),
@@ -63,9 +64,10 @@ class DefaultBunkerRelaysView extends StatelessWidget {
 
   void _confirmRemoveRelay(BuildContext context, String relay) async {
     final l10n = AppLocalizations.of(context)!;
+    final repository = Repository.of(context);
 
     // Check if this is the last relay
-    if (Repository.bunker.defaultBunkerRelays.length <= 1) {
+    if (repository.bunker.defaultBunkerRelays.length <= 1) {
       await showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -101,9 +103,9 @@ class DefaultBunkerRelaysView extends StatelessWidget {
     );
 
     if (confirmed == true) {
-      Repository.bunker.defaultBunkerRelays.remove(relay);
+      repository.bunker.defaultBunkerRelays.remove(relay);
       SettingsController.to.update();
-      await Repository.to.saveBunkerState();
+      await repository.saveBunkerState();
     }
   }
 }

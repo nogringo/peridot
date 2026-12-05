@@ -9,6 +9,7 @@ import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
 
 class AddApplicationController extends Controller {
+  final Repository repository;
   final nostrConnectFieldController = TextEditingController();
   final appNameFieldController = TextEditingController();
   late String selectedPubkey;
@@ -35,7 +36,7 @@ class AddApplicationController extends Controller {
 
   int get currentStep {
     if (bunkerUrl == null) {
-      if (Repository.to.usersPubkeys.length == 1) {
+      if (repository.usersPubkeys.length == 1) {
         chooseAccountStepDone();
         return 1;
       }
@@ -49,16 +50,16 @@ class AddApplicationController extends Controller {
 
   bool get canAddApp => appNameFieldController.text.trim().isNotEmpty;
 
-  AddApplicationController() {
-    selectedPubkey = Repository.to.usersPubkeys.first;
-    if (Repository.to.usersPubkeys.length == 1) {
+  AddApplicationController(this.repository) {
+    selectedPubkey = repository.usersPubkeys.first;
+    if (repository.usersPubkeys.length == 1) {
       chooseAccountStepDone();
     }
   }
 
   @override
   void dispose() {
-    if (bunkerUrl != null) Repository.bunker.cancelBunkerUrl(bunkerUrl!);
+    if (bunkerUrl != null) repository.bunker.cancelBunkerUrl(bunkerUrl!);
     nostrConnectFieldController.dispose();
     appNameFieldController.dispose();
     super.dispose();
@@ -66,7 +67,7 @@ class AddApplicationController extends Controller {
 
   void _reloadApp() {
     final bunkerPubkey = app?.bunkerPubkey;
-    app = Repository.bunker.apps
+    app = repository.bunker.apps
         .where((app) => app.bunkerPubkey == bunkerPubkey)
         .firstOrNull;
   }
@@ -84,12 +85,12 @@ class AddApplicationController extends Controller {
   }
 
   void chooseAccountStepDone() {
-    bunkerUrl = Repository.bunker.getBunkerUrl(
+    bunkerUrl = repository.bunker.getBunkerUrl(
       userPubkey: selectedPubkey,
       onConnected: (app) {
         this.app = app;
         update();
-        Repository.to.update();
+        repository.update();
       },
     );
     update();
@@ -102,7 +103,7 @@ class AddApplicationController extends Controller {
     final nostrConnect = NostrConnectUrl.fromUrl(
       nostrConnectFieldController.text.trim(),
     );
-    app = await Repository.bunker.connectApp(
+    app = await repository.bunker.connectApp(
       userPubkey: selectedPubkey,
       nostrConnect: nostrConnect,
       // Granted until the user turns them off on the next step
@@ -119,7 +120,7 @@ class AddApplicationController extends Controller {
     }
 
     update();
-    Repository.to.update();
+    repository.update();
   }
 
   void onNostrConnectFieldChanged(String value) {
@@ -131,7 +132,7 @@ class AddApplicationController extends Controller {
     final action = rule.action == RuleAction.allow
         ? RuleAction.reject
         : RuleAction.allow;
-    Repository.bunker.setRule(
+    repository.bunker.setRule(
       app: app!,
       rule: rule.copyWith(action: action),
     );
@@ -148,7 +149,7 @@ class AddApplicationController extends Controller {
 
   void finish(BuildContext context) async {
     final newName = appNameFieldController.text;
-    Repository.bunker.updateApp(
+    repository.bunker.updateApp(
       app!.copyWith(isEnabled: true, name: newName.isNotEmpty ? newName : null),
     );
     _reloadApp();
@@ -159,18 +160,18 @@ class AddApplicationController extends Controller {
         BunkerRequestStatus.pending,
         BunkerRequestStatus.blocked,
       ])
-        ...await Repository.to.requestLog.find(
+        ...await repository.requestLog.find(
           RequestQuery(appId: app!.id, status: status),
         ),
     ];
     for (final req in requests) {
       final request = req.originalRequest;
       if (app!.decide(request) case (isAllowed: true, :final decision)) {
-        Repository.bunker.processRequest(request, decision: decision);
+        repository.bunker.processRequest(request, decision: decision);
       }
     }
 
-    Repository.to.update();
+    repository.update();
 
     if (context.mounted) Navigator.pop(context);
   }

@@ -42,7 +42,7 @@ Future<void> _run(
     case _AppMenuAction.rename:
       await AppActions.rename(context, app);
     case _AppMenuAction.toggleEnabled:
-      AppActions.setEnabled(app, !app.isEnabled);
+      AppActions.setEnabled(context, app, !app.isEnabled);
     case _AppMenuAction.allowEverything:
       await AppActions.allowEverything(context, app);
     case _AppMenuAction.delete:

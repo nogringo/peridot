@@ -1,15 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 
-Widget testApp(Widget home, {ThemeData? theme}) {
-  return MaterialApp(
-    navigatorKey: AppRoutes.navigatorKey,
-    theme: theme,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: home,
+Widget testApp(
+  Widget home, {
+  required Repository repository,
+  ThemeData? theme,
+}) {
+  return RepositoryScope(
+    repository: repository,
+    child: MaterialApp(
+      navigatorKey: AppRoutes.navigatorKey,
+      theme: theme,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: home,
+    ),
   );
 }
 

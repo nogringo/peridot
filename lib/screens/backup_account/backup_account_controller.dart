@@ -9,11 +9,12 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
 class BackupAccountController extends Controller {
+  final Repository repository;
   final String pubkey;
   final passwordFieldController = TextEditingController();
   bool canEncrypt = false;
 
-  BackupAccountController(this.pubkey);
+  BackupAccountController(this.repository, this.pubkey);
 
   void onPasswordFieldChanged(String value) {
     canEncrypt = value.trim().isNotEmpty;
@@ -36,7 +37,7 @@ class BackupAccountController extends Controller {
     }
 
     try {
-      final privateKey = Repository.to.privateKeyOf(pubkey);
+      final privateKey = repository.privateKeyOf(pubkey);
       if (privateKey == null) {
         throw Exception('Account not found');
       }
@@ -72,7 +73,7 @@ class BackupAccountController extends Controller {
   Future<void> copyUnsecureBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     try {
-      final privateKey = Repository.to.privateKeyOf(pubkey);
+      final privateKey = repository.privateKeyOf(pubkey);
       if (privateKey == null) {
         throw Exception('Account not found');
       }

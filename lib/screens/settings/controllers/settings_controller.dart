@@ -17,6 +17,10 @@ import 'package:peridot/screens/settings/remove_account_dialog.dart';
 class SettingsController extends Controller {
   static late final SettingsController to;
 
+  final Repository repository;
+
+  SettingsController(this.repository);
+
   final newRelayFieldController = TextEditingController();
   bool isAutoStartEnabled = false;
 
@@ -96,7 +100,7 @@ class SettingsController extends Controller {
 
     if (shouldRemove != true) return;
 
-    await Repository.to.removeAccount(pubkey);
+    await repository.removeAccount(pubkey);
   }
 
   Future<void> addDefaultBunkerRelay(BuildContext context) async {
@@ -119,9 +123,9 @@ class SettingsController extends Controller {
       return;
     }
 
-    Repository.bunker.defaultBunkerRelays.add(relay);
+    repository.bunker.defaultBunkerRelays.add(relay);
     newRelayFieldController.clear();
     update();
-    await Repository.to.saveBunkerState();
+    await repository.saveBunkerState();
   }
 }

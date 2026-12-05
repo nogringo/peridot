@@ -57,9 +57,8 @@ class _Kind3WidgetState extends State<Kind3Widget> {
         }
       }
 
-      final current = await Repository.contactListFetcher.fetch(
-        widget.userPubkey,
-      );
+      final current = await Repository.of(context).contactListFetcher
+          .fetch(widget.userPubkey);
       for (final tag in current?.tags ?? const <List<String>>[]) {
         if (tag.length > 1 && tag[0] == 'p') currentFollows.add(tag[1]);
       }

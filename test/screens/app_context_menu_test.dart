@@ -17,13 +17,16 @@ final user = Bip340.generateKeyPair().publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
 
 App? findApp(String appPubkey) =>
-    Repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
+    repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
 
 Future<void> pumpApplications(WidgetTester tester) async {
-  final controller = HomeController()
-    ..appsWithRequests = HomeController.getSortedApps();
+  final controller = HomeController(repository);
+  controller.appsWithRequests = controller.getSortedApps();
   await tester.pumpWidget(
-    testApp(Scaffold(body: ApplicationsView(controller: controller))),
+    testApp(
+      Scaffold(body: ApplicationsView(controller: controller)),
+      repository: repository,
+    ),
   );
 }
 
@@ -32,16 +35,14 @@ Future<void> rightClick(WidgetTester tester, String text) async {
   await tester.pumpAndSettle();
 }
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {user};
+    setBunkerApps(repository, [
       app(
         appPubkey: alpha,
         bunkerPubkey: 'bunker',
@@ -52,18 +53,18 @@ void main() {
   });
 
   testWidgets('a disabled app says so in the list', (tester) async {
-    Repository.bunker.enableApp(findApp(alpha)!);
+    repository.bunker.enableApp(findApp(alpha)!);
     await pumpApplications(tester);
     expect(find.text(l10n.appDisabled), findsNothing);
 
-    Repository.bunker.disableApp(findApp(alpha)!);
+    repository.bunker.disableApp(findApp(alpha)!);
     await pumpApplications(tester);
     expect(find.text(l10n.appDisabled), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 
   testWidgets('a right click opens the app actions', (tester) async {
-    Repository.bunker.enableApp(findApp(alpha)!);
+    repository.bunker.enableApp(findApp(alpha)!);
     await pumpApplications(tester);
     expect(find.text(l10n.rename), findsNothing);
 
@@ -120,7 +121,7 @@ void main() {
   });
 
   testWidgets('disables the app', (tester) async {
-    Repository.bunker.enableApp(findApp(alpha)!);
+    repository.bunker.enableApp(findApp(alpha)!);
     await pumpApplications(tester);
     await rightClick(tester, 'Alpha');
 
@@ -132,7 +133,7 @@ void main() {
   });
 
   testWidgets('enables a disabled app', (tester) async {
-    Repository.bunker.disableApp(findApp(alpha)!);
+    repository.bunker.disableApp(findApp(alpha)!);
     await pumpApplications(tester);
     await rightClick(tester, 'Alpha');
 

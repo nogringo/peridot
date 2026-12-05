@@ -32,10 +32,13 @@ Future<void> pumpApplications(
   tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final controller = HomeController()
-    ..appsWithRequests = HomeController.getSortedApps();
+  final controller = HomeController(repository);
+  controller.appsWithRequests = controller.getSortedApps();
   await tester.pumpWidget(
-    testApp(Scaffold(body: ApplicationsView(controller: controller))),
+    testApp(
+      Scaffold(body: ApplicationsView(controller: controller)),
+      repository: repository,
+    ),
   );
 }
 
@@ -44,16 +47,14 @@ Future<void> openFilter(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {first, second};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {first, second};
+    setBunkerApps(repository, [
       app(
         appPubkey: 'app1',
         bunkerPubkey: 'bunker',
@@ -109,7 +110,7 @@ void main() {
 
   testWidgets('an account without apps says so', (tester) async {
     final third = Bip340.generateKeyPair().publicKey;
-    Repository.to.usersPubkeys = {first, second, third};
+    repository.usersPubkeys = {first, second, third};
     await pumpApplications(tester);
     await openFilter(tester);
 

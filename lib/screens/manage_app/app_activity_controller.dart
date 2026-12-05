@@ -19,6 +19,8 @@ enum ActivityFilter {
 
 /// Every answered request of an app, read a page at a time.
 class AppActivityController extends Controller {
+  final Repository repository;
+
   /// See [App.id].
   final String appId;
 
@@ -40,14 +42,14 @@ class AppActivityController extends Controller {
 
   bool get hasMore => count > requests.length;
 
-  AppActivityController(this.appId) {
-    Repository.to.requestLog.addListener(_refresh);
+  AppActivityController(this.repository, this.appId) {
+    repository.requestLog.addListener(_refresh);
     _refresh();
   }
 
   @override
   void dispose() {
-    Repository.to.requestLog.removeListener(_refresh);
+    repository.requestLog.removeListener(_refresh);
     super.dispose();
   }
 
@@ -68,7 +70,7 @@ class AppActivityController extends Controller {
   /// Deletes every request of [filter], shown or not.
   Future<void> deleteFiltered() async {
     for (final status in filter.statuses) {
-      await Repository.to.requestLog.deleteWhere(_query(status));
+      await repository.requestLog.deleteWhere(_query(status));
     }
   }
 
@@ -81,7 +83,7 @@ class AppActivityController extends Controller {
 
   Future<void> _refresh() async {
     final refresh = ++_refreshes;
-    final log = Repository.to.requestLog;
+    final log = repository.requestLog;
     final filter = this.filter;
     final limit = _limit;
     final counts = {

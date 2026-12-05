@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 
 class RequestsIconView extends StatelessWidget {
@@ -10,7 +9,7 @@ class RequestsIconView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Repository.to,
+      listenable: controller.repository,
       builder: (context, _) {
         return ListenableBuilder(
           listenable: controller,

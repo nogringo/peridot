@@ -29,8 +29,8 @@ class _AppActivityPageState extends State<AppActivityPage> {
   @override
   void initState() {
     super.initState();
-    controller = AppActivityController(widget.appId);
-    listenable = Listenable.merge([controller, Repository.to]);
+    controller = AppActivityController(Repository.of(context), widget.appId);
+    listenable = Listenable.merge([controller, controller.repository]);
   }
 
   @override
@@ -67,7 +67,7 @@ class _AppActivityPageState extends State<AppActivityPage> {
       listenable: listenable,
       builder: (context, _) {
         final l10n = AppLocalizations.of(context)!;
-        if (Repository.bunker.appWithId(widget.appId) == null) {
+        if (controller.repository.bunker.appWithId(widget.appId) == null) {
           return NotFoundPage(
             title: l10n.appNotFound,
             message: l10n.appNotFoundMessage,

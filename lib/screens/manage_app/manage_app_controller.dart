@@ -8,16 +8,17 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/manage_app/app_activity_controller.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:peridot/storage/app_storage.dart';
-import 'package:peridot/utils/app_actions.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
 class ManageAppController extends Controller {
+  final Repository repository;
+
   /// See [App.id].
   final String appId;
 
   String selectedPubkey = "";
 
-  App? get app => Repository.bunker.appWithId(appId);
+  App? get app => repository.bunker.appWithId(appId);
 
   static const requestsPageSize = 20;
   static const recentActivitySize = 5;
@@ -35,15 +36,15 @@ class ManageAppController extends Controller {
   bool get hasActivity => recentActivity.isNotEmpty;
   bool get hasMorePending => pendingCount > pendingRequests.length;
 
-  ManageAppController(this.appId) {
+  ManageAppController(this.repository, this.appId) {
     selectedPubkey = app?.userPubkey ?? "";
-    Repository.to.requestLog.addListener(_refreshRequests);
+    repository.requestLog.addListener(_refreshRequests);
     _refreshRequests();
   }
 
   @override
   void dispose() {
-    Repository.to.requestLog.removeListener(_refreshRequests);
+    repository.requestLog.removeListener(_refreshRequests);
     super.dispose();
   }
 
@@ -56,29 +57,29 @@ class ManageAppController extends Controller {
     );
     if (edited == null || app == null) return;
 
-    Repository.bunker.setRule(app: app!, rule: edited, replacing: rule);
+    repository.bunker.setRule(app: app!, rule: edited, replacing: rule);
     update();
-    await Repository.to.answerPendingRequests(app!, edited);
+    await repository.answerPendingRequests(app!, edited);
   }
 
   void deleteRule(Rule rule) {
     if (app == null) return;
-    Repository.bunker.removeRule(app: app!, rule: rule);
+    repository.bunker.removeRule(app: app!, rule: rule);
     update();
   }
 
   void enable() {
-    AppActions.setEnabled(app!, true);
+    repository.bunker.enableApp(app!);
     update();
   }
 
   void removeClientTagChange(bool value) {
-    Repository.bunker.updateApp(app!.copyWith(removeClientTag: value));
+    repository.bunker.updateApp(app!.copyWith(removeClientTag: value));
     update();
   }
 
   void listenOnUserPubkeyChange(bool value) {
-    Repository.bunker.updateApp(app!.copyWith(listenOnUserPubkey: value));
+    repository.bunker.updateApp(app!.copyWith(listenOnUserPubkey: value));
     update();
   }
 
@@ -96,13 +97,13 @@ class ManageAppController extends Controller {
 
   /// Each request sent to the user pubkey would go through the signer.
   bool get canListenOnUserPubkey =>
-      !Repository.to.signerAccounts.containsKey(app?.userPubkey);
+      !repository.signerAccounts.containsKey(app?.userPubkey);
 
   void switchAccount(BuildContext context) {
-    final isSignerAccount = Repository.to.signerAccounts.containsKey(
+    final isSignerAccount = repository.signerAccounts.containsKey(
       selectedPubkey,
     );
-    Repository.bunker.updateApp(
+    repository.bunker.updateApp(
       app!.copyWith(
         userPubkey: selectedPubkey,
         listenOnUserPubkey: isSignerAccount ? false : null,
@@ -126,7 +127,7 @@ class ManageAppController extends Controller {
 
   Future<void> _refreshRequests() async {
     final refresh = ++_refreshes;
-    final log = Repository.to.requestLog;
+    final log = repository.requestLog;
 
     final pendingQuery = _query(BunkerRequestStatus.pending);
     final pendingCount = await log.count(pendingQuery);

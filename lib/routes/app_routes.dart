@@ -37,110 +37,111 @@ class AppRoutes {
   static String pendingRequest(String requestKey) => '$requests/$requestKey';
   static String loggedRequest(String requestKey) => '$logs/$requestKey';
 
-  // Repository notifies on every bunker request, the redirect only cares about this.
-  static final _hasAccounts = () {
-    final notifier = ValueNotifier(Repository.to.usersPubkeys.isNotEmpty);
-    Repository.to.addListener(
-      () => notifier.value = Repository.to.usersPubkeys.isNotEmpty,
+  /// The router of the app, which sends to [addPrivkey] while [repository]
+  /// has no account.
+  static GoRouter createRouter(Repository repository) {
+    // Repository notifies on every bunker request, the redirect only cares about this.
+    final hasAccounts = ValueNotifier(repository.usersPubkeys.isNotEmpty);
+    repository.addListener(
+      () => hasAccounts.value = repository.usersPubkeys.isNotEmpty,
     );
-    return notifier;
-  }();
 
-  static final router = GoRouter(
-    navigatorKey: navigatorKey,
-    refreshListenable: _hasAccounts,
-    redirect: (context, state) {
-      if (_hasAccounts.value || state.matchedLocation.startsWith(addPrivkey)) {
-        return null;
-      }
-      return addPrivkey;
-    },
-    onException: (context, state, router) => router.go(applications),
-    routes: [
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) =>
-            HomeShell(state: state, navigationShell: navigationShell),
-        branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: applications,
-                builder: (context, state) =>
-                    const HomeTabPage(tab: HomeTab.applications),
-                routes: [
-                  GoRoute(
-                    path: 'add-application',
-                    builder: (context, state) => const AddApplicationPage(),
-                  ),
-                  GoRoute(
-                    path: 'manage-app/:appId',
-                    builder: (context, state) =>
-                        ManageAppPage(appId: state.pathParameters['appId']!),
-                    routes: [
-                      _requestRoute('request/:requestKey'),
-                      GoRoute(
-                        path: 'activity',
-                        builder: (context, state) => AppActivityPage(
-                          appId: state.pathParameters['appId']!,
-                        ),
-                        routes: [_requestRoute(':requestKey')],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: requests,
-                builder: (context, state) =>
-                    const HomeTabPage(tab: HomeTab.requests),
-                routes: [_requestRoute(':requestKey')],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: logs,
-                builder: (context, state) =>
-                    const HomeTabPage(tab: HomeTab.logs),
-                routes: [_requestRoute(':requestKey')],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: settings,
-                builder: (context, state) => const SettingsPage(),
-                routes: [
-                  GoRoute(
-                    path: 'add-nsec',
-                    builder: (context, state) => const AddPrivkeyPage(),
-                    routes: [_remoteSignerRoute()],
-                  ),
-                  GoRoute(
-                    path: 'backup-account/:pubkey',
-                    builder: (context, state) => BackupAccountPage(
-                      pubkey: state.pathParameters['pubkey']!,
+    return GoRouter(
+      navigatorKey: navigatorKey,
+      refreshListenable: hasAccounts,
+      redirect: (context, state) {
+        if (hasAccounts.value || state.matchedLocation.startsWith(addPrivkey)) {
+          return null;
+        }
+        return addPrivkey;
+      },
+      onException: (context, state, router) => router.go(applications),
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (context, state, navigationShell) =>
+              HomeShell(state: state, navigationShell: navigationShell),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: applications,
+                  builder: (context, state) =>
+                      const HomeTabPage(tab: HomeTab.applications),
+                  routes: [
+                    GoRoute(
+                      path: 'add-application',
+                      builder: (context, state) => const AddApplicationPage(),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-      GoRoute(
-        path: addPrivkey,
-        builder: (context, state) => const AddPrivkeyPage(),
-        routes: [_remoteSignerRoute()],
-      ),
-    ],
-  );
+                    GoRoute(
+                      path: 'manage-app/:appId',
+                      builder: (context, state) =>
+                          ManageAppPage(appId: state.pathParameters['appId']!),
+                      routes: [
+                        _requestRoute('request/:requestKey'),
+                        GoRoute(
+                          path: 'activity',
+                          builder: (context, state) => AppActivityPage(
+                            appId: state.pathParameters['appId']!,
+                          ),
+                          routes: [_requestRoute(':requestKey')],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: requests,
+                  builder: (context, state) =>
+                      const HomeTabPage(tab: HomeTab.requests),
+                  routes: [_requestRoute(':requestKey')],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: logs,
+                  builder: (context, state) =>
+                      const HomeTabPage(tab: HomeTab.logs),
+                  routes: [_requestRoute(':requestKey')],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: settings,
+                  builder: (context, state) => const SettingsPage(),
+                  routes: [
+                    GoRoute(
+                      path: 'add-nsec',
+                      builder: (context, state) => const AddPrivkeyPage(),
+                      routes: [_remoteSignerRoute()],
+                    ),
+                    GoRoute(
+                      path: 'backup-account/:pubkey',
+                      builder: (context, state) => BackupAccountPage(
+                        pubkey: state.pathParameters['pubkey']!,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(
+          path: addPrivkey,
+          builder: (context, state) => const AddPrivkeyPage(),
+          routes: [_remoteSignerRoute()],
+        ),
+      ],
+    );
+  }
 
   static GoRoute _remoteSignerRoute() => GoRoute(
     path: 'remote-signer',

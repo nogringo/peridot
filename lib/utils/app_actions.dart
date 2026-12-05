@@ -7,6 +7,7 @@ import 'package:peridot/screens/manage_app/rename_app_dialog.dart';
 /// Actions on an app, shared by its page and its context menu in the list.
 abstract final class AppActions {
   static Future<void> rename(BuildContext context, App app) async {
+    final repository = Repository.of(context);
     final name = await showDialog<String>(
       context: context,
       builder: (_) => RenameAppDialog(name: app.name),
@@ -14,22 +15,24 @@ abstract final class AppActions {
     if (name == null) return;
 
     // updateApp replaces the whole app, so start from its current state.
-    final current = Repository.bunker.appWithId(app.id);
+    final current = repository.bunker.appWithId(app.id);
     if (current == null) return;
-    Repository.bunker.updateApp(current.copyWith(name: name));
+    repository.bunker.updateApp(current.copyWith(name: name));
   }
 
-  static void setEnabled(App app, bool isEnabled) {
+  static void setEnabled(BuildContext context, App app, bool isEnabled) {
+    final repository = Repository.of(context);
     if (isEnabled) {
-      Repository.bunker.enableApp(app);
+      repository.bunker.enableApp(app);
     } else {
-      Repository.bunker.disableApp(app);
+      repository.bunker.disableApp(app);
     }
   }
 
   /// Once the user confirms, gives [app] the rules that allow every request,
   /// see [Bunker.allowEverything], and answers the pending requests they match.
   static Future<void> allowEverything(BuildContext context, App app) async {
+    final repository = Repository.of(context);
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
@@ -55,13 +58,14 @@ abstract final class AppActions {
     );
     if (confirmed != true) return;
 
-    for (final rule in Repository.bunker.allowEverything(app)) {
-      await Repository.to.answerPendingRequests(app, rule);
+    for (final rule in repository.bunker.allowEverything(app)) {
+      await repository.answerPendingRequests(app, rule);
     }
   }
 
   /// Returns whether the user confirmed and the app was deleted.
   static Future<bool> delete(BuildContext context, App app) async {
+    final repository = Repository.of(context);
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -84,7 +88,7 @@ abstract final class AppActions {
     );
     if (confirmed != true) return false;
 
-    await Repository.to.removeApp(app);
+    await repository.removeApp(app);
     return true;
   }
 }

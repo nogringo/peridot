@@ -16,16 +16,17 @@ final named = Bip340.generateKeyPair().publicKey;
 final unnamed = Bip340.generateKeyPair().publicKey;
 
 String? nameOf(String appPubkey) =>
-    Repository.bunker.apps.firstWhere((a) => a.appPubkey == appPubkey).name;
+    repository.bunker.apps.firstWhere((a) => a.appPubkey == appPubkey).name;
 
 Future<void> pumpManageApp(WidgetTester tester, String appPubkey) async {
   // As loadApp does, but from the test body: its fake async zone gets the events.
-  final changes = Repository.bunker.changes.listen(
-    (_) => Repository.to.update(),
-  );
+  final changes = repository.bunker.changes.listen((_) => repository.update());
   addTearDown(changes.cancel);
   await tester.pumpWidget(
-    testApp(ManageAppPage(appId: App.idOf(appPubkey, 'bunker'))),
+    testApp(
+      ManageAppPage(appId: App.idOf(appPubkey, 'bunker')),
+      repository: repository,
+    ),
   );
   await tester.pump();
 }
@@ -40,16 +41,14 @@ Future<void> openRenameDialog(WidgetTester tester) async {
 FilledButton saveButton(WidgetTester tester) =>
     tester.widget(find.widgetWithText(FilledButton, l10n.save));
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {user};
+    setBunkerApps(repository, [
       app(
         appPubkey: named,
         bunkerPubkey: 'bunker',

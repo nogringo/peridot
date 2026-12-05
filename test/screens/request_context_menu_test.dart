@@ -25,11 +25,11 @@ BunkerRequest request(BunkerRequestStatus status) =>
     bunkerRequest(id: 'req1', appPubkey: alpha, status: status);
 
 Future<void> putRequest(WidgetTester tester, BunkerRequest request) =>
-    tester.runAsync(() => Repository.to.requestLog.put(request));
+    tester.runAsync(() => repository.requestLog.put(request));
 
 Future<List<BunkerRequest>> storedRequests(WidgetTester tester) async =>
     (await tester.runAsync(
-      () => Repository.to.requestLog.find(const RequestQuery()),
+      () => repository.requestLog.find(const RequestQuery()),
     ))!;
 
 Future<void> rightClickRequest(WidgetTester tester) async {
@@ -37,16 +37,14 @@ Future<void> rightClickRequest(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-void main() {
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
+late Repository repository;
 
+void main() {
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {user};
+    setBunkerApps(repository, [
       app(
         appPubkey: alpha,
         bunkerPubkey: 'bunker',
@@ -64,8 +62,11 @@ void main() {
     await tester.pumpWidget(
       testApp(
         Scaffold(
-          body: LogsView(controller: HomeController()..logs = [answered]),
+          body: LogsView(
+            controller: HomeController(repository)..logs = [answered],
+          ),
         ),
+        repository: repository,
       ),
     );
 
@@ -82,7 +83,7 @@ void main() {
   testWidgets('a right click on a pending request rejects it', (tester) async {
     final pending = request(BunkerRequestStatus.pending);
     final rejected = <String>[];
-    final subscription = Repository.bunker.blockedRequestsStream.listen(
+    final subscription = repository.bunker.blockedRequestsStream.listen(
       (answered) => rejected.add(answered.request.id),
     );
     addTearDown(subscription.cancel);
@@ -90,9 +91,10 @@ void main() {
       testApp(
         Scaffold(
           body: RequestsView(
-            controller: HomeController()..pendingRequests = [pending],
+            controller: HomeController(repository)..pendingRequests = [pending],
           ),
         ),
+        repository: repository,
       ),
     );
 
@@ -113,8 +115,11 @@ void main() {
     await tester.pumpWidget(
       testApp(
         Scaffold(
-          body: LogsView(controller: HomeController()..logs = [answered]),
+          body: LogsView(
+            controller: HomeController(repository)..logs = [answered],
+          ),
         ),
+        repository: repository,
       ),
     );
 
@@ -134,7 +139,10 @@ void main() {
   ) async {
     await putRequest(tester, request(BunkerRequestStatus.blocked));
     await tester.pumpWidget(
-      testApp(AppActivityPage(appId: App.idOf(alpha, 'bunker'))),
+      testApp(
+        AppActivityPage(appId: App.idOf(alpha, 'bunker')),
+        repository: repository,
+      ),
     );
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));

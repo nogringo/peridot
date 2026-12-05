@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/widgets/profile.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
@@ -23,9 +22,9 @@ class ApplicationsView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ListenableBuilder(
-      listenable: Repository.to,
+      listenable: controller.repository,
       builder: (context, _) {
-        if (Repository.bunker.apps.isEmpty) return NoAppsView();
+        if (controller.repository.bunker.apps.isEmpty) return NoAppsView();
 
         return ListenableBuilder(
           listenable: controller,
@@ -67,7 +66,7 @@ class ApplicationsView extends StatelessWidget {
     HomeController c,
     AppLocalizations l10n,
   ) {
-    final accounts = Repository.to.usersPubkeys.toList();
+    final accounts = controller.repository.usersPubkeys.toList();
     final hasMultipleAccounts = accounts.length > 1;
 
     return Padding(
@@ -231,7 +230,7 @@ class ApplicationsView extends StatelessWidget {
           child: Text(l10n.allAccounts),
         ),
         PopupMenuDivider(),
-        for (final pubkey in Repository.to.usersPubkeys)
+        for (final pubkey in controller.repository.usersPubkeys)
           CheckedPopupMenuItem(
             value: pubkey,
             checked: c.filterByAccount == pubkey,

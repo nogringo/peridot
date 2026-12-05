@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:dostr_string_color/dostr_string_color.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,8 +34,8 @@ class Profile {
   }
 }
 
-Future<Profile?> loadProfile(String pubkey) async {
-  final event = await Repository.metadataFetcher.fetch(pubkey);
+Future<Profile?> loadProfile(MetadataFetcher fetcher, String pubkey) async {
+  final event = await fetcher.fetch(pubkey);
   return event == null ? null : Profile.fromContent(event.content);
 }
 
@@ -58,13 +59,16 @@ class ProfileBuilder extends StatefulWidget {
 }
 
 class _ProfileBuilderState extends State<ProfileBuilder> {
-  late Future<Profile?> _profile = loadProfile(widget.pubkey);
+  late Future<Profile?> _profile = _load();
+
+  Future<Profile?> _load() =>
+      loadProfile(Repository.of(context).metadataFetcher, widget.pubkey);
 
   @override
   void didUpdateWidget(ProfileBuilder oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.pubkey != widget.pubkey) {
-      _profile = loadProfile(widget.pubkey);
+      _profile = _load();
     }
   }
 

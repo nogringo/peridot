@@ -67,17 +67,15 @@ BunkerRequest signEventRequest({
   );
 }
 
+late Repository repository;
+
 void main() {
   // Repository's dependencies are `static late final`: set once per file.
-  setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-  });
-
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {firstUser, secondUser};
-    setBunkerApps([
+    repository = testRepository();
+    await repository.open(SqliteAppStorage.inMemory());
+    repository.usersPubkeys = {firstUser, secondUser};
+    setBunkerApps(repository, [
       app(
         appPubkey: 'app1',
         bunkerPubkey: 'bunker',
@@ -96,9 +94,12 @@ void main() {
   group('sort buttons', () {
     testWidgets('announce the active sort and its direction', (tester) async {
       final handle = tester.ensureSemantics();
-      final controller = HomeController();
+      final controller = HomeController(repository);
       await tester.pumpWidget(
-        testApp(Scaffold(body: ApplicationsView(controller: controller))),
+        testApp(
+          Scaffold(body: ApplicationsView(controller: controller)),
+          repository: repository,
+        ),
       );
 
       SemanticsNode sortButton(String label) =>
@@ -141,9 +142,13 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final shown = request ?? bunkerRequest(id: 'req1', appPubkey: 'app1');
-      await tester.runAsync(() => Repository.to.requestLog.put(shown));
+      await tester.runAsync(() => repository.requestLog.put(shown));
       await tester.pumpWidget(
-        testApp(RequestPage(requestKey: shown.key), theme: theme),
+        testApp(
+          RequestPage(requestKey: shown.key),
+          theme: theme,
+          repository: repository,
+        ),
       );
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -173,7 +178,9 @@ void main() {
     });
 
     testWidgets('an unknown request says it was not found', (tester) async {
-      await tester.pumpWidget(testApp(RequestPage(requestKey: 'missing')));
+      await tester.pumpWidget(
+        testApp(RequestPage(requestKey: 'missing'), repository: repository),
+      );
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -187,8 +194,10 @@ void main() {
       tester,
     ) async {
       final orphan = bunkerRequest(id: 'orphan', appPubkey: 'deleted');
-      await tester.runAsync(() => Repository.to.requestLog.put(orphan));
-      await tester.pumpWidget(testApp(RequestPage(requestKey: orphan.key)));
+      await tester.runAsync(() => repository.requestLog.put(orphan));
+      await tester.pumpWidget(
+        testApp(RequestPage(requestKey: orphan.key), repository: repository),
+      );
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -392,7 +401,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        Repository.bunker.apps.first.rules,
+        repository.bunker.apps.first.rules,
         contains(
           Rule(
             method: 'sign_event',
@@ -449,7 +458,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        Repository.bunker.apps.first.rules,
+        repository.bunker.apps.first.rules,
         contains(Rule(method: 'sign_event', kind: 7)),
       );
       await drainMetadataRequests(tester);
@@ -529,13 +538,13 @@ void main() {
 
       await tester.tap(find.byType(CloseButton));
       await tester.pumpAndSettle();
-      expect(Repository.bunker.apps.first.rules, isNot(contains(rule)));
+      expect(repository.bunker.apps.first.rules, isNot(contains(rule)));
 
       await tester.tap(find.text(l10n.createRule));
       await tester.pumpAndSettle();
       await tester.tap(find.text(l10n.create));
       await tester.pumpAndSettle();
-      expect(Repository.bunker.apps.first.rules, contains(rule));
+      expect(repository.bunker.apps.first.rules, contains(rule));
       await drainMetadataRequests(tester);
     });
 
@@ -702,6 +711,7 @@ void main() {
             ),
           ),
           theme: appTheme(brightness),
+          repository: repository,
         ),
       );
 
@@ -716,10 +726,18 @@ void main() {
   group('switch account dialog', () {
     testWidgets('exposes which account is selected', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(testApp(const SizedBox()));
-      final controller = ManageAppController(App.idOf('app1', 'bunker'));
       await tester.pumpWidget(
-        testApp(Scaffold(body: SwitchAccountDialog(controller: controller))),
+        testApp(const SizedBox(), repository: repository),
+      );
+      final controller = ManageAppController(
+        repository,
+        App.idOf('app1', 'bunker'),
+      );
+      await tester.pumpWidget(
+        testApp(
+          Scaffold(body: SwitchAccountDialog(controller: controller)),
+          repository: repository,
+        ),
       );
 
       List<SemanticsNode> accounts() => [
@@ -755,7 +773,9 @@ void main() {
 
   group('not found page', () {
     testWidgets('an unknown app says it was not found', (tester) async {
-      await tester.pumpWidget(testApp(const ManageAppPage(appId: 'missing')));
+      await tester.pumpWidget(
+        testApp(const ManageAppPage(appId: 'missing'), repository: repository),
+      );
 
       expect(tester.takeException(), isNull);
       expect(find.text(l10n.appNotFound), findsOneWidget);
@@ -774,6 +794,7 @@ void main() {
               message: l10n.requestNotFoundMessage,
             ),
             theme: appTheme(brightness),
+            repository: repository,
           ),
         );
         await expectLater(tester, meetsGuideline(textContrastGuideline));

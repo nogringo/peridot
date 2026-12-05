@@ -14,11 +14,12 @@ class LoggedAccountsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final repository = Repository.of(context);
     final l10n = AppLocalizations.of(context)!;
     return BorderAreaView(
       padding: EdgeInsets.all(16),
       child: ListenableBuilder(
-        listenable: Repository.to,
+        listenable: repository,
         builder: (context, _) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -28,8 +29,8 @@ class LoggedAccountsView extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               SizedBox(height: 8),
-              ...Repository.to.usersPubkeys.map((pubkey) {
-                final signerAccount = Repository.to.signerAccounts[pubkey];
+              ...repository.usersPubkeys.map((pubkey) {
+                final signerAccount = repository.signerAccounts[pubkey];
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: ProfilePicture(pubkey: pubkey),

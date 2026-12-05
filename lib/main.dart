@@ -5,6 +5,7 @@ import 'package:dostr_noble/dostr_noble.dart';
 import 'package:dostr_rust_verifier/dostr_rust_verifier.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -31,71 +32,77 @@ void main() async {
     eventVerifier: kIsWeb ? const WebEventVerifier() : RustEventVerifier(),
   );
   final nip65Fetcher = Nip65Fetcher(reqs: relayReqs);
-  Repository.metadataFetcher = MetadataFetcher(
-    reqs: relayReqs,
-    nip65Fetcher: nip65Fetcher,
-  );
-  Repository.contactListFetcher = OutboxFetcher(
-    reqs: relayReqs,
-    kind: 3,
-    nip65Fetcher: nip65Fetcher,
-  );
-
   final relayPublishes = RelayPublishes(relayManager: relayManager);
   final LocalSignerFactory signerFactory = kIsWeb
       ? const WebSignerFactory()
       : const Bip340SignerFactory();
-  Repository.bunker = Bunker(
-    relayReqs: relayReqs,
-    relayPublishes: relayPublishes,
-    signerFactory: signerFactory,
-    defaultBunkerRelays: const [
-      'wss://relay.nmail.li',
-      'wss://relay.primal.net',
-    ],
+  final repository = Repository(
+    bunker: Bunker(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      signerFactory: signerFactory,
+      defaultBunkerRelays: const [
+        'wss://relay.nmail.li',
+        'wss://relay.primal.net',
+      ],
+    ),
+    metadataFetcher: MetadataFetcher(
+      reqs: relayReqs,
+      nip65Fetcher: nip65Fetcher,
+    ),
+    contactListFetcher: OutboxFetcher(
+      reqs: relayReqs,
+      kind: 3,
+      nip65Fetcher: nip65Fetcher,
+    ),
+    remoteSigners: RemoteSigners(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      signerFactory: signerFactory,
+    ),
   );
-  Repository.remoteSigners = RemoteSigners(
-    relayReqs: relayReqs,
-    relayPublishes: relayPublishes,
-    signerFactory: signerFactory,
-  );
-
-  final repository = Repository();
   await repository.loadApp();
-  Repository.to = repository;
 
   TrayService.to = await TrayService().init();
   NotificationService.to = await NotificationService().init();
 
-  SettingsController.to = SettingsController();
+  SettingsController.to = SettingsController(repository);
   SettingsController.to.checkAutoStartStatus();
 
-  runApp(const MainApp());
+  runApp(
+    MainApp(repository: repository, router: AppRoutes.createRouter(repository)),
+  );
 }
 
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  final Repository repository;
+  final GoRouter router;
+
+  const MainApp({super.key, required this.repository, required this.router});
 
   @override
   Widget build(BuildContext context) {
-    return ToastificationWrapper(
-      child: MaterialApp.router(
-        routerConfig: AppRoutes.router,
-        title: appTitle,
-        localizationsDelegates: [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        builder: (context, child) => AnnotatedRegion(
-          value: navigationBarStyle(Theme.of(context).brightness),
-          // toastification still renders with package:flutter/material.dart widgets.
-          // ignore: deprecated_member_use
-          child: MaterialUiCompatibilityBridge(child: child!),
+    return RepositoryScope(
+      repository: repository,
+      child: ToastificationWrapper(
+        child: MaterialApp.router(
+          routerConfig: router,
+          title: appTitle,
+          localizationsDelegates: [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) => AnnotatedRegion(
+            value: navigationBarStyle(Theme.of(context).brightness),
+            // toastification still renders with package:flutter/material.dart widgets.
+            // ignore: deprecated_member_use
+            child: MaterialUiCompatibilityBridge(child: child!),
+          ),
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: appTheme(Brightness.light),
+          darkTheme: appTheme(Brightness.dark),
+          themeMode: ThemeMode.system,
         ),
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: appTheme(Brightness.light),
-        darkTheme: appTheme(Brightness.dark),
-        themeMode: ThemeMode.system,
       ),
     );
   }

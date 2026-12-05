@@ -20,7 +20,7 @@ class AppAvatar extends StatelessWidget {
         ),
       ),
     );
-    if (Repository.to.usersPubkeys.length < 2) return avatar;
+    if (Repository.of(context).usersPubkeys.length < 2) return avatar;
 
     return Stack(
       clipBehavior: Clip.none,

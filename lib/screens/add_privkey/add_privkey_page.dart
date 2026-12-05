@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
+import 'package:go_router/go_router.dart';
+import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/routes/app_routes.dart';
 
 class AddPrivkeyPage extends StatefulWidget {
   const AddPrivkeyPage({super.key});
@@ -10,7 +13,12 @@ class AddPrivkeyPage extends StatefulWidget {
 }
 
 class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
-  final c = AddPrivkeyController();
+  late final c = AddPrivkeyController(
+    Repository.of(context),
+    onAccountAdded: () {
+      if (mounted) context.go(AppRoutes.applications);
+    },
+  );
 
   @override
   void dispose() {

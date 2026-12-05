@@ -23,21 +23,18 @@ void main() {
   late Repository repository;
   late AppStorage storage;
 
-  setUpAll(() => relayManager = setUpRepositoryDependencies());
+  setUpAll(
+    () => relayManager = RelayManager(
+      nostrTransportFactory: webSocketTransportFactory(),
+    ),
+  );
 
   tearDownAll(() => relayManager.dispose());
 
   setUp(() async {
     FlutterSecureStorage.setMockInitialValues({});
-    final bunker = Repository.bunker;
-    for (final privateKey in bunker.privateKeys) {
-      bunker.removePrivateKey(Bip340.getPublicKey(privateKey));
-    }
-    setBunkerApps([]);
-    bunker.defaultBunkerRelays.clear();
-
     storage = SqliteAppStorage.inMemory();
-    repository = Repository();
+    repository = testRepository(relayManager: relayManager);
     await repository.open(storage);
   });
 
@@ -48,7 +45,7 @@ void main() {
       await repository.addAccount(keyPair.privateKey);
 
       expect(repository.usersPubkeys, {keyPair.publicKey});
-      expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
+      expect(repository.bunker.privateKeys, [keyPair.privateKey]);
 
       final stored = await const FlutterSecureStorage().read(
         key: StorageKeys.privateKeys,
@@ -65,7 +62,7 @@ void main() {
       await repository.removeAccount(removed.publicKey);
 
       expect(repository.usersPubkeys, {kept.publicKey});
-      expect(Repository.bunker.privateKeys, [kept.privateKey]);
+      expect(repository.bunker.privateKeys, [kept.privateKey]);
 
       final stored = await const FlutterSecureStorage().read(
         key: StorageKeys.privateKeys,
@@ -81,7 +78,7 @@ void main() {
           privateKey ?? Bip340.generateKeyPair().privateKey,
         ),
       );
-      addTearDown(() => Repository.bunker.removeSigner(signer.publicKey));
+      addTearDown(() => repository.bunker.removeSigner(signer.publicKey));
       return signer;
     }
 
@@ -102,7 +99,7 @@ void main() {
       expect(added, isTrue);
       expect(repository.usersPubkeys, {signer.publicKey});
       expect(repository.signerAccounts.keys, [signer.publicKey]);
-      expect(Repository.bunker.privateKeys, isEmpty);
+      expect(repository.bunker.privateKeys, isEmpty);
       expect(await storedAccounts(), [
         {'type': 'nip07', 'pubkey': signer.publicKey},
       ]);
@@ -120,7 +117,7 @@ void main() {
 
       expect(added, isFalse);
       expect(repository.signerAccounts, isEmpty);
-      expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
+      expect(repository.bunker.privateKeys, [keyPair.privateKey]);
       expect(signer.isDisposed, isFalse);
     });
 
@@ -135,21 +132,17 @@ void main() {
         Nip55Account(signerApp.publicKey, package: 'com.example.signer'),
         signerApp,
       );
-      Repository.bunker
-        ..removeSigner(extension.publicKey)
-        ..removeSigner(signerApp.publicKey);
-
-      final restored = Repository();
+      final restored = testRepository(relayManager: relayManager);
       await restored.loadSignerAccounts();
       await restored.open(storage);
 
       expect(restored.usersPubkeys, {extension.publicKey, signerApp.publicKey});
       expect(restored.signerAccounts[extension.publicKey], isA<Nip07Account>());
       expect(
-        Repository.bunker.removeSigner(extension.publicKey),
+        restored.bunker.removeSigner(extension.publicKey),
         isA<Nip07Signer>(),
       );
-      final restoredApp = Repository.bunker.removeSigner(signerApp.publicKey);
+      final restoredApp = restored.bunker.removeSigner(signerApp.publicKey);
       expect(
         (restoredApp! as Nip55Signer).signerApp.package,
         'com.example.signer',
@@ -165,7 +158,7 @@ void main() {
       expect(repository.usersPubkeys, isEmpty);
       expect(repository.signerAccounts, isEmpty);
       expect(signer.isDisposed, isTrue);
-      expect(Repository.bunker.removeSigner(signer.publicKey), isNull);
+      expect(repository.bunker.removeSigner(signer.publicKey), isNull);
       expect(await storedAccounts(), isEmpty);
     });
   });
@@ -174,19 +167,15 @@ void main() {
     test('a new repository restores what the previous one saved', () async {
       final keyPair = Bip340.generateKeyPair();
       await repository.addAccount(keyPair.privateKey);
-      setBunkerApps([
+      setBunkerApps(repository, [
         app(appPubkey: 'app1', bunkerPubkey: 'bunker1', name: 'Coracle'),
       ]);
-      Repository.bunker.defaultBunkerRelays.add('wss://relay.example.com');
+      repository.bunker.defaultBunkerRelays.add('wss://relay.example.com');
       repository.appLastUsed = {App.idOf('app1', 'bunker1'): 1700000000000};
       await repository.saveBunkerState();
       await repository.saveAppLastUsed();
 
-      Repository.bunker.removePrivateKey(keyPair.publicKey);
-      setBunkerApps([]);
-      Repository.bunker.defaultBunkerRelays.clear();
-
-      final restored = Repository();
+      final restored = testRepository(relayManager: relayManager);
       await restored.loadPrivateKeys();
       await restored.open(storage);
 
@@ -194,12 +183,10 @@ void main() {
       expect(restored.appLastUsed, {
         App.idOf('app1', 'bunker1'): 1700000000000,
       });
-      expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
-      expect(Repository.bunker.defaultBunkerRelays, [
-        'wss://relay.example.com',
-      ]);
-      expect(Repository.bunker.apps, hasLength(1));
-      final restoredApp = Repository.bunker.apps.single;
+      expect(restored.bunker.privateKeys, [keyPair.privateKey]);
+      expect(restored.bunker.defaultBunkerRelays, ['wss://relay.example.com']);
+      expect(restored.bunker.apps, hasLength(1));
+      final restoredApp = restored.bunker.apps.single;
       expect(restoredApp.appPubkey, 'app1');
       expect(restoredApp.bunkerPubkey, 'bunker1');
       expect(restoredApp.name, 'Coracle');
@@ -213,9 +200,7 @@ void main() {
         SettingKeys.apps: [first.toJson(), second.toJson()],
         SettingKeys.appLastUsed: {'app1': 1700000000000, 'gone': 1},
       });
-      setBunkerApps([]);
-
-      final restored = Repository();
+      final restored = testRepository(relayManager: relayManager);
       await restored.open(storage);
 
       expect(restored.appLastUsed, {
@@ -229,8 +214,8 @@ void main() {
       await repository.open(SqliteAppStorage.inMemory());
 
       expect(repository.usersPubkeys, isEmpty);
-      expect(Repository.bunker.privateKeys, isEmpty);
-      expect(Repository.bunker.apps, isEmpty);
+      expect(repository.bunker.privateKeys, isEmpty);
+      expect(repository.bunker.apps, isEmpty);
     });
   });
 
@@ -265,12 +250,12 @@ void main() {
       final removed = app(appPubkey: 'app1', bunkerPubkey: 'bunker');
       final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker');
       final sameKey = app(appPubkey: 'app1', bunkerPubkey: 'other');
-      setBunkerApps([removed, kept, sameKey]);
+      setBunkerApps(repository, [removed, kept, sameKey]);
       await repository.saveApps();
 
       await repository.removeApp(removed);
 
-      expect(Repository.bunker.apps, [kept, sameKey]);
+      expect(repository.bunker.apps, [kept, sameKey]);
       final savedApps =
           (await storage.readSettings())[SettingKeys.apps] as List;
       expect(savedApps.map((app) => app['bunkerPubkey']), ['bunker', 'other']);
@@ -284,14 +269,14 @@ void main() {
 
   group('rules', () {
     test('a new rule answers the pending requests it matches', () async {
-      setBunkerApps([
+      setBunkerApps(repository, [
         // the bunker key of the requests of bunkerRequest
         app(appPubkey: 'app1', bunkerPubkey: 'bunker'),
         app(appPubkey: 'app2', bunkerPubkey: 'bunker'),
       ]);
-      final app1 = Repository.bunker.apps.first;
-      Repository.bunker.enableApp(app1);
-      Repository.bunker.enableApp(Repository.bunker.apps.last);
+      final app1 = repository.bunker.apps.first;
+      repository.bunker.enableApp(app1);
+      repository.bunker.enableApp(repository.bunker.apps.last);
 
       String event(int kind) => jsonEncode({'kind': kind, 'content': ''});
       for (final (id, appPubkey, kind) in [
@@ -309,7 +294,7 @@ void main() {
         );
       }
       final rejected = <String>[];
-      final sub = Repository.bunker.blockedRequestsStream.listen(
+      final sub = repository.bunker.blockedRequestsStream.listen(
         (answered) => rejected.add(answered.request.id),
       );
       addTearDown(sub.cancel);
@@ -319,7 +304,7 @@ void main() {
         kind: 1,
         action: RuleAction.reject,
       );
-      Repository.bunker.setRule(app: app1, rule: rule);
+      repository.bunker.setRule(app: app1, rule: rule);
       await repository.answerPendingRequests(app1, rule);
 
       expect(rejected, ['note']);

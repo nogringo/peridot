@@ -4,6 +4,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/backup_account/backup_account_controller.dart';
 import 'package:peridot/widgets/border_area_view.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
+import 'package:peridot/controllers/repository.dart';
 
 class BackupAccountPage extends StatefulWidget {
   final String pubkey;
@@ -15,7 +16,10 @@ class BackupAccountPage extends StatefulWidget {
 }
 
 class _BackupAccountPageState extends State<BackupAccountPage> {
-  late final controller = BackupAccountController(widget.pubkey);
+  late final controller = BackupAccountController(
+    Repository.of(context),
+    widget.pubkey,
+  );
 
   @override
   void dispose() {

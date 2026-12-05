@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -25,18 +26,30 @@ final appPubkey = Bip340.generateKeyPair().publicKey;
 final bunkerPubkey = Bip340.generateKeyPair().publicKey;
 final appId = App.idOf(appPubkey, bunkerPubkey);
 
+final req1 = bunkerRequest(
+  id: 'req1',
+  appPubkey: appPubkey,
+  bunkerPubkey: bunkerPubkey,
+);
+
+/// One for the file, as the app has one: [SettingsController.to] keeps it.
+late Repository repository;
+late GoRouter router;
+
 void main() {
   setUpAll(() {
-    setUpRepositoryDependencies();
-    Repository.to = Repository();
-    SettingsController.to = SettingsController();
+    repository = testRepository();
+    router = AppRoutes.createRouter(repository);
+    SettingsController.to = SettingsController(repository);
     NotificationService.to = NotificationService();
   });
 
   setUp(() async {
-    await Repository.to.open(SqliteAppStorage.inMemory());
-    Repository.to.usersPubkeys = {user};
-    setBunkerApps([
+    await repository.open(SqliteAppStorage.inMemory());
+    repository
+      ..usersPubkeys = {user}
+      ..update();
+    setBunkerApps(repository, [
       app(appPubkey: appPubkey, bunkerPubkey: bunkerPubkey, userPubkey: user),
     ]);
   });
@@ -49,17 +62,16 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.runAsync(
-      () => Repository.to.requestLog.put(
-        bunkerRequest(id: 'req1', appPubkey: appPubkey),
-      ),
-    );
-    AppRoutes.router.go(location);
+    await tester.runAsync(() => repository.requestLog.put(req1));
+    router.go(location);
     await tester.pumpWidget(
-      MaterialApp.router(
-        routerConfig: AppRoutes.router,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
+      RepositoryScope(
+        repository: repository,
+        child: MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
       ),
     );
     await settle(tester);
@@ -85,7 +97,7 @@ void main() {
     testWidgets('without apps, the empty list offers to add one', (
       tester,
     ) async {
-      setBunkerApps([]);
+      setBunkerApps(repository, []);
       await pumpRouter(tester, size: size, location: AppRoutes.applications);
 
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -111,7 +123,7 @@ void main() {
       await pumpRouter(tester, size: size, location: AppRoutes.requests);
       expect(find.byType(NavigationBar), findsOneWidget);
 
-      AppRoutes.router.go(AppRoutes.pendingRequest('req1'));
+      router.go(AppRoutes.pendingRequest(req1.key));
       await settle(tester);
       expect(find.byType(RequestPage), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
@@ -132,7 +144,7 @@ void main() {
         bunkerPubkey: bunkerPubkey,
         status: BunkerRequestStatus.processed,
       );
-      await tester.runAsync(() => Repository.to.requestLog.put(answered));
+      await tester.runAsync(() => repository.requestLog.put(answered));
       // Tall enough to show the activity at the end of the app page.
       await pumpRouter(
         tester,
@@ -147,7 +159,7 @@ void main() {
       await tester.tap(find.byType(AppRequestTile));
       await settle(tester);
       expect(
-        AppRoutes.router.state.uri.path,
+        router.state.uri.path,
         AppRoutes.appActivityRequest(appId, answered.key),
       );
 
@@ -157,7 +169,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await settle(tester);
-      expect(AppRoutes.router.state.uri.path, AppRoutes.manageApp(appId));
+      expect(router.state.uri.path, AppRoutes.manageApp(appId));
       await unmount(tester);
     });
 
@@ -171,7 +183,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await settle(tester);
-      expect(AppRoutes.router.state.uri.path, AppRoutes.logs);
+      expect(router.state.uri.path, AppRoutes.logs);
       await unmount(tester);
     });
   });
@@ -241,7 +253,7 @@ void main() {
       await pumpRouter(
         tester,
         size: size,
-        location: AppRoutes.loggedRequest('req1'),
+        location: AppRoutes.loggedRequest(req1.key),
       );
       expect(find.byType(RequestPage), findsOneWidget);
 
@@ -252,7 +264,7 @@ void main() {
       await tester.tap(find.text(l10n.logs));
       await settle(tester);
       expect(find.byType(RequestPage), findsOneWidget);
-      expect(AppRoutes.router.state.uri.path, AppRoutes.loggedRequest('req1'));
+      expect(router.state.uri.path, AppRoutes.loggedRequest(req1.key));
       await unmount(tester);
     });
   });

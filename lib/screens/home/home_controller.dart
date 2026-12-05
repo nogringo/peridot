@@ -23,15 +23,19 @@ class AppWithRequests {
 }
 
 class HomeController extends Controller {
+  final Repository repository;
+
+  HomeController(this.repository);
+
   /// [pendingCounts] and [blockedCounts] go by [App.id].
-  static List<AppWithRequests> getSortedApps({
+  List<AppWithRequests> getSortedApps({
     Map<String, int> pendingCounts = const {},
     Map<String, int> blockedCounts = const {},
     AppSortOption sortOption = AppSortOption.name,
     AppSortOrder sortOrder = AppSortOrder.ascending,
     String? filterByAccount,
   }) {
-    var apps = Repository.bunker.apps;
+    var apps = repository.bunker.apps;
 
     if (filterByAccount != null) {
       apps = apps.where((app) => app.userPubkey == filterByAccount).toList();
@@ -60,7 +64,7 @@ class HomeController extends Controller {
         });
         break;
       case AppSortOption.lastUsed:
-        final lastUsedMap = Repository.to.appLastUsed;
+        final lastUsedMap = repository.appLastUsed;
         result.sort((a, b) {
           final lastUsedA = lastUsedMap[a.app.id] ?? 0;
           final lastUsedB = lastUsedMap[b.app.id] ?? 0;
@@ -95,20 +99,20 @@ class HomeController extends Controller {
   String? filterByAccount;
 
   void init() {
-    Repository.to.addListener(_refresh);
-    Repository.to.requestLog.addListener(_refresh);
+    repository.addListener(_refresh);
+    repository.requestLog.addListener(_refresh);
     _refresh();
   }
 
   Future<void> _refresh() async {
     final refresh = ++_refreshes;
-    final log = Repository.to.requestLog;
+    final log = repository.requestLog;
 
     final pending = await log.find(
       const RequestQuery(status: BunkerRequestStatus.pending),
     );
     final blockedCounts = <String, int>{
-      for (final app in Repository.bunker.apps)
+      for (final app in repository.bunker.apps)
         app.id: await log.count(
           RequestQuery(appId: app.id, status: BunkerRequestStatus.blocked),
         ),
@@ -151,7 +155,7 @@ class HomeController extends Controller {
     int offset,
     int limit,
   ) async {
-    final page = await Repository.to.requestLog.find(
+    final page = await repository.requestLog.find(
       const RequestQuery(),
       offset: offset,
       limit: limit + 1,
@@ -161,8 +165,8 @@ class HomeController extends Controller {
     return (read.where(_hasApp).toList(), read.length, hasMore);
   }
 
-  static bool _hasApp(BunkerRequest req) =>
-      Repository.bunker.appWithId(req.appId) != null;
+  bool _hasApp(BunkerRequest req) =>
+      repository.bunker.appWithId(req.appId) != null;
 
   void _updateAppsWithRequests() {
     appsWithRequests = getSortedApps(
@@ -197,11 +201,11 @@ class HomeController extends Controller {
 
   @override
   void dispose() {
-    Repository.to.removeListener(_refresh);
-    Repository.to.requestLog.removeListener(_refresh);
+    repository.removeListener(_refresh);
+    repository.requestLog.removeListener(_refresh);
     super.dispose();
   }
 
   Future<void> deleteAllLogs() =>
-      Repository.to.requestLog.deleteWhere(const RequestQuery());
+      repository.requestLog.deleteWhere(const RequestQuery());
 }

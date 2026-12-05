@@ -26,6 +26,7 @@ import 'package:peridot/widgets/not_found_page.dart';
 import 'package:peridot/widgets/page_section.dart';
 import 'package:peridot/widgets/rule_details.dart';
 import 'package:peridot/widgets/status_chip.dart';
+import 'package:peridot/controllers/repository.dart';
 
 class RequestPage extends StatefulWidget {
   final String requestKey;
@@ -37,7 +38,7 @@ class RequestPage extends StatefulWidget {
 }
 
 class _RequestPageState extends State<RequestPage> {
-  late final c = RequestController(widget.requestKey);
+  late final c = RequestController(Repository.of(context), widget.requestKey);
 
   @override
   void dispose() {

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
@@ -21,7 +20,7 @@ class LogsView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return ListenableBuilder(
-      listenable: Repository.to,
+      listenable: controller.repository,
       builder: (context, _) {
         return ListenableBuilder(
           listenable: controller,
@@ -93,7 +92,7 @@ class LogsView extends StatelessWidget {
   }
 
   Widget _buildTile(BuildContext context, BunkerRequest req) {
-    final app = Repository.bunker.getApp(req.originalRequest);
+    final app = controller.repository.bunker.getApp(req.originalRequest);
     if (app == null) return SizedBox.shrink();
     return RequestTile(
       request: req,

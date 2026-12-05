@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
@@ -51,8 +50,8 @@ class HomeTabPage extends StatelessWidget {
       floatingActionButton:
           tab == HomeTab.applications && !isWideLayout(context)
           ? ListenableBuilder(
-              listenable: Repository.to,
-              builder: (context, _) => Repository.bunker.apps.isEmpty
+              listenable: controller.repository,
+              builder: (context, _) => controller.repository.bunker.apps.isEmpty
                   ? SizedBox.shrink()
                   : FloatingActionButton(
                       tooltip: l10n.addAnApp,
