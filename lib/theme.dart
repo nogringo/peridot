@@ -15,4 +15,8 @@ ThemeData appTheme(Brightness brightness) =>
         style: MenuStyle(shape: WidgetStatePropertyAll(menuShape)),
       ),
       popupMenuTheme: PopupMenuThemeData(shape: menuShape),
+      // Material 3 caps dialogs at 560dp; Flutter only sets a minimum.
+      dialogTheme: DialogThemeData(
+        constraints: BoxConstraints(minWidth: 280, maxWidth: 560),
+      ),
     );
