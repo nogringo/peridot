@@ -664,6 +664,8 @@ class Bunker {
       relays: nostrConnect.relays,
       rules: rules,
       name: appName ?? nostrConnect.name,
+      url: nostrConnect.url,
+      image: nostrConnect.image,
       isEnabled: enableApp,
     ).withMissingRules(_newAppRules);
     _apps.add(app);
@@ -727,11 +729,14 @@ class Bunker {
       if (_pendingBunkerUrls.remove(url) == null) return;
       unawaited(req.close());
 
+      final metadata = connectClientMetadata(message.params);
       final app = App(
         appPubkey: message.appPubkey,
         bunkerPubkey: bunkerPubkey,
         userPubkey: userPubkey,
-        name: appName ?? connectClientName(message.params),
+        name: appName ?? metadata.name,
+        url: metadata.url,
+        image: metadata.image,
         relays: bunkerUrl.relays,
         rules: _newAppRules,
         isEnabled: enableApp,
@@ -823,6 +828,8 @@ extension on App {
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
     name: name,
+    url: url,
+    image: image,
     relays: relays,
     previousRelays: previousRelays,
     rules: rules,

@@ -61,6 +61,13 @@ class App {
 
   final String userPubkey;
   final String? name;
+
+  /// The canonical url of the app, as the app gave it: only for display.
+  final String? url;
+
+  /// A small picture of the app, as the app gave it: only for display.
+  final String? image;
+
   final List<String> relays;
 
   /// The relays the app used before [relays] changed. The bunker keeps
@@ -82,6 +89,8 @@ class App {
     required this.bunkerPubkey,
     required this.userPubkey,
     this.name,
+    this.url,
+    this.image,
     required List<String> relays,
     List<String> previousRelays = const [],
     List<Rule> rules = const [],
@@ -108,6 +117,8 @@ class App {
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey ?? this.userPubkey,
     name: name ?? this.name,
+    url: url,
+    image: image,
     relays: relays ?? this.relays,
     previousRelays: previousRelays,
     rules: rules ?? this.rules,
@@ -122,6 +133,8 @@ class App {
       bunkerPubkey: json['bunkerPubkey'],
       userPubkey: json['userPubkey'],
       name: json['name'],
+      url: json['url'],
+      image: json['image'],
       relays: List<String>.from(json['relays']),
       previousRelays: List<String>.from(json['previousRelays'] ?? const []),
       rules: switch (json) {
@@ -158,6 +171,8 @@ class App {
       'bunkerPubkey': bunkerPubkey,
       'userPubkey': userPubkey,
       'name': name,
+      'url': url,
+      'image': image,
       'relays': relays,
       'previousRelays': previousRelays,
       'rules': [for (final rule in rules) rule.toJson()],

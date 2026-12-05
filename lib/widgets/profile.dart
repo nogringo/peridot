@@ -92,29 +92,49 @@ class ProfilePicture extends StatelessWidget {
     return ProfileBuilder(
       pubkey: pubkey,
       builder: (context, profile) {
-        final placeholder = PubkeyPlaceholder(
-          pubkey: pubkey,
-          name: profile?.name,
-        );
-        final picture = profile?.picture;
-        return CircleAvatar(
+        return CirclePicture(
+          url: profile?.picture,
+          placeholder: PubkeyPlaceholder(pubkey: pubkey, name: profile?.name),
           radius: radius,
-          child: ClipOval(
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: picture == null
-                  ? placeholder
-                  : Image.network(
-                      picture,
-                      fit: BoxFit.cover,
-                      loadingBuilder: (context, child, progress) =>
-                          progress == null ? child : placeholder,
-                      errorBuilder: (context, error, stackTrace) => placeholder,
-                    ),
-            ),
-          ),
         );
       },
+    );
+  }
+}
+
+/// The picture at [url] in a circle, [placeholder] while it loads or when it
+/// cannot.
+class CirclePicture extends StatelessWidget {
+  final String? url;
+  final Widget placeholder;
+  final double? radius;
+
+  const CirclePicture({
+    super.key,
+    required this.url,
+    required this.placeholder,
+    this.radius,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final url = this.url;
+    return CircleAvatar(
+      radius: radius,
+      child: ClipOval(
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: url == null
+              ? placeholder
+              : Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) =>
+                      progress == null ? child : placeholder,
+                  errorBuilder: (context, error, stackTrace) => placeholder,
+                ),
+        ),
+      ),
     );
   }
 }

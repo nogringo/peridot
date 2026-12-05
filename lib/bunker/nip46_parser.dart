@@ -119,22 +119,23 @@ Nip46Request toNip46Request(Nip46Message message) {
   );
 }
 
-/// The app name of the client metadata, the fourth param of a `connect`.
-String? connectClientName(List<String> connectParams) {
-  final metadata = connectParams.elementAtOrNull(3);
-  if (metadata == null) return null;
-
+/// The client metadata, the fourth param of a `connect`.
+({String? name, String? url, String? image}) connectClientMetadata(
+  List<String> connectParams,
+) {
   final Object? decoded;
   try {
-    decoded = jsonDecode(metadata);
+    decoded = jsonDecode(connectParams.elementAtOrNull(3) ?? '');
   } on FormatException {
-    return null;
+    return (name: null, url: null, image: null);
   }
 
-  return switch (decoded) {
-    {'name': final String name} when name.isNotEmpty => name,
-    _ => null,
-  };
+  String? field(String key) {
+    final value = decoded is Map ? decoded[key] : null;
+    return value is String && value.trim().isNotEmpty ? value.trim() : null;
+  }
+
+  return (name: field('name'), url: field('url'), image: field('image'));
 }
 
 void _checkUnsignedEvent(String? json) {

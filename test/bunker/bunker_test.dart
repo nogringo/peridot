@@ -1802,7 +1802,7 @@ void main() {
     },
   );
 
-  test("A bunker url app is named after its client metadata", () async {
+  test("A bunker url app takes its client metadata", () async {
     final userKeyPair = Bip340.generateKeyPair();
     final bunker = createBunker(privateKeys: [userKeyPair.privateKey]);
 
@@ -1823,11 +1823,65 @@ void main() {
         bunkerUrl.host,
         bunkerUrl.queryParameters["secret"]!,
         "",
-        jsonEncode({"name": "Raw client"}),
+        jsonEncode({
+          "name": "Raw client",
+          "url": "https://raw.example.com",
+          "image": "https://raw.example.com/icon.png",
+        }),
       ],
     );
     expect(response?["result"], equals("ack"));
     expect(connectedApp?.name, equals("Raw client"));
+    expect(connectedApp?.url, equals("https://raw.example.com"));
+    expect(connectedApp?.image, equals("https://raw.example.com/icon.png"));
+  });
+
+  test(
+    "A nostrconnect app takes the name, url and image of its link",
+    () async {
+      final userKeyPair = Bip340.generateKeyPair();
+      final bunker = createBunker(privateKeys: [userKeyPair.privateKey]);
+
+      final relayParams = relayUrls.map((url) => "relay=$url").join("&");
+      final app = await bunker.connectApp(
+        userPubkey: userKeyPair.publicKey,
+        nostrConnect: NostrConnectUrl.fromUrl(
+          "nostrconnect://${Bip340.generateKeyPair().publicKey}?$relayParams"
+          "&secret=abc&name=Nmail&url=https%3A%2F%2Fapp.nostrmail.org"
+          "&image=https%3A%2F%2Fapp.nostrmail.org%2Ficon.png",
+        ),
+      );
+      expect(app.name, equals("Nmail"));
+      expect(app.url, equals("https://app.nostrmail.org"));
+      expect(app.image, equals("https://app.nostrmail.org/icon.png"));
+    },
+  );
+
+  test("A nostrconnect link with empty metadata gives none", () {
+    final nostrConnect = NostrConnectUrl.fromUrl(
+      "nostrconnect://${"a" * 64}?relay=wss://relay.example.com&secret=abc"
+      "&name=&url=%20&image=",
+    );
+    expect(nostrConnect.name, isNull);
+    expect(nostrConnect.url, isNull);
+    expect(nostrConnect.image, isNull);
+  });
+
+  test("An app keeps its url and image when changed and saved", () {
+    final app = App(
+      appPubkey: "a" * 64,
+      bunkerPubkey: "b" * 64,
+      userPubkey: "c" * 64,
+      url: "https://app.example.com",
+      image: "https://app.example.com/icon.png",
+      relays: ["wss://relay.example.com"],
+    ).copyWith(name: "Renamed");
+
+    final saved = App.fromJson(
+      jsonDecode(jsonEncode(app.toJson())) as Map<String, dynamic>,
+    );
+    expect(saved.url, equals("https://app.example.com"));
+    expect(saved.image, equals("https://app.example.com/icon.png"));
   });
 
   test("A nostrconnect app only gets the permissions it is given", () async {

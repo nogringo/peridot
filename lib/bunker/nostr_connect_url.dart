@@ -70,19 +70,19 @@ class NostrConnectUrl {
         if (permission.trim().isNotEmpty) permission.trim(),
     ];
 
-    // Extract optional parameters
-    final name = uri.queryParameters['name'];
-    final appUrl = uri.queryParameters['url'];
-    final image = uri.queryParameters['image'];
+    String? optional(String key) {
+      final value = uri.queryParameters[key]?.trim();
+      return value == null || value.isEmpty ? null : value;
+    }
 
     return NostrConnectUrl(
       clientPubkey: clientPubkey,
       secret: secret,
       relays: relays,
       requestedPermissions: requestedPermissions,
-      name: name,
-      url: appUrl,
-      image: image,
+      name: optional('name'),
+      url: optional('url'),
+      image: optional('image'),
     );
   }
 }
