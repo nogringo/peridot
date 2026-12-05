@@ -12,6 +12,9 @@ class Nip46Message {
   final String bunkerPubkey;
   final bool useNip44;
 
+  /// The decrypted content, as the app sent it.
+  final String raw;
+
   Nip46Message({
     required this.id,
     required this.method,
@@ -19,6 +22,7 @@ class Nip46Message {
     required this.appPubkey,
     required this.bunkerPubkey,
     required this.useNip44,
+    required this.raw,
   });
 }
 
@@ -72,6 +76,7 @@ Future<Nip46Message?> decryptNip46Message({
       appPubkey: event.pubkey,
       bunkerPubkey: targetPubkey,
       useNip44: usedNip44,
+      raw: decryptedContent,
     );
   } on FormatException {
     return null;
@@ -110,6 +115,7 @@ Nip46Request toNip46Request(Nip46Message message) {
     appPubkey: message.appPubkey,
     bunkerPubkey: message.bunkerPubkey,
     useNip44: message.useNip44,
+    raw: message.raw,
   );
 }
 

@@ -23,14 +23,6 @@ class AppWithRequests {
 }
 
 class HomeController extends Controller {
-  static void allowForever({required String command, required App app}) {
-    Repository.bunker.allowForever(command: command, app: app);
-  }
-
-  static void rejectForever({required String command, required App app}) {
-    Repository.bunker.rejectForever(command: command, app: app);
-  }
-
   /// [pendingCounts] and [blockedCounts] go by app pubkey.
   static List<AppWithRequests> getSortedApps({
     Map<String, int> pendingCounts = const {},

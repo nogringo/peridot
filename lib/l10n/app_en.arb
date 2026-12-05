@@ -272,7 +272,7 @@
   },
   "allowed": "Allowed",
   "@allowed": {
-    "description": "Status label for allowed permission"
+    "description": "Status label for an allowed permission or request"
   },
   "blocked": "Blocked",
   "@blocked": {
@@ -1483,29 +1483,79 @@
   "@params": {
     "description": "Parameters section title"
   },
-  "allowOnce": "Allow once",
-  "@allowOnce": {
-    "description": "Button text to allow permission once"
+  "kindWithNumber": "{description} (kind {kind})",
+  "@kindWithNumber": {
+    "description": "An event kind with its number, such as Reaction (kind 7)",
+    "placeholders": {
+      "description": {
+        "type": "String",
+        "description": "The name of the kind"
+      },
+      "kind": {
+        "type": "int",
+        "description": "The numeric kind identifier"
+      }
+    }
   },
-  "rejectOnce": "Reject once",
-  "@rejectOnce": {
-    "description": "Button text to reject permission once"
+  "content": "Content",
+  "@content": {
+    "description": "Title of the content of the event an app asks to sign"
   },
-  "allowForever": "Allow forever",
-  "@allowForever": {
-    "description": "Button text to allow permission forever"
+  "tags": "Tags",
+  "@tags": {
+    "description": "Title of the tags of the event an app asks to sign"
   },
-  "rejectForever": "Reject forever",
-  "@rejectForever": {
-    "description": "Button text to reject permission forever"
+  "receivedAt": "Received",
+  "@receivedAt": {
+    "description": "Label of the date a request was received"
   },
-  "processedRequestsCount": "{count} Processed requests",
-  "@processedRequestsCount": {
-    "description": "Processed requests count label",
+  "createdAt": "Created",
+  "@createdAt": {
+    "description": "Label of the created_at date of the event an app asks to sign"
+  },
+  "eventId": "ID",
+  "@eventId": {
+    "description": "Label of the id of the event an app asks to sign"
+  },
+  "proofOfWork": "{bits, plural, one{Proof of work: {bits} bit} other{Proof of work: {bits} bits}}",
+  "@proofOfWork": {
+    "description": "NIP-13 difficulty of the event an app asks to sign",
+    "placeholders": {
+      "bits": {
+        "type": "int",
+        "description": "Leading zero bits of the event id"
+      }
+    }
+  },
+  "proofOfWorkTarget": "{bits, plural, one{Proof of work: {bits} bit, target {target}} other{Proof of work: {bits} bits, target {target}}}",
+  "@proofOfWorkTarget": {
+    "description": "NIP-13 difficulty of the event an app asks to sign, and the target of its nonce tag",
+    "placeholders": {
+      "bits": {
+        "type": "int",
+        "description": "Leading zero bits of the event id"
+      },
+      "target": {
+        "type": "int",
+        "description": "The target difficulty of the nonce tag"
+      }
+    }
+  },
+  "rawData": "Raw data",
+  "@rawData": {
+    "description": "Title of the folded section that shows a request exactly as the app sent it"
+  },
+  "copyJson": "Copy JSON",
+  "@copyJson": {
+    "description": "Tooltip for the button that copies the request JSON"
+  },
+  "allowedRequestsCount": "{count} Allowed requests",
+  "@allowedRequestsCount": {
+    "description": "Allowed requests count label",
     "placeholders": {
       "count": {
         "type": "int",
-        "description": "Number of processed requests"
+        "description": "Number of allowed requests"
       }
     }
   },
@@ -1534,17 +1584,6 @@
       "appName": {
         "type": "String",
         "description": "Name of the requesting application"
-      }
-    }
-  },
-
-  "commandLabel": "Command: {command}",
-  "@commandLabel": {
-    "description": "Label showing the command being executed",
-    "placeholders": {
-      "command": {
-        "type": "String",
-        "description": "The command string"
       }
     }
   },
@@ -1588,17 +1627,6 @@
       "count": {
         "type": "int",
         "description": "Number of pending requests"
-      }
-    }
-  },
-
-  "kindLabel": "Kind: {kind}",
-  "@kindLabel": {
-    "description": "Label showing the event kind",
-    "placeholders": {
-      "kind": {
-        "type": "String",
-        "description": "The kind description"
       }
     }
   },
@@ -1663,10 +1691,6 @@
   "@noLogs": {
     "description": "Message when there are no logs"
   },
-  "processed": "Processed",
-  "@processed": {
-    "description": "Status label for processed requests"
-  },
 
   "deleteAllLogs": "Delete all logs",
   "@deleteAllLogs": {
@@ -1680,10 +1704,6 @@
   "switchAccount": "Switch account",
   "@switchAccount": {
     "description": "Tooltip for the button that switches the account used by an app"
-  },
-  "copyJson": "Copy JSON",
-  "@copyJson": {
-    "description": "Tooltip for the button that copies the request JSON"
   },
   "sortAscending": "Ascending",
   "@sortAscending": {

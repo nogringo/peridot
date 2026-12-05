@@ -23,7 +23,7 @@ class StatusChip extends StatelessWidget {
         Icons.block,
       ),
       BunkerRequestStatus.processed => (
-        l10n.processed,
+        l10n.allowed,
         Theme.of(context).colorScheme.primary,
         Icons.check_circle,
       ),

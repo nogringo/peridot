@@ -55,6 +55,7 @@ Nip46Request nip46Request({
   Nip46Commands command = Nip46Commands.ping,
   List<String> params = const [],
   bool useNip44 = true,
+  String? raw,
 }) {
   return Nip46Request(
     id: id,
@@ -63,6 +64,7 @@ Nip46Request nip46Request({
     appPubkey: appPubkey,
     bunkerPubkey: bunkerPubkey,
     useNip44: useNip44,
+    raw: raw,
   );
 }
 
@@ -70,9 +72,18 @@ BunkerRequest bunkerRequest({
   required String id,
   String appPubkey = 'app',
   BunkerRequestStatus status = BunkerRequestStatus.pending,
+  Nip46Commands command = Nip46Commands.ping,
+  List<String> params = const [],
+  String? raw,
 }) {
   return BunkerRequest(
-    originalRequest: nip46Request(id: id, appPubkey: appPubkey),
+    originalRequest: nip46Request(
+      id: id,
+      appPubkey: appPubkey,
+      command: command,
+      params: params,
+      raw: raw,
+    ),
     status: status,
   );
 }

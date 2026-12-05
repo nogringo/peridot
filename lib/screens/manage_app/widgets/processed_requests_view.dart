@@ -36,9 +36,7 @@ class ProcessedRequestsView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          l10n.processedRequestsCount(
-                            controller.countOf(status),
-                          ),
+                          l10n.allowedRequestsCount(controller.countOf(status)),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         if (requests.isNotEmpty)
@@ -56,9 +54,7 @@ class ProcessedRequestsView extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          l10n.processedRequestsCount(
-                            controller.countOf(status),
-                          ),
+                          l10n.allowedRequestsCount(controller.countOf(status)),
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                       ),

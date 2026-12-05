@@ -1,8 +1,16 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:peridot/bunker/bunker.dart';
+import 'package:intl/intl.dart';
 import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/home_controller.dart';
@@ -12,6 +20,7 @@ import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
 import 'package:peridot/theme.dart';
+import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
@@ -21,6 +30,41 @@ import '../helpers/test_app.dart';
 final l10n = AppLocalizationsEn();
 final firstUser = Bip340.generateKeyPair().publicKey;
 final secondUser = Bip340.generateKeyPair().publicKey;
+
+String signEventJson({
+  int kind = 30078,
+  String content = 'Records read time',
+  List<List<String>> tags = const [
+    ['d', 'seen_notifications_at'],
+  ],
+}) => jsonEncode({
+  'kind': kind,
+  'content': content,
+  'tags': tags,
+  'created_at': 1796475746,
+});
+
+String rawRequest(String json) => jsonEncode({
+  'id': 'req1',
+  'method': 'sign_event',
+  'params': [json],
+});
+
+BunkerRequest signEventRequest({
+  BunkerRequestStatus status = BunkerRequestStatus.pending,
+  String? json,
+  bool keepsRaw = true,
+}) {
+  json ??= signEventJson();
+  return bunkerRequest(
+    id: 'req1',
+    appPubkey: 'app1',
+    status: status,
+    command: Nip46Commands.signEvent,
+    params: [json],
+    raw: keepsRaw ? rawRequest(json) : null,
+  );
+}
 
 void main() {
   // Repository's dependencies are `static late final`: set once per file.
@@ -88,10 +132,16 @@ void main() {
     Future<void> pumpRequestPage(
       WidgetTester tester, {
       ThemeData? theme,
+      BunkerRequest? request,
+      // Tall enough for the ListView to build the details at the bottom.
+      Size size = const Size(800, 1400),
     }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.runAsync(
         () => Repository.to.requestLog.put(
-          bunkerRequest(id: 'req1', appPubkey: 'app1'),
+          request ?? bunkerRequest(id: 'req1', appPubkey: 'app1'),
         ),
       );
       await tester.pumpWidget(
@@ -150,10 +200,246 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text(l10n.deletedApp), findsOneWidget);
-      expect(find.text(l10n.delete), findsOneWidget);
-      expect(find.text(l10n.allowOnce), findsNothing);
+      expect(find.byTooltip(l10n.delete), findsOneWidget);
+      expect(find.text(l10n.allow), findsNothing);
+      expect(find.byType(Checkbox), findsNothing);
       await tester.tap(find.text(l10n.deletedApp));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a sign_event request shows each part of its event', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+
+      expect(find.text(l10n.permission_sign_event), findsOneWidget);
+      expect(
+        find.text(l10n.kindWithNumber(l10n.applicationSpecificData, 30078)),
+        findsOneWidget,
+      );
+      expect(find.text('Records read time'), findsOneWidget);
+      expect(find.text('d'), findsOneWidget);
+      expect(find.text('seen_notifications_at'), findsOneWidget);
+      expect(
+        find.text(
+          DateFormat.yMMMMd('en')
+              .add_Hms()
+              .format(DateTime.fromMillisecondsSinceEpoch(1796475746000)),
+        ),
+        findsOneWidget,
+      );
+      final id = eventToSign(signEventJson(), pubkey: firstUser).id;
+      expect(find.text(id), findsOneWidget);
+      expect(find.textContaining('Proof of work'), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    for (final (nonce, isBelowTarget) in [
+      (['nonce', '7'], false),
+      (['nonce', '7', '0'], false),
+      (['nonce', '7', '256'], true),
+    ]) {
+      testWidgets('the nonce tag $nonce shows the proof of work', (
+        tester,
+      ) async {
+        final json = signEventJson(tags: [nonce]);
+        await pumpRequestPage(tester, request: signEventRequest(json: json));
+
+        final bits = leadingZeroBits(eventToSign(json, pubkey: firstUser).id);
+        final text = nonce.length > 2
+            ? l10n.proofOfWorkTarget(bits, int.parse(nonce[2]))
+            : l10n.proofOfWork(bits);
+        final colorScheme = Theme.of(tester.element(find.text(text)))
+            .colorScheme;
+        expect(
+          tester.widget<Text>(find.text(text)).style?.color,
+          isBelowTarget ? colorScheme.error : colorScheme.onSurfaceVariant,
+        );
+        await drainMetadataRequests(tester);
+      });
+    }
+
+    testWidgets('a JSON content is shown field by field', (tester) async {
+      await pumpRequestPage(
+        tester,
+        request: signEventRequest(
+          json: signEventJson(
+            kind: 0,
+            content: jsonEncode({'name': 'Alice', 'about': 'Hello'}),
+            tags: [],
+          ),
+        ),
+      );
+
+      expect(find.text('name'), findsOneWidget);
+      expect(find.text('Alice'), findsOneWidget);
+      expect(find.text('about'), findsOneWidget);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text(l10n.tags), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a pending request is only allowed or rejected once', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+
+      expect(find.text(l10n.pending), findsNothing);
+      expect(find.byTooltip(l10n.delete), findsNothing);
+      expect(find.text(l10n.allow), findsOneWidget);
+      expect(find.text(l10n.reject), findsOneWidget);
+      expect(find.byType(Checkbox), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    String? Function() captureClipboard(WidgetTester tester) {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      return () => copied;
+    }
+
+    testWidgets('the raw data is folded, indented, and copied as sent', (
+      tester,
+    ) async {
+      final copied = captureClipboard(tester);
+      await pumpRequestPage(tester, request: signEventRequest());
+
+      expect(find.text('"sign_event",'), findsNothing);
+
+      await tester.tap(find.text(l10n.rawData));
+      await tester.pumpAndSettle();
+      expect(find.text('  "method": '), findsOneWidget);
+      expect(find.text('"sign_event",'), findsOneWidget);
+      // The event, sent as a string, is unfolded.
+      expect(find.text('["d", "seen_notifications_at"]'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip(l10n.copyJson));
+      await tester.tap(find.byTooltip(l10n.copyJson));
+      await tester.pump();
+      expect(copied(), rawRequest(signEventJson()));
+      await tester.pump(const Duration(seconds: 2));
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a selection across the raw lines copies their breaks', (
+      tester,
+    ) async {
+      final copied = captureClipboard(tester);
+      await pumpRequestPage(tester, request: signEventRequest());
+      await tester.tap(find.text(l10n.rawData));
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('  "id": ')) + const Offset(1, 4),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await gesture.moveTo(
+        tester.getTopRight(find.text('"sign_event",')) + const Offset(-1, 4),
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+      await tester.pump();
+
+      expect(copied(), '  "id": "req1",\n  "method": "sign_event",');
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a request saved without its raw message hides raw data', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest(keepsRaw: false));
+
+      expect(find.text(l10n.rawData), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a processed request can only be deleted', (tester) async {
+      await pumpRequestPage(
+        tester,
+        request: signEventRequest(status: BunkerRequestStatus.processed),
+      );
+
+      expect(find.text(l10n.allowed), findsOneWidget);
+      expect(find.byTooltip(l10n.delete), findsOneWidget);
+      expect(find.text(l10n.allow), findsNothing);
+      expect(find.text(l10n.reject), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a processed request leaves room for the app name on a phone', (
+      tester,
+    ) async {
+      await pumpRequestPage(
+        tester,
+        size: const Size(375, 1400),
+        request: signEventRequest(status: BunkerRequestStatus.processed),
+      );
+
+      final name = tester.renderObject<RenderParagraph>(find.text('Alpha'));
+      expect(
+        name.size.width,
+        greaterThanOrEqualTo(name.getMaxIntrinsicWidth(double.infinity)),
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a selection across the tags copies their line breaks', (
+      tester,
+    ) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpRequestPage(tester, request: signEventRequest());
+
+      final gesture = await tester.startGesture(
+        tester.getTopLeft(find.text('d')),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await gesture.moveTo(
+        tester.getTopRight(find.text('seen_notifications_at')) +
+            const Offset(-1, 4),
+      );
+      await gesture.up();
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+      await tester.pump();
+
+      expect(copied, 'd\nseen_notifications_at');
+      await drainMetadataRequests(tester);
     });
 
     for (final brightness in Brightness.values) {
@@ -161,7 +447,11 @@ void main() {
         tester,
       ) async {
         final handle = tester.ensureSemantics();
-        await pumpRequestPage(tester, theme: appTheme(brightness));
+        await pumpRequestPage(
+          tester,
+          theme: appTheme(brightness),
+          request: signEventRequest(),
+        );
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();

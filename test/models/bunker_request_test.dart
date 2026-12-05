@@ -26,6 +26,7 @@ void main() {
           command: Nip46Commands.signEvent,
           params: ['{"kind":1,"content":"hello"}'],
           useNip44: false,
+          raw: '{"id":"r1","method":"sign_event","params":["{}"]}',
         ),
         date: DateTime(2026, 10, 17, 12, 30, 45, 123),
         status: BunkerRequestStatus.blocked,
@@ -44,6 +45,16 @@ void main() {
       expect(decoded.originalRequest.bunkerPubkey, 'bunker1');
       expect(decoded.originalRequest.useNip44, isFalse);
       expect(decoded.originalRequest.commandString, 'sign_event:1');
+      expect(
+        decoded.originalRequest.raw,
+        '{"id":"r1","method":"sign_event","params":["{}"]}',
+      );
+    });
+
+    test('reads a request saved before the raw message was kept', () {
+      final json = bunkerRequest(id: 'r1').toJson();
+      expect(json['originalRequest'], isNot(contains('raw')));
+      expect(BunkerRequest.fromJson(json).originalRequest.raw, isNull);
     });
 
     test('stores the status by name', () {

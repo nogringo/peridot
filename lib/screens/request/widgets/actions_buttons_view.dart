@@ -10,109 +10,45 @@ class ActionsButtonsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final c = controller;
 
-    final allowOnceButton = FilledButton(
-      onPressed: () => controller.allowOnce(context),
-      child: Text(controller.isRequestBlocked ? l10n.allow : l10n.allowOnce),
+    if (c.isRequestBlocked) {
+      return _Buttons(
+        primary: FilledButton(
+          onPressed: () => c.allowOnce(context),
+          child: Text(l10n.allow),
+        ),
+      );
+    }
+
+    return _Buttons(
+      secondary: OutlinedButton(
+        onPressed: () => c.rejectOnce(context),
+        child: Text(l10n.reject),
+      ),
+      primary: FilledButton(
+        onPressed: () => c.allowOnce(context),
+        child: Text(l10n.allow),
+      ),
     );
-    final rejectOnceButton = FilledButton(
-      onPressed: () => controller.rejectOnce(context),
-      child: Text(controller.isRequestBlocked ? l10n.reject : l10n.rejectOnce),
-    );
-    final allowForeverButton = FilledButton(
-      onPressed: () => controller.allowForever(context),
-      child: Text(l10n.allowForever),
-    );
-    final rejectForeverButton = FilledButton(
-      onPressed: () => controller.rejectForever(context),
-      child: Text(l10n.rejectForever),
-    );
-    final deleteButton = FilledButton(
-      onPressed: () => controller.deleteRequest(context),
-      child: Text(l10n.delete),
-    );
+  }
+}
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // The bunker ignores requests from unknown apps, only deleting remains.
-        if (controller.app == null) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [deleteButton],
-          );
-        }
+/// The confirming action last, as in a dialog.
+class _Buttons extends StatelessWidget {
+  final Widget? secondary;
+  final Widget primary;
 
-        if (controller.isRequestBlocked) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 8,
-            children: [allowOnceButton, deleteButton],
-          );
-        }
+  const _Buttons({this.secondary, required this.primary});
 
-        final isWide = constraints.maxWidth > 600;
-
-        if (isWide && controller.isRequestPending) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 8,
-            children: [
-              allowOnceButton,
-              rejectOnceButton,
-              allowForeverButton,
-              rejectForeverButton,
-            ],
-          );
-        }
-
-        if (isWide && controller.isRequestProcessed) {
-          return Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            spacing: 8,
-            children: [allowForeverButton, rejectForeverButton, deleteButton],
-          );
-        }
-
-        if (controller.isRequestPending) {
-          return Column(
-            spacing: 8,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(child: allowOnceButton),
-                  Expanded(child: rejectOnceButton),
-                ],
-              ),
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(child: allowForeverButton),
-                  Expanded(child: rejectForeverButton),
-                ],
-              ),
-            ],
-          );
-        }
-
-        if (controller.isRequestProcessed) {
-          return Column(
-            spacing: 8,
-            children: [
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(child: allowForeverButton),
-                  Expanded(child: rejectForeverButton),
-                ],
-              ),
-              Row(children: [Expanded(child: deleteButton)]),
-            ],
-          );
-        }
-
-        return Container();
-      },
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: 8,
+      children: [
+        if (secondary case final secondary?) Expanded(child: secondary),
+        Expanded(child: primary),
+      ],
     );
   }
 }

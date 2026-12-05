@@ -539,16 +539,7 @@ class Bunker {
   }
 
   Future<String> _signEvent(String json, NostrSigner userSigner) async {
-    final unsigned = jsonDecode(json) as Map;
-    final event = Nip01Event(
-      pubkey: userSigner.publicKey,
-      kind: unsigned['kind'],
-      tags: [
-        for (final tag in unsigned['tags'] ?? const []) List<String>.from(tag),
-      ],
-      content: unsigned['content'] ?? '',
-      createdAt: unsigned['created_at'],
-    );
+    final event = eventToSign(json, pubkey: userSigner.publicKey);
     final signedEvent = await userSigner.sign(event);
     return jsonEncode(signedEvent.toJson());
   }

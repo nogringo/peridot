@@ -829,6 +829,58 @@ void main() {
     },
   );
 
+  test(
+    "A request keeps the message the app sent, client tag included",
+    () async {
+      final userKeyPair = Bip340.generateKeyPair();
+      final bunkerKeyPair = Bip340.generateKeyPair();
+      final appKeyPair = Bip340.generateKeyPair();
+
+      final bunker = createBunker(
+        apps: [
+          trustedApp(
+            appPubkey: appKeyPair.publicKey,
+            bunkerPubkey: bunkerKeyPair.publicKey,
+            userPubkey: userKeyPair.publicKey,
+            authorisationMode: AuthorisationMode.alwaysAsk,
+            removeClientTag: true,
+          ),
+        ],
+        privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+      );
+      final pending = <Nip46Request>[];
+      bunker.pendingRequestsStream.listen((request) {
+        pending.add(request);
+        bunker.rejectRequest(request);
+      });
+
+      bunker.start();
+      await waitForBunkerSubscriptions();
+
+      final event = jsonEncode({
+        "kind": 1,
+        "content": "",
+        "tags": [
+          ["client", "Some client"],
+        ],
+        "created_at": 0,
+      });
+      await sendRawNip46Request(
+        appPrivateKey: appKeyPair.privateKey,
+        bunkerPubkey: bunkerKeyPair.publicKey,
+        method: "sign_event",
+        params: [event],
+      );
+
+      expect(pending, hasLength(1));
+      expect(pending.single.params.single, isNot(contains("client")));
+      final raw = jsonDecode(pending.single.raw!);
+      expect(raw["id"], pending.single.id);
+      expect(raw["method"], "sign_event");
+      expect(raw["params"], [event]);
+    },
+  );
+
   test("A NIP-04 request gets a NIP-04 response", () async {
     final userKeyPair = Bip340.generateKeyPair();
     final bunkerKeyPair = Bip340.generateKeyPair();

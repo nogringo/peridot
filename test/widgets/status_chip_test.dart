@@ -12,7 +12,7 @@ void main() {
   final expectations = {
     BunkerRequestStatus.pending: (l10n.pending, Icons.access_time),
     BunkerRequestStatus.blocked: (l10n.blocked, Icons.block),
-    BunkerRequestStatus.processed: (l10n.processed, Icons.check_circle),
+    BunkerRequestStatus.processed: (l10n.allowed, Icons.check_circle),
   };
 
   for (final MapEntry(key: status, value: (label, icon))
