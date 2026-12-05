@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -87,8 +88,44 @@ void main() {
     expect(moved!.originalRequest.id, 'req49');
     expect(moved.status, BunkerRequestStatus.processed);
     expect(await storage.getRequest('req49'), isNull);
+    expect(await storage.readAppImages(), isEmpty);
     await storage.close();
   });
+
+  test('a version 2 database gets a place for app pictures', () async {
+    final name = _newName();
+    await _createVersion2(name);
+
+    final storage = await IndexedDbAppStorage.open(name);
+    expect(await storage.readSettings(), {
+      'user_pubkeys': ['user1'],
+    });
+    await storage.putAppImage('app1', Uint8List.fromList([1]));
+    expect(await storage.readAppImages(), {
+      'app1': [1],
+    });
+    await storage.close();
+  });
+}
+
+Future<void> _createVersion2(String name) async {
+  final open = web.window.indexedDB.open(name, 2);
+  open.onupgradeneeded = ((web.Event _) {
+    final db = open.result as web.IDBDatabase;
+    db
+        .createObjectStore('settings')
+        .put(jsonEncode(['user1']).toJS, SettingKeys.usersPubkeys.toJS);
+    db.createObjectStore('meta').put(true.toJS, 'filled'.toJS);
+    final store = db.createObjectStore('requests');
+    store.createIndex('by_date', 'date'.toJS);
+    store.createIndex('by_app', ['appId', 'date'].jsify()!);
+    store.createIndex(
+      'by_app_and_status',
+      ['appId', 'status', 'date'].jsify()!,
+    );
+    store.createIndex('by_status', ['status', 'date'].jsify()!);
+  }).toJS;
+  (await idbResult(open) as web.IDBDatabase).close();
 }
 
 Future<void> _createVersion1(String name, List<BunkerRequest> requests) async {

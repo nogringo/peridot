@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -216,6 +218,95 @@ void main() {
       expect(repository.usersPubkeys, isEmpty);
       expect(repository.bunker.privateKeys, isEmpty);
       expect(repository.bunker.apps, isEmpty);
+    });
+  });
+
+  group('app pictures', () {
+    final picture = Uint8List.fromList([1, 2, 3]);
+    final withPicture = app(
+      appPubkey: 'app1',
+      bunkerPubkey: 'bunker1',
+      image: 'https://app1.example.com/icon.png',
+    );
+    final withoutPicture = app(appPubkey: 'app2', bunkerPubkey: 'bunker2');
+
+    late List<String> downloads;
+    late Future<Uint8List?> Function(String url) download;
+
+    Future<Repository> openRepository() async {
+      final repository = testRepository(
+        relayManager: relayManager,
+        downloadAppImage: (url) {
+          downloads.add(url);
+          return download(url);
+        },
+      );
+      await repository.open(storage);
+      return repository;
+    }
+
+    setUp(() async {
+      downloads = [];
+      download = (_) async => picture;
+      repository = await openRepository();
+      setBunkerApps(repository, [withPicture, withoutPicture]);
+    });
+
+    test('an app gets its picture once, kept in the storage', () async {
+      await repository.syncAppImages();
+      await repository.syncAppImages();
+
+      expect(downloads, ['https://app1.example.com/icon.png']);
+      expect(repository.appImages, {withPicture.id: picture});
+      expect(await storage.readAppImages(), {withPicture.id: picture});
+    });
+
+    test('a new repository shows the saved pictures', () async {
+      await repository.saveApps();
+      await repository.syncAppImages();
+      downloads.clear();
+
+      final restored = await openRepository();
+      await restored.syncAppImages();
+
+      expect(restored.appImages, {withPicture.id: picture});
+      expect(downloads, isEmpty);
+    });
+
+    test('a picture that cannot be fetched is tried once a launch', () async {
+      download = (_) async => null;
+      await repository.syncAppImages();
+      await repository.syncAppImages();
+      expect(downloads, hasLength(1));
+      expect(repository.appImages, isEmpty);
+
+      final restored = await openRepository();
+      setBunkerApps(restored, [withPicture]);
+      await restored.syncAppImages();
+      expect(downloads, hasLength(2));
+    });
+
+    test('the picture of a removed app is forgotten', () async {
+      await repository.syncAppImages();
+
+      await repository.removeApp(withPicture);
+      await repository.syncAppImages();
+
+      expect(repository.appImages, isEmpty);
+      expect(await storage.readAppImages(), isEmpty);
+    });
+
+    test('an app removed while its picture downloads keeps none', () async {
+      final pending = Completer<Uint8List?>();
+      download = (_) => pending.future;
+      final syncing = repository.syncAppImages();
+
+      await repository.removeApp(withPicture);
+      pending.complete(picture);
+      await syncing;
+
+      expect(repository.appImages, isEmpty);
+      expect(await storage.readAppImages(), isEmpty);
     });
   });
 

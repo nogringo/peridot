@@ -92,8 +92,9 @@ class ProfilePicture extends StatelessWidget {
     return ProfileBuilder(
       pubkey: pubkey,
       builder: (context, profile) {
+        final picture = profile?.picture;
         return CirclePicture(
-          url: profile?.picture,
+          image: picture == null ? null : NetworkImage(picture),
           placeholder: PubkeyPlaceholder(pubkey: pubkey, name: profile?.name),
           radius: radius,
         );
@@ -102,35 +103,34 @@ class ProfilePicture extends StatelessWidget {
   }
 }
 
-/// The picture at [url] in a circle, [placeholder] while it loads or when it
-/// cannot.
+/// [image] in a circle, [placeholder] while it loads or when it cannot.
 class CirclePicture extends StatelessWidget {
-  final String? url;
+  final ImageProvider? image;
   final Widget placeholder;
   final double? radius;
 
   const CirclePicture({
     super.key,
-    required this.url,
+    required this.image,
     required this.placeholder,
     this.radius,
   });
 
   @override
   Widget build(BuildContext context) {
-    final url = this.url;
+    final image = this.image;
     return CircleAvatar(
       radius: radius,
       child: ClipOval(
         child: AspectRatio(
           aspectRatio: 1,
-          child: url == null
+          child: image == null
               ? placeholder
-              : Image.network(
-                  url,
+              : Image(
+                  image: image,
                   fit: BoxFit.cover,
-                  loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : placeholder,
+                  frameBuilder: (context, child, frame, _) =>
+                      frame == null ? placeholder : child,
                   errorBuilder: (context, error, stackTrace) => placeholder,
                 ),
         ),

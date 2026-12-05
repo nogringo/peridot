@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -90,6 +92,17 @@ void appStorageContract(Future<AppStorage> Function() open) {
       (await storage.findRequests(other)).single.originalRequest.bunkerPubkey,
       'other',
     );
+  });
+
+  test('app pictures come back as put, until deleted', () async {
+    await storage.putAppImage('app1', Uint8List.fromList([1, 2, 3]));
+    await storage.putAppImage('app2', Uint8List.fromList([4]));
+    await storage.putAppImage('app1', Uint8List.fromList([5, 6]));
+    await storage.deleteAppImages(['app2', 'missing']);
+
+    expect(await storage.readAppImages(), {
+      'app1': [5, 6],
+    });
   });
 
   group('with requests', () {

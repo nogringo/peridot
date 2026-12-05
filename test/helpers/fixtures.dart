@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
@@ -7,8 +9,11 @@ import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/services/remote_signers.dart';
 
 /// A new repository, whose storage is still to [Repository.open]. Nothing
-/// asks a relay.
-Repository testRepository({RelayManager? relayManager}) {
+/// asks a relay, and app pictures come from [downloadAppImage] only.
+Repository testRepository({
+  RelayManager? relayManager,
+  Future<Uint8List?> Function(String url)? downloadAppImage,
+}) {
   relayManager ??= RelayManager(
     nostrTransportFactory: webSocketTransportFactory(),
   );
@@ -35,6 +40,7 @@ Repository testRepository({RelayManager? relayManager}) {
       kind: 3,
       relays: const [],
     ),
+    downloadAppImage: downloadAppImage ?? (_) async => null,
   );
 }
 
@@ -95,12 +101,14 @@ App app({
   required String bunkerPubkey,
   String userPubkey = 'user',
   String? name,
+  String? image,
 }) {
   return App(
     appPubkey: appPubkey,
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
     name: name,
+    image: image,
     relays: ['wss://relay.example.com'],
     rules: [Rule(method: 'ping')],
   );

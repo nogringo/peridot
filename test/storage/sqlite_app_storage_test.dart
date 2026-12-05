@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -88,7 +89,29 @@ void main() {
       final moved = await storage.getRequest(requests[1099].key);
       expect(moved!.originalRequest.id, 'req1099');
       expect(moved.status, BunkerRequestStatus.processed);
+      expect(await storage.readAppImages(), isEmpty);
       await storage.close();
+    });
+
+    test('a version 2 database gets a place for app pictures', () async {
+      final version2 = await SqliteAppStorage.open(path());
+      await version2.putRequest(request('kept'));
+      await version2.close();
+      final db = sqlite3.open(path());
+      db.execute('DROP TABLE app_images');
+      db.userVersion = 2;
+      db.close();
+
+      final storage = await SqliteAppStorage.open(path());
+      expect(await storage.getRequest(request('kept').key), isNotNull);
+      await storage.putAppImage('app1', Uint8List.fromList([1]));
+      expect(await storage.readAppImages(), {
+        'app1': [1],
+      });
+      await storage.close();
+      final reopened = sqlite3.open(path());
+      expect(reopened.userVersion, 3);
+      reopened.close();
     });
   });
 }

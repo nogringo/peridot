@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -8,14 +9,15 @@ import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:web/web.dart' as web;
 
-/// Keeps the settings and the requests in IndexedDB. The requests are indexed
+/// Keeps the settings, the requests and the app pictures in IndexedDB. The requests are indexed
 /// so that a query only walks what it returns.
 class IndexedDbAppStorage implements AppStorage {
-  static const _version = 2;
+  static const _version = 3;
 
   static const _settings = 'settings';
   static const _requests = 'requests';
   static const _meta = 'meta';
+  static const _appImages = 'app_images';
   static const _filledKey = 'filled';
 
   static const _byDate = 'by_date';
@@ -36,11 +38,15 @@ class IndexedDbAppStorage implements AppStorage {
   }) async {
     final request = web.window.indexedDB.open(name, _version);
     request.onupgradeneeded = ((web.IDBVersionChangeEvent event) {
+      final db = request.result as web.IDBDatabase;
       switch (event.oldVersion) {
         case 0:
-          _create(request.result as web.IDBDatabase);
+          _create(db);
         case 1:
           _migrateFrom1(request.transaction!);
+          db.createObjectStore(_appImages);
+        case 2:
+          db.createObjectStore(_appImages);
       }
     }).toJS;
     final storage = IndexedDbAppStorage._(
@@ -54,6 +60,7 @@ class IndexedDbAppStorage implements AppStorage {
   static void _create(web.IDBDatabase db) {
     db.createObjectStore(_settings);
     db.createObjectStore(_meta);
+    db.createObjectStore(_appImages);
     final requests = db.createObjectStore(_requests);
     requests.createIndex(_byDate, 'date'.toJS);
     requests.createIndex(_byStatus, _keyPath(['status', 'date']));
@@ -126,15 +133,10 @@ class IndexedDbAppStorage implements AppStorage {
 
   @override
   Future<Map<String, Object?>> readSettings() async {
-    final store = _db.transaction(_settings.toJS).objectStore(_settings);
-    final keysRequest = store.getAllKeys();
-    final valuesRequest = store.getAll();
-
-    final keys = (await idbResult(keysRequest) as JSArray<JSString>).toDart;
-    final values = (await idbResult(valuesRequest) as JSArray<JSString>).toDart;
+    final (keys, values) = await _readAll<JSString>(_settings);
     return {
       for (var i = 0; i < keys.length; i++)
-        keys[i].toDart: jsonDecode(values[i].toDart),
+        keys[i]: jsonDecode(values[i].toDart),
     };
   }
 
@@ -224,7 +226,41 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
+  Future<Map<String, Uint8List>> readAppImages() async {
+    final (keys, values) = await _readAll<JSUint8Array>(_appImages);
+    return {for (var i = 0; i < keys.length; i++) keys[i]: values[i].toDart};
+  }
+
+  @override
+  Future<void> putAppImage(String appId, Uint8List image) {
+    final transaction = _db.transaction(_appImages.toJS, 'readwrite');
+    transaction.objectStore(_appImages).put(image.toJS, appId.toJS);
+    return _completion(transaction);
+  }
+
+  @override
+  Future<void> deleteAppImages(Iterable<String> appIds) {
+    final transaction = _db.transaction(_appImages.toJS, 'readwrite');
+    final store = transaction.objectStore(_appImages);
+    for (final appId in appIds) {
+      store.delete(appId.toJS);
+    }
+    return _completion(transaction);
+  }
+
+  @override
   Future<void> close() async => _db.close();
+
+  /// The keys and the values of the store [name], in the same order.
+  Future<(List<String>, List<T>)> _readAll<T extends JSAny>(String name) async {
+    final store = _db.transaction(name.toJS).objectStore(name);
+    final keysRequest = store.getAllKeys();
+    final valuesRequest = store.getAll();
+
+    final keys = (await idbResult(keysRequest) as JSArray<JSString>).toDart;
+    final values = (await idbResult(valuesRequest) as JSArray<T>).toDart;
+    return ([for (final key in keys) key.toDart], values);
+  }
 
   static void _putSettings(
     web.IDBTransaction transaction,

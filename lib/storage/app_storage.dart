@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/setting_keys.dart';
@@ -33,6 +35,15 @@ abstract interface class AppStorage {
   Future<void> deleteRequests(Iterable<String> keys);
 
   Future<void> deleteRequestsWhere(RequestQuery query);
+
+  /// The pictures of the apps, by [App.id]. One small picture an app, read
+  /// whole at startup like the settings.
+  Future<Map<String, Uint8List>> readAppImages();
+
+  /// Adds the picture of the app [appId], or replaces it.
+  Future<void> putAppImage(String appId, Uint8List image);
+
+  Future<void> deleteAppImages(Iterable<String> appIds);
 
   Future<void> close();
 }

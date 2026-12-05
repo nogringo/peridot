@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
@@ -21,6 +22,7 @@ import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/open_app_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
+import 'package:peridot/utils/app_image.dart' as app_image;
 
 // TODO add an option on the settings page to remove the client tag for new apps
 // TODO be able to edit the json
@@ -35,11 +37,15 @@ class Repository extends Controller {
   final OutboxFetcher contactListFetcher;
   final RemoteSigners remoteSigners;
 
+  /// Fetches the picture of an app, see [appImages].
+  final Future<Uint8List?> Function(String url) downloadAppImage;
+
   Repository({
     required this.bunker,
     required this.metadataFetcher,
     required this.contactListFetcher,
     required this.remoteSigners,
+    this.downloadAppImage = app_image.downloadAppImage,
   });
 
   /// The repository the [RepositoryScope] above [context] gives.
@@ -54,6 +60,13 @@ class Repository extends Controller {
 
   /// The accounts of [usersPubkeys] whose key stays in a signer, by pubkey.
   final Map<String, SignerAccount> signerAccounts = {};
+
+  /// The pictures of the apps, by [App.id], fetched once from [App.image]
+  /// and kept in [storage]. See [syncAppImages].
+  final Map<String, Uint8List> appImages = {};
+
+  // Once a launch, so that a picture that cannot be fetched is not asked for at every change
+  final _triedAppImages = <String>{};
 
   StreamSubscription<void>? bunkerChangesSub;
   StreamSubscription<Nip46Request>? pendingRequestsSub;
@@ -76,7 +89,9 @@ class Repository extends Controller {
     bunkerChangesSub = bunker.changes.listen((_) {
       update();
       saveBunkerState();
+      syncAppImages();
     });
+    unawaited(syncAppImages());
     bunker.start();
 
     pendingRequestsSub = bunker.pendingRequestsStream.listen((req) {
@@ -138,6 +153,7 @@ class Repository extends Controller {
         bunker.addApp(App.fromJson(app as Map<String, dynamic>));
       }
     }
+    appImages.addAll(await storage.readAppImages());
     if (settings[SettingKeys.defaultBunkerRelays] case final List relays) {
       bunker.defaultBunkerRelays
         ..clear()
@@ -238,6 +254,34 @@ class Repository extends Controller {
     }
 
     await Future.wait(matching.map(bunker.answerAsDecided));
+  }
+
+  /// Fetches the pictures of the apps that have none yet, and forgets those of
+  /// the apps that are gone.
+  Future<void> syncAppImages() async {
+    final appIds = {for (final app in bunker.apps) app.id};
+    final gone = [
+      for (final appId in appImages.keys)
+        if (!appIds.contains(appId)) appId,
+    ];
+    gone.forEach(appImages.remove);
+
+    await Future.wait([
+      if (gone.isNotEmpty) storage.deleteAppImages(gone),
+      for (final app in bunker.apps)
+        if (app.image case final url?
+            when !appImages.containsKey(app.id) && _triedAppImages.add(app.id))
+          _fetchAppImage(app.id, url),
+    ]);
+  }
+
+  Future<void> _fetchAppImage(String appId, String url) async {
+    final image = await downloadAppImage(url);
+    if (image == null || !bunker.apps.any((app) => app.id == appId)) return;
+
+    appImages[appId] = image;
+    update();
+    await storage.putAppImage(appId, image);
   }
 
   Future<void> saveApps() =>

@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class SqliteAppStorage implements AppStorage {
-  static const _schemaVersion = 2;
+  static const _schemaVersion = 3;
 
   final Database _db;
 
@@ -33,6 +34,9 @@ class SqliteAppStorage implements AppStorage {
         storage._create(await initialData?.call());
       case 1:
         storage._migrateFrom1();
+        storage._migrateFrom2();
+      case 2:
+        storage._migrateFrom2();
     }
     return storage;
   }
@@ -48,6 +52,7 @@ class SqliteAppStorage implements AppStorage {
       ) STRICT;
     ''');
     _createRequestsTable();
+    _createAppImagesTable();
 
     if (initialData != null) {
       initialData.settings.forEach(_writeSetting);
@@ -69,6 +74,13 @@ class SqliteAppStorage implements AppStorage {
     CREATE INDEX IF NOT EXISTS requests_by_app
       ON requests (app_id, status, date);
     CREATE INDEX IF NOT EXISTS requests_by_status ON requests (status, date);
+  ''');
+
+  void _createAppImagesTable() => _db.execute('''
+    CREATE TABLE IF NOT EXISTS app_images (
+      app_id TEXT PRIMARY KEY,
+      image BLOB NOT NULL
+    ) STRICT;
   ''');
 
   /// Version 1 kept the requests by the id their app gave them, and by the
@@ -101,6 +113,12 @@ class SqliteAppStorage implements AppStorage {
     }
 
     _db.execute('DROP TABLE requests_v1');
+    _db.userVersion = 2;
+  });
+
+  /// Version 2 kept no app pictures.
+  void _migrateFrom2() => _transaction(() {
+    _createAppImagesTable();
     _db.userVersion = _schemaVersion;
   });
 
@@ -162,6 +180,26 @@ class SqliteAppStorage implements AppStorage {
     final (where, arguments) = _where(query);
     _db.execute('DELETE FROM requests $where', arguments);
   }
+
+  @override
+  Future<Map<String, Uint8List>> readAppImages() async => {
+    for (final row in _db.select('SELECT app_id, image FROM app_images'))
+      row['app_id'] as String: row['image'] as Uint8List,
+  };
+
+  @override
+  Future<void> putAppImage(String appId, Uint8List image) async => _db.execute(
+    'INSERT OR REPLACE INTO app_images (app_id, image) VALUES (?, ?)',
+    [appId, image],
+  );
+
+  @override
+  Future<void> deleteAppImages(Iterable<String> appIds) async =>
+      _transaction(() {
+        for (final appId in appIds) {
+          _db.execute('DELETE FROM app_images WHERE app_id = ?', [appId]);
+        }
+      });
 
   @override
   Future<void> close() async {

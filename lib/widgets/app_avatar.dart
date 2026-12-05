@@ -3,8 +3,8 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/widgets/profile.dart';
 
-/// The picture of the app, or its initial, with the picture of its account in
-/// a corner when the user has several accounts.
+/// The picture of the app, see [Repository.appImages], or its initial, with
+/// the picture of its account in a corner when the user has several accounts.
 class AppAvatar extends StatelessWidget {
   final App app;
 
@@ -12,11 +12,18 @@ class AppAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = CirclePicture(
-      url: app.image,
-      placeholder: PubkeyPlaceholder(pubkey: app.appPubkey, name: app.name),
+    final repository = Repository.of(context);
+    final avatar = ListenableBuilder(
+      listenable: repository,
+      builder: (context, _) {
+        final image = repository.appImages[app.id];
+        return CirclePicture(
+          image: image == null ? null : MemoryImage(image),
+          placeholder: PubkeyPlaceholder(pubkey: app.appPubkey, name: app.name),
+        );
+      },
     );
-    if (Repository.of(context).usersPubkeys.length < 2) return avatar;
+    if (repository.usersPubkeys.length < 2) return avatar;
 
     return Stack(
       clipBehavior: Clip.none,

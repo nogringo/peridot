@@ -1,42 +1,51 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/widgets/app_avatar.dart';
 
 import '../helpers/test_app.dart';
 import '../helpers/fixtures.dart';
 
-void main() {
-  const image = 'https://example.com/icon.png';
+final _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
 
-  Future<void> pumpAvatar(WidgetTester tester, App app) => tester.pumpWidget(
-    testApp(AppAvatar(app: app), repository: testRepository()),
+void main() {
+  final nmail = app(
+    appPubkey: 'a' * 64,
+    bunkerPubkey: 'b' * 64,
+    name: 'Nmail',
+    image: 'https://example.com/icon.png',
   );
 
-  testWidgets('shows the picture the app gave', (tester) async {
-    await pumpAvatar(
-      tester,
-      App(
-        appPubkey: 'a' * 64,
-        bunkerPubkey: 'b' * 64,
-        userPubkey: 'user',
-        name: 'Nmail',
-        image: image,
-        relays: const [],
-      ),
-    );
+  late Repository repository;
 
-    final picture = tester.widget<Image>(find.byType(Image));
-    expect((picture.image as NetworkImage).url, image);
+  setUp(() => repository = testRepository());
+
+  Future<void> pumpAvatar(WidgetTester tester) =>
+      tester.pumpWidget(testApp(AppAvatar(app: nmail), repository: repository));
+
+  Image? shownImage(WidgetTester tester) =>
+      tester.widgetList<Image>(find.byType(Image)).firstOrNull;
+
+  testWidgets('shows the saved picture of the app', (tester) async {
+    repository.appImages[nmail.id] = _png;
+    await pumpAvatar(tester);
+
+    expect((shownImage(tester)?.image as MemoryImage).bytes, same(_png));
   });
 
-  testWidgets('shows the initial of an app without picture', (tester) async {
-    await pumpAvatar(
-      tester,
-      app(appPubkey: 'a' * 64, bunkerPubkey: 'b' * 64, name: 'Nmail'),
-    );
-
-    expect(find.byType(Image), findsNothing);
+  testWidgets('shows the initial until the picture is saved', (tester) async {
+    await pumpAvatar(tester);
+    expect(shownImage(tester), isNull);
     expect(find.text('N'), findsOneWidget);
+
+    repository.appImages[nmail.id] = _png;
+    repository.update();
+    await tester.pump();
+
+    expect((shownImage(tester)?.image as MemoryImage).bytes, same(_png));
   });
 }
