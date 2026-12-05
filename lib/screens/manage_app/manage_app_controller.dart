@@ -12,12 +12,12 @@ import 'package:peridot/utils/app_actions.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
 class ManageAppController extends Controller {
-  final String appPubkey;
+  /// See [App.id].
+  final String appId;
 
   String selectedPubkey = "";
 
-  App? get app =>
-      Repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
+  App? get app => Repository.bunker.appWithId(appId);
 
   static const requestsPageSize = 20;
   static const recentActivitySize = 5;
@@ -35,7 +35,7 @@ class ManageAppController extends Controller {
   bool get hasActivity => recentActivity.isNotEmpty;
   bool get hasMorePending => pendingCount > pendingRequests.length;
 
-  ManageAppController(this.appPubkey) {
+  ManageAppController(this.appId) {
     selectedPubkey = app?.userPubkey ?? "";
     Repository.to.requestLog.addListener(_refreshRequests);
     _refreshRequests();
@@ -113,7 +113,7 @@ class ManageAppController extends Controller {
   }
 
   void openReqScreen(BuildContext context, Nip46Request reqObj) {
-    context.go(AppRoutes.appRequest(reqObj.appPubkey, reqObj.key));
+    context.go(AppRoutes.appRequest(appId, reqObj.key));
   }
 
   void showMorePending() {
@@ -122,7 +122,7 @@ class ManageAppController extends Controller {
   }
 
   RequestQuery _query(BunkerRequestStatus status) =>
-      RequestQuery(appPubkey: appPubkey, status: status);
+      RequestQuery(appId: appId, status: status);
 
   Future<void> _refreshRequests() async {
     final refresh = ++_refreshes;

@@ -13,9 +13,10 @@ import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 
 class ManageAppPage extends StatefulWidget {
-  final String appPubkey;
+  /// See [App.id].
+  final String appId;
 
-  const ManageAppPage({super.key, required this.appPubkey});
+  const ManageAppPage({super.key, required this.appId});
 
   @override
   State<ManageAppPage> createState() => _ManageAppPageState();
@@ -28,7 +29,7 @@ class _ManageAppPageState extends State<ManageAppPage> {
   @override
   void initState() {
     super.initState();
-    controller = ManageAppController(widget.appPubkey);
+    controller = ManageAppController(widget.appId);
     listenable = Listenable.merge([controller, Repository.to]);
   }
 

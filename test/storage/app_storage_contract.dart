@@ -6,6 +6,7 @@ import 'package:peridot/storage/app_storage.dart';
 BunkerRequest request(
   String id, {
   String appPubkey = 'app1',
+  String bunkerPubkey = 'bunker',
   BunkerRequestStatus status = BunkerRequestStatus.pending,
   int minute = 0,
   int? kind,
@@ -15,12 +16,14 @@ BunkerRequest request(
     command: kind == null ? Nip46Commands.ping : Nip46Commands.signEvent,
     params: [if (kind != null) '{"kind":$kind}'],
     appPubkey: appPubkey,
-    bunkerPubkey: 'bunker',
+    bunkerPubkey: bunkerPubkey,
     useNip44: true,
   ),
   status: status,
   date: DateTime(2026, 1, 1, 0, minute),
 );
+
+String appIdOf(String appPubkey) => App.idOf(appPubkey, 'bunker');
 
 List<String> idsOf(List<BunkerRequest> requests) => [
   for (final request in requests) request.originalRequest.id,
@@ -77,6 +80,18 @@ void appStorageContract(Future<AppStorage> Function() open) {
     );
   });
 
+  test('two apps can share a client key', () async {
+    await storage.putRequest(request('req1'));
+    await storage.putRequest(request('req1', bunkerPubkey: 'other'));
+
+    final other = RequestQuery(appId: App.idOf('app1', 'other'));
+    expect(await storage.countRequests(other), 1);
+    expect(
+      (await storage.findRequests(other)).single.originalRequest.bunkerPubkey,
+      'other',
+    );
+  });
+
   group('with requests', () {
     setUp(() async {
       for (final r in [
@@ -113,14 +128,14 @@ void appStorageContract(Future<AppStorage> Function() open) {
     });
 
     test('filters and counts by app, status and command', () async {
-      const app1 = RequestQuery(appPubkey: 'app1');
+      final app1 = RequestQuery(appId: appIdOf('app1'));
       const pending = RequestQuery(status: BunkerRequestStatus.pending);
-      const app1Pending = RequestQuery(
-        appPubkey: 'app1',
+      final app1Pending = RequestQuery(
+        appId: appIdOf('app1'),
         status: BunkerRequestStatus.pending,
       );
-      const notes = RequestQuery(
-        appPubkey: 'app1',
+      final notes = RequestQuery(
+        appId: appIdOf('app1'),
         status: BunkerRequestStatus.pending,
         command: 'sign_event:1',
       );
@@ -156,8 +171,8 @@ void appStorageContract(Future<AppStorage> Function() open) {
       expect(await storage.countRequests(const RequestQuery()), 5);
 
       await storage.deleteRequestsWhere(
-        const RequestQuery(
-          appPubkey: 'app1',
+        RequestQuery(
+          appId: appIdOf('app1'),
           status: BunkerRequestStatus.pending,
         ),
       );
@@ -172,6 +187,19 @@ void appStorageContract(Future<AppStorage> Function() open) {
     });
   });
 }
+
+/// An app that also takes the requests sent to the key of its account.
+final listeningApp = App(
+  appPubkey: 'app1',
+  bunkerPubkey: 'bunker1',
+  userPubkey: 'user1',
+  relays: const [],
+  listenOnUserPubkey: true,
+);
+
+/// A request as version 1 kept it, without its app.
+Map<String, dynamic> version1Json(BunkerRequest request) =>
+    request.toJson()..remove('appId');
 
 /// What Peridot 1.6 kept, with a request it could not read any more.
 final AppData initialData = (

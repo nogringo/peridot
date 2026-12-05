@@ -185,7 +185,7 @@ class _RequestPageState extends State<RequestPage> {
   }
 
   void _navigateToApp(BuildContext context, App app) {
-    context.go(AppRoutes.manageApp(app.appPubkey));
+    context.go(AppRoutes.manageApp(app.id));
   }
 }
 

@@ -71,6 +71,7 @@ Nip46Request nip46Request({
 BunkerRequest bunkerRequest({
   required String id,
   String appPubkey = 'app',
+  String bunkerPubkey = 'bunker',
   BunkerRequestStatus status = BunkerRequestStatus.pending,
   Nip46Commands command = Nip46Commands.ping,
   List<String> params = const [],
@@ -81,6 +82,7 @@ BunkerRequest bunkerRequest({
     originalRequest: nip46Request(
       id: id,
       appPubkey: appPubkey,
+      bunkerPubkey: bunkerPubkey,
       command: command,
       params: params,
       raw: raw,

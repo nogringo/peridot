@@ -51,6 +51,38 @@ void main() {
       );
     });
 
+    test('keeps the app it came to', () {
+      final original = BunkerRequest(
+        originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),
+        appId: App.idOf('app', 'bunker1'),
+      );
+
+      final decoded = BunkerRequest.fromJson(
+        jsonDecode(jsonEncode(original.toJson())),
+      );
+
+      expect(decoded.appId, App.idOf('app', 'bunker1'));
+    });
+
+    test('finds the app of a request saved before the log kept it', () {
+      final listening = App(
+        appPubkey: 'app',
+        bunkerPubkey: 'bunker1',
+        userPubkey: 'user1',
+        relays: const [],
+        listenOnUserPubkey: true,
+      );
+      final json = BunkerRequest(
+        originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),
+      ).toJson()..remove('appId');
+
+      expect(BunkerRequest.fromJson(json).appId, App.idOf('app', 'user1'));
+      expect(
+        BunkerRequest.fromJson(json, apps: [listening]).appId,
+        listening.id,
+      );
+    });
+
     test('reads a request saved before the raw message was kept', () {
       final json = bunkerRequest(id: 'r1').toJson();
       expect(json['originalRequest'], isNot(contains('raw')));

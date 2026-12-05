@@ -19,7 +19,8 @@ enum ActivityFilter {
 
 /// Every answered request of an app, read a page at a time.
 class AppActivityController extends Controller {
-  final String appPubkey;
+  /// See [App.id].
+  final String appId;
 
   static const pageSize = 20;
 
@@ -39,7 +40,7 @@ class AppActivityController extends Controller {
 
   bool get hasMore => count > requests.length;
 
-  AppActivityController(this.appPubkey) {
+  AppActivityController(this.appId) {
     Repository.to.requestLog.addListener(_refresh);
     _refresh();
   }
@@ -72,11 +73,11 @@ class AppActivityController extends Controller {
   }
 
   void openRequest(BuildContext context, BunkerRequest request) {
-    context.go(AppRoutes.appActivityRequest(appPubkey, request.key));
+    context.go(AppRoutes.appActivityRequest(appId, request.key));
   }
 
   RequestQuery _query(BunkerRequestStatus status) =>
-      RequestQuery(appPubkey: appPubkey, status: status);
+      RequestQuery(appId: appId, status: status);
 
   Future<void> _refresh() async {
     final refresh = ++_refreshes;

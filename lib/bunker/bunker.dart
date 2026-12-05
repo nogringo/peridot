@@ -769,14 +769,11 @@ class Bunker {
   App? getApp(Nip46Request request) =>
       _findApp(request.appPubkey, request.bunkerPubkey);
 
-  App? _findApp(String appPubkey, String bunkerPubkey) => _apps
-      .where(
-        (app) =>
-            app.appPubkey == appPubkey &&
-            (app.bunkerPubkey == bunkerPubkey ||
-                (app.listenOnUserPubkey && app.userPubkey == bunkerPubkey)),
-      )
-      .firstOrNull;
+  /// The app of [App.id].
+  App? appWithId(String id) => _apps.where((app) => app.id == id).firstOrNull;
+
+  App? _findApp(String appPubkey, String bunkerPubkey) =>
+      appOf(_apps, appPubkey, bunkerPubkey);
 
   void _checkAccount(String userPubkey) {
     if (!_privateKeys.containsKey(userPubkey) &&

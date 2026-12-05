@@ -1,4 +1,6 @@
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/storage/setting_keys.dart';
 
 /// Everything an [AppStorage] keeps, to fill a new one.
 typedef AppData = ({
@@ -37,22 +39,38 @@ abstract interface class AppStorage {
 
 /// Matches every request when empty.
 class RequestQuery {
-  final String? appPubkey;
+  /// See [BunkerRequest.appId].
+  final String? appId;
   final BunkerRequestStatus? status;
 
   /// Such as `sign_event:1`, see [Nip46Request.commandString].
   final String? command;
 
-  const RequestQuery({this.appPubkey, this.status, this.command});
+  const RequestQuery({this.appId, this.status, this.command});
+}
+
+/// The apps kept in [settings] that this version can read.
+List<App> appsIn(Map<String, Object?> settings) => [
+  for (final json in settings[SettingKeys.apps] as List? ?? const [])
+    ?_readApp(json),
+];
+
+App? _readApp(Object? json) {
+  try {
+    return App.fromJson(json as Map<String, dynamic>);
+  } catch (_) {
+    return null;
+  }
 }
 
 /// The requests of [data] this version can read: an older one may have saved
 /// some in another shape.
 Iterable<BunkerRequest> readableRequests(AppData data) sync* {
+  final apps = appsIn(data.settings);
   for (final json in data.requests) {
     final BunkerRequest request;
     try {
-      request = BunkerRequest.fromJson(json);
+      request = BunkerRequest.fromJson(json, apps: apps);
     } catch (_) {
       continue;
     }

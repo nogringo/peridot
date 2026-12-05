@@ -10,7 +10,7 @@ class SqliteAppStorage implements AppStorage {
   final Database _db;
 
   late final _putRequest = _db.prepare(
-    'INSERT OR REPLACE INTO requests (key, app_pubkey, status, command, date, json) '
+    'INSERT OR REPLACE INTO requests (key, app_id, status, command, date, json) '
     'VALUES (?, ?, ?, ?, ?, ?)',
   );
   late final _putSetting = _db.prepare(
@@ -59,7 +59,7 @@ class SqliteAppStorage implements AppStorage {
   void _createRequestsTable() => _db.execute('''
     CREATE TABLE IF NOT EXISTS requests (
       key TEXT PRIMARY KEY,
-      app_pubkey TEXT NOT NULL,
+      app_id TEXT NOT NULL,
       status TEXT NOT NULL,
       command TEXT NOT NULL,
       date INTEGER NOT NULL,
@@ -67,12 +67,14 @@ class SqliteAppStorage implements AppStorage {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS requests_by_date ON requests (date);
     CREATE INDEX IF NOT EXISTS requests_by_app
-      ON requests (app_pubkey, status, date);
+      ON requests (app_id, status, date);
     CREATE INDEX IF NOT EXISTS requests_by_status ON requests (status, date);
   ''');
 
-  /// Version 1 kept the requests by the id their app gave them.
+  /// Version 1 kept the requests by the id their app gave them, and by the
+  /// pubkey of that app.
   void _migrateFrom1() => _transaction(() {
+    final apps = appsIn(_readSettings());
     _db.execute('''
       DROP INDEX requests_by_date;
       DROP INDEX requests_by_app;
@@ -90,7 +92,11 @@ class SqliteAppStorage implements AppStorage {
         [lastRowid, pageSize],
       );
       if (rows.isEmpty) break;
-      rows.map(_decode).forEach(_writeRequest);
+      for (final row in rows) {
+        _writeRequest(
+          BunkerRequest.fromJson(jsonDecode(row['json'] as String), apps: apps),
+        );
+      }
       lastRowid = rows.last['rowid'] as int;
     }
 
@@ -99,7 +105,9 @@ class SqliteAppStorage implements AppStorage {
   });
 
   @override
-  Future<Map<String, Object?>> readSettings() async => {
+  Future<Map<String, Object?>> readSettings() async => _readSettings();
+
+  Map<String, Object?> _readSettings() => {
     for (final row in _db.select('SELECT key, value FROM settings'))
       row['key'] as String: jsonDecode(row['value'] as String),
   };
@@ -167,7 +175,7 @@ class SqliteAppStorage implements AppStorage {
 
   void _writeRequest(BunkerRequest request) => _putRequest.execute([
     request.key,
-    request.originalRequest.appPubkey,
+    request.appId,
     request.status.name,
     commandOf(request),
     request.date.microsecondsSinceEpoch,
@@ -186,7 +194,7 @@ class SqliteAppStorage implements AppStorage {
       arguments.add(value);
     }
 
-    match('app_pubkey', query.appPubkey);
+    match('app_id', query.appId);
     match('status', query.status?.name);
     match('command', query.command);
     return (

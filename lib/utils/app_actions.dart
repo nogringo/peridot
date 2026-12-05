@@ -14,9 +14,7 @@ abstract final class AppActions {
     if (name == null) return;
 
     // updateApp replaces the whole app, so start from its current state.
-    final current = Repository.bunker.apps
-        .where((a) => a.appPubkey == app.appPubkey)
-        .firstOrNull;
+    final current = Repository.bunker.appWithId(app.id);
     if (current == null) return;
     Repository.bunker.updateApp(current.copyWith(name: name));
   }

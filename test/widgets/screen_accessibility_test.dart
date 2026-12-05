@@ -717,7 +717,7 @@ void main() {
     testWidgets('exposes which account is selected', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(testApp(const SizedBox()));
-      final controller = ManageAppController('app1');
+      final controller = ManageAppController(App.idOf('app1', 'bunker'));
       await tester.pumpWidget(
         testApp(Scaffold(body: SwitchAccountDialog(controller: controller))),
       );
@@ -755,9 +755,7 @@ void main() {
 
   group('not found page', () {
     testWidgets('an unknown app says it was not found', (tester) async {
-      await tester.pumpWidget(
-        testApp(const ManageAppPage(appPubkey: 'missing')),
-      );
+      await tester.pumpWidget(testApp(const ManageAppPage(appId: 'missing')));
 
       expect(tester.takeException(), isNull);
       expect(find.text(l10n.appNotFound), findsOneWidget);

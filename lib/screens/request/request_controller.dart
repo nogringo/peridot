@@ -24,9 +24,7 @@ class RequestController extends Controller {
 
   bool isRawCopied = false;
 
-  App? get app => Repository.bunker.apps
-      .where((app) => app.appPubkey == request!.originalRequest.appPubkey)
-      .firstOrNull;
+  App? get app => Repository.bunker.appWithId(request!.appId);
 
   bool get isRequestPending => request!.status == BunkerRequestStatus.pending;
   bool get isRequestBlocked => request!.status == BunkerRequestStatus.blocked;

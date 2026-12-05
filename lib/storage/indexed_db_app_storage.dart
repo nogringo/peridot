@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/storage/setting_keys.dart';
 import 'package:web/web.dart' as web;
 
 /// Keeps the settings and the requests in IndexedDB. The requests are indexed
@@ -54,24 +56,47 @@ class IndexedDbAppStorage implements AppStorage {
     db.createObjectStore(_meta);
     final requests = db.createObjectStore(_requests);
     requests.createIndex(_byDate, 'date'.toJS);
-    requests.createIndex(_byApp, _keyPath(['appPubkey', 'date']));
-    requests.createIndex(
-      _byAppAndStatus,
-      _keyPath(['appPubkey', 'status', 'date']),
-    );
     requests.createIndex(_byStatus, _keyPath(['status', 'date']));
+    _createAppIndexes(requests);
   }
 
-  /// Version 1 kept the requests by the id their app gave them. The upgrade
-  /// transaction stays open until the cursor is done.
+  static void _createAppIndexes(web.IDBObjectStore requests) {
+    requests.createIndex(_byApp, _keyPath(['appId', 'date']));
+    requests.createIndex(
+      _byAppAndStatus,
+      _keyPath(['appId', 'status', 'date']),
+    );
+  }
+
+  /// Version 1 kept the requests by the id their app gave them, and by the
+  /// pubkey of that app. The upgrade transaction stays open until the cursor
+  /// is done.
   static void _migrateFrom1(web.IDBTransaction transaction) {
     final requests = transaction.objectStore(_requests);
+    requests.deleteIndex(_byApp);
+    requests.deleteIndex(_byAppAndStatus);
+    _createAppIndexes(requests);
+
+    final appsRequest = transaction
+        .objectStore(_settings)
+        .get(SettingKeys.apps.toJS);
+    appsRequest.onsuccess = ((web.Event _) {
+      final json = appsRequest.result as JSString?;
+      _moveRequests(
+        requests,
+        appsIn({if (json != null) SettingKeys.apps: jsonDecode(json.toDart)}),
+      );
+    }).toJS;
+  }
+
+  static void _moveRequests(web.IDBObjectStore requests, List<App> apps) {
     final cursorRequest = requests.openCursor();
     cursorRequest.onsuccess = ((web.Event _) {
       final cursor = cursorRequest.result as web.IDBCursorWithValue?;
       if (cursor == null) return;
 
-      final request = (cursor.value as _Row).request;
+      final json = jsonDecode((cursor.value as _Row).json);
+      final request = BunkerRequest.fromJson(json, apps: apps);
       // the cursor also comes across the rows already moved to their key
       if (cursor.primaryKey.dartify() != request.key) {
         requests.put(_Row.of(request), request.key.toJS);
@@ -187,9 +212,7 @@ class IndexedDbAppStorage implements AppStorage {
   Future<void> deleteRequestsWhere(RequestQuery query) async {
     final transaction = _db.transaction(_requests.toJS, 'readwrite');
     final completion = _completion(transaction);
-    if (query.appPubkey == null &&
-        query.status == null &&
-        query.command == null) {
+    if (query.appId == null && query.status == null && query.command == null) {
       transaction.objectStore(_requests).clear();
     } else {
       await _walk(transaction, query, (cursor, _) {
@@ -242,7 +265,7 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   static (String, web.IDBKeyRange?) _indexFor(RequestQuery query) {
-    final app = query.appPubkey;
+    final app = query.appId;
     final status = query.status?.name;
     if (app != null && status != null) {
       return (_byAppAndStatus, _datesOf([app, status]));
@@ -281,7 +304,7 @@ class IndexedDbAppStorage implements AppStorage {
 /// whole request as JSON.
 extension type _Row._(JSObject _) implements JSObject {
   external factory _Row({
-    String appPubkey,
+    String appId,
     String status,
     String command,
     int date,
@@ -289,7 +312,7 @@ extension type _Row._(JSObject _) implements JSObject {
   });
 
   factory _Row.of(BunkerRequest request) => _Row(
-    appPubkey: request.originalRequest.appPubkey,
+    appId: request.appId,
     status: request.status.name,
     command: commandOf(request),
     date: request.date.microsecondsSinceEpoch,

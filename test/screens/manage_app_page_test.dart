@@ -7,6 +7,7 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
 import 'package:peridot/screens/manage_app/widgets/request_list.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -49,7 +50,7 @@ Future<void> pumpPage(WidgetTester tester, {ThemeData? theme}) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    testApp(ManageAppPage(appPubkey: alpha), theme: theme),
+    testApp(ManageAppPage(appId: App.idOf(alpha, 'bunker')), theme: theme),
   );
   await settleRequests(tester);
 }
@@ -77,6 +78,29 @@ void main() {
         name: 'Alpha',
       ),
     ]);
+  });
+
+  test('an app that shares its client key keeps its own requests', () async {
+    setBunkerApps([
+      ...Repository.bunker.apps,
+      app(appPubkey: alpha, bunkerPubkey: 'other', userPubkey: user),
+    ]);
+    for (final bunkerPubkey in ['bunker', 'other']) {
+      await Repository.to.requestLog.put(
+        bunkerRequest(id: 'same', appPubkey: alpha, bunkerPubkey: bunkerPubkey),
+      );
+    }
+
+    final controller = ManageAppController(App.idOf(alpha, 'other'));
+    addTearDown(controller.dispose);
+    await pumpEventQueue();
+
+    expect(controller.app!.bunkerPubkey, 'other');
+    expect(controller.pendingCount, 1);
+    expect(
+      controller.pendingRequests.single.originalRequest.bunkerPubkey,
+      'other',
+    );
   });
 
   testWidgets('the title bar menu keeps away from the window edge', (

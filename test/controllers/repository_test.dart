@@ -178,7 +178,7 @@ void main() {
         app(appPubkey: 'app1', bunkerPubkey: 'bunker1', name: 'Coracle'),
       ]);
       Repository.bunker.defaultBunkerRelays.add('wss://relay.example.com');
-      repository.appLastUsed = {'app1': 1700000000000};
+      repository.appLastUsed = {App.idOf('app1', 'bunker1'): 1700000000000};
       await repository.saveBunkerState();
       await repository.saveAppLastUsed();
 
@@ -191,7 +191,9 @@ void main() {
       await restored.open(storage);
 
       expect(restored.usersPubkeys, {keyPair.publicKey});
-      expect(restored.appLastUsed, {'app1': 1700000000000});
+      expect(restored.appLastUsed, {
+        App.idOf('app1', 'bunker1'): 1700000000000,
+      });
       expect(Repository.bunker.privateKeys, [keyPair.privateKey]);
       expect(Repository.bunker.defaultBunkerRelays, [
         'wss://relay.example.com',
@@ -202,6 +204,24 @@ void main() {
       expect(restoredApp.bunkerPubkey, 'bunker1');
       expect(restoredApp.name, 'Coracle');
       expect(restoredApp.rules, [Rule(method: 'ping')]);
+    });
+
+    test('the last use saved by app pubkey goes to each app of it', () async {
+      final first = app(appPubkey: 'app1', bunkerPubkey: 'bunker1');
+      final second = app(appPubkey: 'app1', bunkerPubkey: 'bunker2');
+      await storage.writeSettings({
+        SettingKeys.apps: [first.toJson(), second.toJson()],
+        SettingKeys.appLastUsed: {'app1': 1700000000000, 'gone': 1},
+      });
+      setBunkerApps([]);
+
+      final restored = Repository();
+      await restored.open(storage);
+
+      expect(restored.appLastUsed, {
+        first.id: 1700000000000,
+        second.id: 1700000000000,
+      });
     });
 
     test('loading with nothing saved leaves the bunker empty', () async {
@@ -235,22 +255,30 @@ void main() {
         ),
       );
       await putRequest(bunkerRequest(id: 'pending2', appPubkey: 'app2'));
+      await putRequest(
+        bunkerRequest(id: 'sameKey', appPubkey: 'app1', bunkerPubkey: 'other'),
+      );
     });
 
     test('removeApp deletes the app and only its requests', () async {
-      final removed = app(appPubkey: 'app1', bunkerPubkey: 'bunker1');
-      final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker2');
-      setBunkerApps([removed, kept]);
+      // the bunker key of the requests of bunkerRequest
+      final removed = app(appPubkey: 'app1', bunkerPubkey: 'bunker');
+      final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker');
+      final sameKey = app(appPubkey: 'app1', bunkerPubkey: 'other');
+      setBunkerApps([removed, kept, sameKey]);
       await repository.saveApps();
 
       await repository.removeApp(removed);
 
-      expect(Repository.bunker.apps, [kept]);
+      expect(Repository.bunker.apps, [kept, sameKey]);
       final savedApps =
           (await storage.readSettings())[SettingKeys.apps] as List;
-      expect(savedApps.map((app) => app['appPubkey']), ['app2']);
+      expect(savedApps.map((app) => app['bunkerPubkey']), ['bunker', 'other']);
       final remaining = await repository.requestLog.find(const RequestQuery());
-      expect(remaining.map((r) => r.originalRequest.id), ['pending2']);
+      expect(
+        remaining.map((r) => r.originalRequest.id),
+        unorderedEquals(['pending2', 'sameKey']),
+      );
     });
   });
 

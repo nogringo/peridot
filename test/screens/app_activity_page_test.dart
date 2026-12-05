@@ -19,6 +19,7 @@ import '../helpers/test_app.dart';
 final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
+final alphaId = App.idOf(alpha, 'bunker');
 
 Future<void> putRequests(WidgetTester tester) async {
   final requests = [
@@ -42,7 +43,7 @@ Future<void> putRequests(WidgetTester tester) async {
 
 Future<void> pumpPage(
   WidgetTester tester, {
-  String? appPubkey,
+  String? appId,
   ThemeData? theme,
 }) async {
   // Tall enough to build every request.
@@ -50,7 +51,7 @@ Future<void> pumpPage(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    testApp(AppActivityPage(appPubkey: appPubkey ?? alpha), theme: theme),
+    testApp(AppActivityPage(appId: appId ?? alphaId), theme: theme),
   );
   await settleRequests(tester);
 }
@@ -63,7 +64,7 @@ Future<void> settleRequests(WidgetTester tester) async {
 
 Future<List<BunkerRequestStatus>> statusesLeft(WidgetTester tester) async {
   final left = await tester.runAsync(
-    () => Repository.to.requestLog.find(RequestQuery(appPubkey: alpha)),
+    () => Repository.to.requestLog.find(RequestQuery(appId: alphaId)),
   );
   return [for (final request in left!) request.status];
 }
@@ -204,7 +205,7 @@ void main() {
   });
 
   testWidgets('an unknown app says it was not found', (tester) async {
-    await pumpPage(tester, appPubkey: 'missing');
+    await pumpPage(tester, appId: 'missing');
 
     expect(find.text(l10n.appNotFound), findsOneWidget);
     await drainMetadataRequests(tester);

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
@@ -22,6 +23,7 @@ final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final appPubkey = Bip340.generateKeyPair().publicKey;
 final bunkerPubkey = Bip340.generateKeyPair().publicKey;
+final appId = App.idOf(appPubkey, bunkerPubkey);
 
 void main() {
   setUpAll(() {
@@ -127,6 +129,7 @@ void main() {
       final answered = bunkerRequest(
         id: 'answered',
         appPubkey: appPubkey,
+        bunkerPubkey: bunkerPubkey,
         status: BunkerRequestStatus.processed,
       );
       await tester.runAsync(() => Repository.to.requestLog.put(answered));
@@ -134,7 +137,7 @@ void main() {
       await pumpRouter(
         tester,
         size: const Size(400, 2400),
-        location: AppRoutes.manageApp(appPubkey),
+        location: AppRoutes.manageApp(appId),
       );
 
       await tester.tap(find.text(l10n.seeAll));
@@ -145,7 +148,7 @@ void main() {
       await settle(tester);
       expect(
         AppRoutes.router.state.uri.path,
-        AppRoutes.appActivityRequest(appPubkey, answered.key),
+        AppRoutes.appActivityRequest(appId, answered.key),
       );
 
       await tester.tap(find.byType(BackButton));
@@ -154,7 +157,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await settle(tester);
-      expect(AppRoutes.router.state.uri.path, AppRoutes.manageApp(appPubkey));
+      expect(AppRoutes.router.state.uri.path, AppRoutes.manageApp(appId));
       await unmount(tester);
     });
 
@@ -224,7 +227,7 @@ void main() {
       await pumpRouter(
         tester,
         size: size,
-        location: AppRoutes.manageApp(appPubkey),
+        location: AppRoutes.manageApp(appId),
       );
 
       expect(find.byType(NavigationRail), findsOneWidget);

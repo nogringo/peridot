@@ -160,7 +160,7 @@ class AddApplicationController extends Controller {
         BunkerRequestStatus.blocked,
       ])
         ...await Repository.to.requestLog.find(
-          RequestQuery(appPubkey: app!.appPubkey, status: status),
+          RequestQuery(appId: app!.id, status: status),
         ),
     ];
     for (final req in requests) {

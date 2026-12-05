@@ -37,6 +37,8 @@ class Repository extends Controller {
 
   bool isAppLoaded = false;
   Set<String> usersPubkeys = {};
+
+  /// When each app last got an answer, by [App.id].
   Map<String, int> appLastUsed = {};
 
   /// The accounts of [usersPubkeys] whose key stays in a signer, by pubkey.
@@ -67,14 +69,14 @@ class Repository extends Controller {
     bunker.start();
 
     pendingRequestsSub = bunker.pendingRequestsStream.listen((req) {
+      final app = bunker.getApp(req);
       requestLog.put(
         BunkerRequest(
           originalRequest: req,
+          appId: app?.id,
           status: BunkerRequestStatus.pending,
         ),
       );
-
-      final app = bunker.getApp(req);
 
       final context = AppRoutes.navigatorKey.currentContext;
       if (context != null && context.mounted) {
@@ -89,16 +91,26 @@ class Repository extends Controller {
     });
 
     blockedRequestsSub = bunker.blockedRequestsStream.listen(
-      (answered) => requestLog.putAnswer(answered, BunkerRequestStatus.blocked),
+      (answered) => requestLog.putAnswer(
+        answered,
+        BunkerRequestStatus.blocked,
+        appId: bunker.getApp(answered.request)?.id,
+      ),
     );
 
     processedRequestsSub = bunker.processedRequestsStream.listen((
       answered,
     ) async {
-      await requestLog.putAnswer(answered, BunkerRequestStatus.processed);
+      // gone once it logged out
+      final app = bunker.getApp(answered.request);
+      await requestLog.putAnswer(
+        answered,
+        BunkerRequestStatus.processed,
+        appId: app?.id,
+      );
+      if (app == null) return;
 
-      appLastUsed[answered.request.appPubkey] =
-          DateTime.now().millisecondsSinceEpoch;
+      appLastUsed[app.id] = DateTime.now().millisecondsSinceEpoch;
       await saveAppLastUsed();
     });
   }
@@ -124,7 +136,12 @@ class Repository extends Controller {
       usersPubkeys.addAll(List<String>.from(pubkeys));
     }
     if (settings[SettingKeys.appLastUsed] case final Map lastUsed) {
-      appLastUsed = Map<String, int>.from(lastUsed);
+      appLastUsed = {
+        for (final app in bunker.apps)
+          // saved by app pubkey before apps had an id
+          if ((lastUsed[app.id] ?? lastUsed[app.appPubkey]) case final int time)
+            app.id: time,
+      };
     }
   }
 
@@ -174,7 +191,7 @@ class Repository extends Controller {
 
     await Future.wait([
       saveApps(),
-      requestLog.deleteWhere(RequestQuery(appPubkey: app.appPubkey)),
+      requestLog.deleteWhere(RequestQuery(appId: app.id)),
     ]);
   }
 
@@ -182,7 +199,7 @@ class Repository extends Controller {
   /// unless a narrower rule leaves them to the user.
   Future<void> answerPendingRequests(App app, Rule rule) async {
     final query = RequestQuery(
-      appPubkey: app.appPubkey,
+      appId: app.id,
       status: BunkerRequestStatus.pending,
       command: switch (rule) {
         Rule(:final method, :final kind?) => '$method:$kind',

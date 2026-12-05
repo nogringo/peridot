@@ -18,6 +18,9 @@ class BunkerRequest {
 
   String get key => originalRequest.key;
 
+  /// The [App.id] of the app it came to, which may since be deleted.
+  String appId;
+
   /// When the request came.
   DateTime date;
   BunkerRequestStatus status;
@@ -26,17 +29,35 @@ class BunkerRequest {
   RequestDecision? decision;
   DateTime? answeredAt;
 
+  /// Without [appId], the request came to the app with the key it was sent
+  /// to.
   BunkerRequest({
     required this.originalRequest,
+    String? appId,
     DateTime? date,
     this.status = BunkerRequestStatus.pending,
     this.decision,
     this.answeredAt,
-  }) : date = date ?? DateTime.now();
+  }) : appId =
+           appId ??
+           App.idOf(originalRequest.appPubkey, originalRequest.bunkerPubkey),
+       date = date ?? DateTime.now();
 
-  factory BunkerRequest.fromJson(Map<String, dynamic> json) {
+  /// [apps] find the app of a request saved before the log kept it.
+  factory BunkerRequest.fromJson(
+    Map<String, dynamic> json, {
+    Iterable<App> apps = const [],
+  }) {
+    final originalRequest = Nip46Request.fromJson(json['originalRequest']);
     return BunkerRequest(
-      originalRequest: Nip46Request.fromJson(json['originalRequest']),
+      originalRequest: originalRequest,
+      appId:
+          json['appId'] ??
+          appOf(
+            apps,
+            originalRequest.appPubkey,
+            originalRequest.bunkerPubkey,
+          )?.id,
       date: DateTime.parse(json['date']),
       status: BunkerRequestStatus.values.byName(json['status']),
       decision: switch (json['decision']) {
@@ -55,6 +76,7 @@ class BunkerRequest {
   Map<String, dynamic> toJson() {
     return {
       'originalRequest': originalRequest.toJson(),
+      'appId': appId,
       'date': date.toIso8601String(),
       'status': status.name,
       'decision': ?decision?.toJson(),

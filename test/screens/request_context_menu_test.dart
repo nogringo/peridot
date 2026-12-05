@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -132,7 +133,9 @@ void main() {
     tester,
   ) async {
     await putRequest(tester, request(BunkerRequestStatus.blocked));
-    await tester.pumpWidget(testApp(AppActivityPage(appPubkey: alpha)));
+    await tester.pumpWidget(
+      testApp(AppActivityPage(appId: App.idOf(alpha, 'bunker'))),
+    );
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

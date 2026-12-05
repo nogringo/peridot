@@ -23,7 +23,7 @@ class AppWithRequests {
 }
 
 class HomeController extends Controller {
-  /// [pendingCounts] and [blockedCounts] go by app pubkey.
+  /// [pendingCounts] and [blockedCounts] go by [App.id].
   static List<AppWithRequests> getSortedApps({
     Map<String, int> pendingCounts = const {},
     Map<String, int> blockedCounts = const {},
@@ -43,8 +43,8 @@ class HomeController extends Controller {
       result.add(
         AppWithRequests(
           app: app,
-          pendingCount: pendingCounts[app.appPubkey] ?? 0,
-          blockedCount: blockedCounts[app.appPubkey] ?? 0,
+          pendingCount: pendingCounts[app.id] ?? 0,
+          blockedCount: blockedCounts[app.id] ?? 0,
         ),
       );
     }
@@ -62,8 +62,8 @@ class HomeController extends Controller {
       case AppSortOption.lastUsed:
         final lastUsedMap = Repository.to.appLastUsed;
         result.sort((a, b) {
-          final lastUsedA = lastUsedMap[a.app.appPubkey] ?? 0;
-          final lastUsedB = lastUsedMap[b.app.appPubkey] ?? 0;
+          final lastUsedA = lastUsedMap[a.app.id] ?? 0;
+          final lastUsedB = lastUsedMap[b.app.id] ?? 0;
           return isAscending
               ? lastUsedA.compareTo(lastUsedB)
               : lastUsedB.compareTo(lastUsedA);
@@ -109,11 +109,8 @@ class HomeController extends Controller {
     );
     final blockedCounts = <String, int>{
       for (final app in Repository.bunker.apps)
-        app.appPubkey: await log.count(
-          RequestQuery(
-            appPubkey: app.appPubkey,
-            status: BunkerRequestStatus.blocked,
-          ),
+        app.id: await log.count(
+          RequestQuery(appId: app.id, status: BunkerRequestStatus.blocked),
         ),
     };
     final (logs, logsRead, hasMoreLogs) = await _readLogs(
@@ -125,8 +122,7 @@ class HomeController extends Controller {
     pendingRequests = pending.where(_hasApp).toList();
     _pendingCounts = {};
     for (final req in pendingRequests) {
-      final appPubkey = req.originalRequest.appPubkey;
-      _pendingCounts[appPubkey] = (_pendingCounts[appPubkey] ?? 0) + 1;
+      _pendingCounts[req.appId] = (_pendingCounts[req.appId] ?? 0) + 1;
     }
     _blockedCounts = blockedCounts;
     _updateAppsWithRequests();
@@ -166,7 +162,7 @@ class HomeController extends Controller {
   }
 
   static bool _hasApp(BunkerRequest req) =>
-      Repository.bunker.getApp(req.originalRequest) != null;
+      Repository.bunker.appWithId(req.appId) != null;
 
   void _updateAppsWithRequests() {
     appsWithRequests = getSortedApps(

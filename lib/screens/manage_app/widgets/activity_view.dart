@@ -20,8 +20,7 @@ class ActivityView extends StatelessWidget {
     return PageSection(
       title: l10n.activity,
       action: TextButton(
-        onPressed: () =>
-            context.go(AppRoutes.appActivity(controller.appPubkey)),
+        onPressed: () => context.go(AppRoutes.appActivity(controller.appId)),
         child: Text(l10n.seeAll),
       ),
       child: RequestList(

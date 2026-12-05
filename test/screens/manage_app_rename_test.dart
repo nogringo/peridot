@@ -1,6 +1,7 @@
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
@@ -23,7 +24,9 @@ Future<void> pumpManageApp(WidgetTester tester, String appPubkey) async {
     (_) => Repository.to.update(),
   );
   addTearDown(changes.cancel);
-  await tester.pumpWidget(testApp(ManageAppPage(appPubkey: appPubkey)));
+  await tester.pumpWidget(
+    testApp(ManageAppPage(appId: App.idOf(appPubkey, 'bunker'))),
+  );
   await tester.pump();
 }
 

@@ -26,13 +26,14 @@ class AppRoutes {
   static const String settingsAddPrivkey = '/settings/add-nsec';
   static String backupAccount(String pubkey) =>
       '/settings/backup-account/$pubkey';
-  static String manageApp(String appPubkey) => '/manage-app/$appPubkey';
-  static String appRequest(String appPubkey, String requestKey) =>
-      '/manage-app/$appPubkey/request/$requestKey';
-  static String appActivity(String appPubkey) =>
-      '/manage-app/$appPubkey/activity';
-  static String appActivityRequest(String appPubkey, String requestKey) =>
-      '${appActivity(appPubkey)}/$requestKey';
+
+  /// [appId] is an [App.id].
+  static String manageApp(String appId) => '/manage-app/$appId';
+  static String appRequest(String appId, String requestKey) =>
+      '${manageApp(appId)}/request/$requestKey';
+  static String appActivity(String appId) => '${manageApp(appId)}/activity';
+  static String appActivityRequest(String appId, String requestKey) =>
+      '${appActivity(appId)}/$requestKey';
   static String pendingRequest(String requestKey) => '$requests/$requestKey';
   static String loggedRequest(String requestKey) => '$logs/$requestKey';
 
@@ -72,16 +73,15 @@ class AppRoutes {
                     builder: (context, state) => const AddApplicationPage(),
                   ),
                   GoRoute(
-                    path: 'manage-app/:appPubkey',
-                    builder: (context, state) => ManageAppPage(
-                      appPubkey: state.pathParameters['appPubkey']!,
-                    ),
+                    path: 'manage-app/:appId',
+                    builder: (context, state) =>
+                        ManageAppPage(appId: state.pathParameters['appId']!),
                     routes: [
                       _requestRoute('request/:requestKey'),
                       GoRoute(
                         path: 'activity',
                         builder: (context, state) => AppActivityPage(
-                          appPubkey: state.pathParameters['appPubkey']!,
+                          appId: state.pathParameters['appId']!,
                         ),
                         routes: [_requestRoute(':requestKey')],
                       ),

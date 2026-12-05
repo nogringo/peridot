@@ -314,7 +314,7 @@ class _AppTile extends StatelessWidget {
                     ),
                 ],
               ),
-        onTap: () => context.go(AppRoutes.manageApp(app.app.appPubkey)),
+        onTap: () => context.go(AppRoutes.manageApp(app.app.id)),
       ),
     );
   }

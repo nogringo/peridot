@@ -13,9 +13,10 @@ const _maxWidth = 600.0;
 
 /// Every answered request of an app, by day.
 class AppActivityPage extends StatefulWidget {
-  final String appPubkey;
+  /// See [App.id].
+  final String appId;
 
-  const AppActivityPage({super.key, required this.appPubkey});
+  const AppActivityPage({super.key, required this.appId});
 
   @override
   State<AppActivityPage> createState() => _AppActivityPageState();
@@ -28,7 +29,7 @@ class _AppActivityPageState extends State<AppActivityPage> {
   @override
   void initState() {
     super.initState();
-    controller = AppActivityController(widget.appPubkey);
+    controller = AppActivityController(widget.appId);
     listenable = Listenable.merge([controller, Repository.to]);
   }
 
@@ -66,10 +67,7 @@ class _AppActivityPageState extends State<AppActivityPage> {
       listenable: listenable,
       builder: (context, _) {
         final l10n = AppLocalizations.of(context)!;
-        final hasApp = Repository.bunker.apps.any(
-          (app) => app.appPubkey == widget.appPubkey,
-        );
-        if (!hasApp) {
+        if (Repository.bunker.appWithId(widget.appId) == null) {
           return NotFoundPage(
             title: l10n.appNotFound,
             message: l10n.appNotFoundMessage,

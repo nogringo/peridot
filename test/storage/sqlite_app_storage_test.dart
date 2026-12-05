@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/storage/setting_keys.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -60,7 +61,8 @@ void main() {
                 : BunkerRequestStatus.processed,
           ),
       ];
-      _createVersion1(path(), requests);
+      final toUser = request('toUser', bunkerPubkey: 'user1');
+      _createVersion1(path(), [...requests, toUser]);
 
       var asked = false;
       final storage = await SqliteAppStorage.open(
@@ -72,13 +74,17 @@ void main() {
       );
 
       expect(asked, isFalse);
-      expect(await storage.countRequests(const RequestQuery()), 1100);
+      expect(await storage.countRequests(const RequestQuery()), 1101);
       expect(
         await storage.countRequests(
           const RequestQuery(status: BunkerRequestStatus.pending),
         ),
-        550,
+        551,
       );
+      final ofListeningApp = await storage.findRequests(
+        RequestQuery(appId: listeningApp.id),
+      );
+      expect(idsOf(ofListeningApp), ['toUser']);
       final moved = await storage.getRequest(requests[1099].key);
       expect(moved!.originalRequest.id, 'req1099');
       expect(moved.status, BunkerRequestStatus.processed);
@@ -104,6 +110,10 @@ void _createVersion1(String path, List<BunkerRequest> requests) {
     CREATE INDEX requests_by_app ON requests (app_pubkey, status, date);
     CREATE INDEX requests_by_status ON requests (status, date);
   ''');
+  db.execute('INSERT INTO settings VALUES (?, ?)', [
+    SettingKeys.apps,
+    jsonEncode([listeningApp.toJson()]),
+  ]);
   final insert = db.prepare('INSERT INTO requests VALUES (?, ?, ?, ?, ?, ?)');
   for (final request in requests) {
     insert.execute([
@@ -112,7 +122,7 @@ void _createVersion1(String path, List<BunkerRequest> requests) {
       request.status.name,
       commandOf(request),
       request.date.microsecondsSinceEpoch,
-      jsonEncode(request.toJson()),
+      jsonEncode(version1Json(request)),
     ]);
   }
   insert.close();

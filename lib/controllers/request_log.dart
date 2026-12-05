@@ -27,17 +27,20 @@ class RequestLog extends Controller {
     update();
   }
 
-  /// Saves the answer to a request, which keeps the date it came if it was
-  /// pending.
+  /// Saves the answer to a request, which keeps the date it came and its app
+  /// if it was pending. Otherwise it came to the app of [appId], see
+  /// [BunkerRequest.appId].
   Future<void> putAnswer(
     AnsweredRequest answered,
-    BunkerRequestStatus status,
-  ) async {
+    BunkerRequestStatus status, {
+    String? appId,
+  }) async {
     final (:request, :decision) = answered;
     final pending = await get(request.key);
     await put(
       BunkerRequest(
         originalRequest: request,
+        appId: pending?.appId ?? appId,
         date: pending?.date,
         status: status,
         decision: decision,

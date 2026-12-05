@@ -36,11 +36,29 @@ enum AuthorisationMode {
   };
 }
 
+/// The app of [apps] that a request from [appPubkey] to [bunkerPubkey] is for.
+App? appOf(Iterable<App> apps, String appPubkey, String bunkerPubkey) => apps
+    .where(
+      (app) =>
+          app.appPubkey == appPubkey &&
+          (app.bunkerPubkey == bunkerPubkey ||
+              (app.listenOnUserPubkey && app.userPubkey == bunkerPubkey)),
+    )
+    .firstOrNull;
+
 /// A connected app. It cannot change: give a [copyWith] to the `updateApp` of
 /// the bunker.
 class App {
   final String appPubkey;
   final String bunkerPubkey;
+
+  /// Tells apps apart, which [appPubkey] alone does not: a client can connect
+  /// twice with the same key.
+  String get id => idOf(appPubkey, bunkerPubkey);
+
+  static String idOf(String appPubkey, String bunkerPubkey) =>
+      '$appPubkey-$bunkerPubkey';
+
   final String userPubkey;
   final String? name;
   final List<String> relays;
