@@ -1,0 +1,112 @@
+import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/l10n/app_localizations_en.dart';
+import 'package:peridot/screens/home/destinations/applications_view.dart';
+import 'package:peridot/screens/home/home_controller.dart';
+import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
+
+import '../helpers/fixtures.dart';
+import '../helpers/test_app.dart';
+
+final l10n = AppLocalizationsEn();
+final first = Bip340.generateKeyPair().publicKey;
+final second = Bip340.generateKeyPair().publicKey;
+
+String menuLabel(String pubkey) =>
+    '${Npub(pubkey).encode().substring(0, 16)}...';
+
+Finder menuItem(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+);
+
+Future<void> pumpApplications(WidgetTester tester) async {
+  // As wide as the list gets, so the filter ends the header by the edge.
+  tester.view.physicalSize = const Size(homeTabMaxWidth, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final controller = HomeController()
+    ..appsWithRequests = HomeController.getSortedApps();
+  await tester.pumpWidget(
+    testApp(Scaffold(body: ApplicationsView(controller: controller))),
+  );
+}
+
+Future<void> openFilter(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.filter_list));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUpAll(() {
+    setUpRepositoryDependencies();
+    Repository.to = Repository();
+  });
+
+  setUp(() async {
+    await Repository.to.open(SqliteAppStorage.inMemory());
+    Repository.to.usersPubkeys = {first, second};
+    setBunkerApps([
+      app(
+        appPubkey: 'app1',
+        bunkerPubkey: 'bunker',
+        userPubkey: first,
+      ).copyWith(name: 'Alpha'),
+      app(
+        appPubkey: 'app2',
+        bunkerPubkey: 'bunker',
+        userPubkey: second,
+      ).copyWith(name: 'Beta'),
+    ]);
+  });
+
+  testWidgets('the menu keeps away from the window edge', (tester) async {
+    await pumpApplications(tester);
+    await openFilter(tester);
+
+    final item = tester.getRect(menuItem(menuLabel(second)));
+    expect(item.right, lessThanOrEqualTo(homeTabMaxWidth - 8));
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('shows the apps of the checked account', (tester) async {
+    await pumpApplications(tester);
+    await openFilter(tester);
+
+    await tester.tap(find.text(menuLabel(second)));
+    await tester.pumpAndSettle();
+    expect(find.text('Alpha'), findsNothing);
+    expect(find.text('Beta'), findsOneWidget);
+
+    await openFilter(tester);
+    bool isChecked(String label) =>
+        tester.widget<CheckedPopupMenuItem<String>>(menuItem(label)).checked;
+    expect(isChecked(l10n.allAccounts), isFalse);
+    expect(isChecked(menuLabel(second)), isTrue);
+
+    await tester.tap(find.text(l10n.allAccounts).last);
+    await tester.pumpAndSettle();
+    expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Beta'), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('closing the menu keeps the filter', (tester) async {
+    await pumpApplications(tester);
+    await openFilter(tester);
+    await tester.tap(find.text(menuLabel(second)));
+    await tester.pumpAndSettle();
+
+    await openFilter(tester);
+    await tester.tapAt(const Offset(10, 700));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Alpha'), findsNothing);
+    expect(find.text('Beta'), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+}

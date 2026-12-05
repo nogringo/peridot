@@ -176,64 +176,88 @@ class ApplicationsView extends StatelessWidget {
     );
   }
 
+  /// The value of "All accounts": showMenu gives null when it is dismissed.
+  static const _allAccounts = '';
+
   Widget _buildAccountFilter(
     BuildContext context,
     HomeController c,
     AppLocalizations l10n,
   ) {
-    final accounts = Repository.to.usersPubkeys.toList();
+    return Builder(
+      builder: (buttonContext) => TextButton.icon(
+        onPressed: () => _openAccountFilter(buttonContext, c, l10n),
+        icon: Icon(Icons.filter_list, size: 20),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              c.filterByAccount == null
+                  ? l10n.allAccounts
+                  : _shortenPubkey(c.filterByAccount!),
+            ),
+            Icon(Icons.arrow_drop_down, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
 
-    return MenuAnchor(
-      builder: (context, controller, child) {
-        return TextButton.icon(
-          onPressed: () {
-            if (controller.isOpen) {
-              controller.close();
-            } else {
-              controller.open();
-            }
-          },
-          icon: Icon(Icons.filter_list, size: 20),
-          label: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                c.filterByAccount == null
-                    ? l10n.allAccounts
-                    : _shortenPubkey(c.filterByAccount!),
-              ),
-              Icon(Icons.arrow_drop_down, size: 20),
-            ],
+  /// Opens under the button a popup menu, which, unlike a MenuAnchor menu,
+  /// keeps away from the edge of the window.
+  Future<void> _openAccountFilter(
+    BuildContext buttonContext,
+    HomeController c,
+    AppLocalizations l10n,
+  ) async {
+    final button = buttonContext.findRenderObject()! as RenderBox;
+    final overlay =
+        Navigator.of(buttonContext).overlay!.context.findRenderObject()!
+            as RenderBox;
+    final selected = await showMenu<String>(
+      context: buttonContext,
+      position: RelativeRect.fromRect(
+        Rect.fromPoints(
+          button.localToGlobal(
+            button.size.bottomLeft(Offset.zero),
+            ancestor: overlay,
           ),
-        );
-      },
-      menuChildren: [
-        MenuItemButton(
-          onPressed: () => c.setFilterByAccount(null),
-          leadingIcon: c.filterByAccount == null
-              ? Icon(Icons.check, size: 20)
-              : SizedBox(width: 20),
+          button.localToGlobal(
+            button.size.bottomRight(Offset.zero),
+            ancestor: overlay,
+          ),
+        ),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        CheckedPopupMenuItem(
+          value: _allAccounts,
+          checked: c.filterByAccount == null,
           child: Text(l10n.allAccounts),
         ),
-        Divider(),
-        ...accounts.map(
-          (pubkey) => MenuItemButton(
-            onPressed: () => c.setFilterByAccount(pubkey),
-            leadingIcon: c.filterByAccount == pubkey
-                ? Icon(Icons.check, size: 20)
-                : SizedBox(width: 20),
+        PopupMenuDivider(),
+        for (final pubkey in Repository.to.usersPubkeys)
+          CheckedPopupMenuItem(
+            value: pubkey,
+            checked: c.filterByAccount == pubkey,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 ProfilePicture(pubkey: pubkey, radius: 12),
                 SizedBox(width: 8),
-                Text('${Npub(pubkey).encode().substring(0, 16)}...'),
+                Flexible(
+                  child: Text(
+                    '${Npub(pubkey).encode().substring(0, 16)}...',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
             ),
           ),
-        ),
       ],
     );
+    if (selected == null) return;
+    c.setFilterByAccount(selected == _allAccounts ? null : selected);
   }
 
   String _shortenPubkey(String pubkey) {
