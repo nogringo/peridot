@@ -36,9 +36,7 @@ void main() {
     expect(find.text('Show all levels'), findsNothing);
   });
 
-  testWidgets('shows fully trust when it is the current level', (
-    tester,
-  ) async {
+  testWidgets('shows fully trust when it is the current level', (tester) async {
     await pumpPicker(tester, AuthorisationMode.fullyTrust);
 
     expect(find.text('Fully trust'), findsOneWidget);
