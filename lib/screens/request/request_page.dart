@@ -14,7 +14,7 @@ import 'package:peridot/screens/request/widgets/values_table.dart';
 import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
 import 'package:peridot/screens/request/widgets/warning_banner_view.dart';
 import 'package:peridot/routes/app_routes.dart';
-import 'package:peridot/utils/nostr_kinds.dart';
+import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:peridot/utils/translate_permission.dart';
@@ -24,6 +24,7 @@ import 'package:peridot/widgets/details_table.dart';
 import 'package:peridot/widgets/folded_area.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 import 'package:peridot/widgets/page_section.dart';
+import 'package:peridot/widgets/rule_details.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
 class RequestPage extends StatefulWidget {
@@ -61,7 +62,8 @@ class _RequestPageState extends State<RequestPage> {
         final app = c.app;
         final request = c.request!.originalRequest;
         // The bunker ignores the requests of a deleted app.
-        final canAnswer = app != null && !c.isRequestProcessed;
+        final hasActions =
+            app != null && (!c.isRequestProcessed || c.canCreateRule);
         return Scaffold(
           appBar: AppBar(
             title: app == null
@@ -151,7 +153,7 @@ class _RequestPageState extends State<RequestPage> {
                       ],
                     ),
                   ),
-                  if (canAnswer)
+                  if (hasActions)
                     DecoratedBox(
                       decoration: BoxDecoration(
                         border: Border(
@@ -190,22 +192,15 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final request = controller.request!;
     final method = request.originalRequest.command.method;
     final kind = controller.eventKind;
     final app = controller.app;
 
-    final String? details;
-    if (kind != null) {
-      final description = NostrKinds.getDescription(context, kind);
-      details = description == l10n.unknownEventKind(kind)
-          ? description
-          : l10n.kindWithNumber(description, kind);
-    } else {
-      details = describePermission(context, method);
-    }
+    final details = kind != null
+        ? describeKind(context, kind)
+        : describePermission(context, method);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -382,6 +377,9 @@ class _DecisionView extends StatelessWidget {
     final theme = Theme.of(context);
     final reason = switch (decision.reason) {
       DecisionReason.user => null,
+      DecisionReason.rule => l10n.decisionRule(
+        ruleTitle(context, decision.rule!),
+      ),
       DecisionReason.permission => l10n.decisionPermission(
         translatePermission(context, decision.permission!),
       ),
@@ -405,6 +403,8 @@ class _DecisionView extends StatelessWidget {
           reason,
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
+        if (decision.rule case final rule? when RuleDetails.hasDetails(rule))
+          RuleDetails(rule: rule),
       ],
     );
   }

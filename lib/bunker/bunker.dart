@@ -9,7 +9,7 @@ import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_parser.dart';
 import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
-import 'package:peridot/bunker/permission.dart';
+import 'package:peridot/bunker/rule.dart';
 import 'package:peridot/utils/generate_secret.dart';
 
 export 'package:peridot/bunker/app.dart';
@@ -17,7 +17,7 @@ export 'package:peridot/bunker/bunker_url.dart';
 export 'package:peridot/bunker/decision.dart';
 export 'package:peridot/bunker/nip46_request.dart';
 export 'package:peridot/bunker/nostr_connect_url.dart';
-export 'package:peridot/bunker/permission.dart';
+export 'package:peridot/bunker/rule.dart';
 
 class Bunker {
   final RelayReqs _relayReqs;
@@ -106,41 +106,30 @@ class Bunker {
     }
   }
 
-  /// Allows [command] for [app] from now on, such as `sign_event:1`, or
-  /// `sign_event` for the kinds without a permission of their own.
-  void allowForever({required String command, required App app}) =>
-      _setPermission(app, command, isAllowed: true);
+  /// Gives [rule] to [app], in place of the rule with the same conditions or
+  /// of [replacing], such as a rule the user edited. The pending requests it
+  /// decides wait for [answerAsDecided].
+  void setRule({required App app, required Rule rule, Rule? replacing}) =>
+      _editApp(app, (current) {
+        bool replaced(Rule existing) =>
+            existing.hasSameConditions(rule) ||
+            (replacing != null && existing.hasSameConditions(replacing));
+        final index = current.rules.indexWhere(replaced);
+        final rules = [...current.rules.where((e) => !replaced(e))];
+        rules.insert(index == -1 ? rules.length : index, rule);
+        return current.copyWith(rules: rules);
+      });
 
-  /// Refuses [command] for [app] from now on, see [allowForever].
-  void rejectForever({required String command, required App app}) =>
-      _setPermission(app, command, isAllowed: false);
-
-  /// Removes the permission of [command] from [app], so that its
-  /// [App.authorisationMode] decides again.
-  void forgetPermission({required String command, required App app}) =>
-      _editApp(
-        app,
-        (current) => current.copyWith(
-          permissions: [
-            for (final permission in current.permissions)
-              if (permission.command != command) permission,
-          ],
-        ),
-      );
-
-  void _setPermission(App app, String command, {required bool isAllowed}) {
-    final permission = Permission(command: command, isAllowed: isAllowed);
-    _editApp(app, (current) {
-      final isNew = current.getMatchingPermissions(command).isEmpty;
-      return current.copyWith(
-        permissions: [
-          for (final existing in current.permissions)
-            existing.command == command ? permission : existing,
-          if (isNew) permission,
-        ],
-      );
-    });
-  }
+  /// Removes the rule of [app] that has the conditions of [rule].
+  void removeRule({required App app, required Rule rule}) => _editApp(
+    app,
+    (current) => current.copyWith(
+      rules: [
+        for (final existing in current.rules)
+          if (!existing.hasSameConditions(rule)) existing,
+      ],
+    ),
+  );
 
   void addPrivateKey(String privateKey) {
     _keepPrivateKey(privateKey);
@@ -414,19 +403,34 @@ class Bunker {
       return;
     }
 
-    final command = request.commandString;
-    switch (app.decide(command)) {
+    if (!await _answerAsDecided(request, app)) {
+      _emit(_pendingRequestsController, request);
+    }
+  }
+
+  /// Answers [request], a pending one, if the settings of its app decide it
+  /// now, such as with a rule given since. Returns whether they did.
+  Future<bool> answerAsDecided(Nip46Request request) async {
+    final app = getApp(request);
+    // a disabled app refuses everything: its pending requests wait for it
+    if (app == null || !app.isEnabled) return false;
+    return _answerAsDecided(request, app);
+  }
+
+  Future<bool> _answerAsDecided(Nip46Request request, App app) async {
+    switch (app.decide(request)) {
       case null:
-        _emit(_pendingRequestsController, request);
+        return false;
       case (isAllowed: false, :final decision):
         await rejectRequest(
           request,
           decision: decision,
-          error: 'Permission denied for $command',
+          error: 'Permission denied for ${request.commandString}',
         );
       case (isAllowed: true, :final decision):
         await processRequest(request, decision: decision);
     }
+    return true;
   }
 
   bool _skipsPermissions(Nip46Request request, App app) =>
@@ -615,13 +619,14 @@ class Bunker {
   }
 
   /// Adds the app of [nostrConnect] to [apps] and sends it the connect
-  /// response. The app only gets [permissions]: show the
+  /// response. The app only gets [rules]: show the
   /// [NostrConnectUrl.requestedPermissions] to the user and pass the accepted
-  /// ones. Its requests are answered while the bunker is started.
+  /// ones, see [Rule.fromPermission]. Its requests are answered while the
+  /// bunker is started.
   Future<App> connectApp({
     required String userPubkey,
     required NostrConnectUrl nostrConnect,
-    List<Permission> permissions = const [],
+    List<Rule> rules = const [],
     String? appName,
     AuthorisationMode appAuthorisationMode = AuthorisationMode.alwaysAsk,
     bool enableApp = false,
@@ -637,7 +642,7 @@ class Bunker {
       bunkerPubkey: bunkerSigner.publicKey,
       userPubkey: userPubkey,
       relays: nostrConnect.relays,
-      permissions: permissions,
+      rules: rules,
       name: appName ?? nostrConnect.name,
       authorisationMode: appAuthorisationMode,
       isEnabled: enableApp,
@@ -710,10 +715,9 @@ class Bunker {
         userPubkey: userPubkey,
         name: appName ?? connectClientName(message.params),
         relays: bunkerUrl.relays,
-        permissions: const [
-          Permission(command: "connect"),
-          Permission(command: "get_public_key"),
-          Permission(command: "ping"),
+        rules: [
+          for (final method in ["connect", "get_public_key", "ping"])
+            Rule(method: method),
         ],
         authorisationMode: appAuthorisationMode,
         isEnabled: enableApp,
@@ -810,7 +814,7 @@ extension on App {
     name: name,
     relays: relays,
     previousRelays: previousRelays,
-    permissions: permissions,
+    rules: rules,
     authorisationMode: authorisationMode,
     isEnabled: isEnabled,
     removeClientTag: removeClientTag,

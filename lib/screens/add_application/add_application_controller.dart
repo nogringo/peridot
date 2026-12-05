@@ -112,9 +112,9 @@ class AddApplicationController extends Controller {
       userPubkey: selectedPubkey,
       nostrConnect: nostrConnect,
       // Granted until the user turns them off on the next step
-      permissions: [
-        for (final command in nostrConnect.requestedPermissions)
-          Permission(command: command),
+      rules: [
+        for (final permission in nostrConnect.requestedPermissions)
+          Rule.fromPermission(permission),
       ],
     );
 
@@ -132,13 +132,15 @@ class AddApplicationController extends Controller {
     update();
   }
 
-  void togglePermission(Permission permission) {
+  void toggleRule(Rule rule) {
     if (app == null) return;
-    if (permission.isAllowed) {
-      Repository.bunker.rejectForever(command: permission.command, app: app!);
-    } else {
-      Repository.bunker.allowForever(command: permission.command, app: app!);
-    }
+    final action = rule.action == RuleAction.allow
+        ? RuleAction.reject
+        : RuleAction.allow;
+    Repository.bunker.setRule(
+      app: app!,
+      rule: rule.copyWith(action: action),
+    );
     _reloadApp();
     update();
   }
@@ -166,10 +168,7 @@ class AddApplicationController extends Controller {
     ];
     for (final req in requests) {
       final request = req.originalRequest;
-      if (app!.decide(request.commandString) case (
-        isAllowed: true,
-        :final decision,
-      )) {
+      if (app!.decide(request) case (isAllowed: true, :final decision)) {
         Repository.bunker.processRequest(request, decision: decision);
       }
     }

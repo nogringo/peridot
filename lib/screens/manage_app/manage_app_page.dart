@@ -7,7 +7,7 @@ import 'package:peridot/screens/manage_app/widgets/advanced_view.dart';
 import 'package:peridot/screens/manage_app/widgets/connected_account_view.dart';
 import 'package:peridot/screens/manage_app/widgets/disabled_app_banner.dart';
 import 'package:peridot/screens/manage_app/widgets/pending_requests_view.dart';
-import 'package:peridot/screens/manage_app/widgets/permissions_view.dart';
+import 'package:peridot/screens/manage_app/widgets/rules_view.dart';
 import 'package:peridot/screens/manage_app/widgets/trust_level_view.dart';
 import 'package:peridot/widgets/app_menu.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
@@ -78,7 +78,7 @@ class _ManageAppPageState extends State<ManageAppPage> {
               PendingRequestsView(controller: controller),
               ConnectedAccountView(controller: controller),
               TrustLevelView(controller: controller),
-              PermissionsView(controller: controller),
+              RulesView(controller: controller),
               ActivityView(controller: controller),
               AdvancedView(controller: controller),
             ],

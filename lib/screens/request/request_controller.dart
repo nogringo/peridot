@@ -7,6 +7,7 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/utils/json_lines.dart';
+import 'package:peridot/widgets/rule_dialog.dart';
 
 class RequestController extends Controller {
   BunkerRequest? request;
@@ -31,6 +32,12 @@ class RequestController extends Controller {
   bool get isRequestBlocked => request!.status == BunkerRequestStatus.blocked;
   bool get isRequestProcessed =>
       request!.status == BunkerRequestStatus.processed;
+
+  /// The bunker answers these commands without looking at the rules.
+  bool get canCreateRule => switch (request!.originalRequest.command) {
+    Nip46Commands.switchRelays || Nip46Commands.logout => false,
+    _ => true,
+  };
 
   int? get eventKind => switch (event?['kind']) {
     final int kind => kind,
@@ -146,6 +153,28 @@ class RequestController extends Controller {
       request!.originalRequest,
       decision: RequestDecision.user,
     );
+  }
+
+  /// Opens the editor of a new rule, filled with the values of the request.
+  Future<void> createRule(BuildContext context) async {
+    final original = request!.originalRequest;
+    final rule = await showDialog<Rule>(
+      context: context,
+      builder: (_) => RuleDialog(
+        rule: Rule.forRequest(original),
+        isNew: true,
+        appName: this.app?.name,
+      ),
+    );
+    final app = this.app;
+    if (rule == null || app == null || !context.mounted) return;
+
+    Repository.bunker.setRule(app: app, rule: rule);
+    final edited = this.app!;
+    final answersThis =
+        isRequestPending && edited.isEnabled && edited.decide(original) != null;
+    if (answersThis) Navigator.pop(context);
+    await Repository.to.answerPendingRequests(edited, rule);
   }
 
   Future<void> deleteRequest(BuildContext context) async {

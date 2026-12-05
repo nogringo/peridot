@@ -178,6 +178,40 @@ class Repository extends Controller {
     ]);
   }
 
+  /// Answers the pending requests of [app] that [rule], given since, matches,
+  /// unless a narrower rule leaves them to the user.
+  Future<void> answerPendingRequests(App app, Rule rule) async {
+    final query = RequestQuery(
+      appPubkey: app.appPubkey,
+      status: BunkerRequestStatus.pending,
+      command: switch (rule) {
+        Rule(:final method, :final kind?) => '$method:$kind',
+        // the log keeps the kind of every sign_event in its command
+        Rule(method: 'sign_event') => null,
+        Rule(:final method) => method,
+      },
+    );
+
+    // Read before answering, which moves requests out of the query.
+    final matching = <Nip46Request>[];
+    const pageSize = 100;
+    for (var offset = 0; ; offset += pageSize) {
+      final page = await requestLog.find(
+        query,
+        offset: offset,
+        limit: pageSize,
+      );
+      for (final request in page) {
+        if (rule.matches(request.originalRequest)) {
+          matching.add(request.originalRequest);
+        }
+      }
+      if (page.length < pageSize) break;
+    }
+
+    await Future.wait(matching.map(bunker.answerAsDecided));
+  }
+
   Future<void> saveApps() =>
       storage.writeSettings({SettingKeys.apps: _appsJson()});
 

@@ -22,6 +22,7 @@ import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/widgets/not_found_page.dart';
+import 'package:peridot/widgets/profile.dart' show shortNpub;
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
@@ -371,7 +372,9 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
-    testWidgets('a processed request can only be deleted', (tester) async {
+    testWidgets('a processed request can only be deleted or made a rule', (
+      tester,
+    ) async {
       await pumpRequestPage(
         tester,
         request: signEventRequest(status: BunkerRequestStatus.processed),
@@ -379,8 +382,132 @@ void main() {
 
       expect(find.text(l10n.allowed), findsOneWidget);
       expect(find.byTooltip(l10n.delete), findsOneWidget);
+      expect(find.text(l10n.createRule), findsOneWidget);
       expect(find.text(l10n.allow), findsNothing);
       expect(find.text(l10n.reject), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a new rule keeps the d tag of an addressable event', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.create));
+      await tester.pumpAndSettle();
+
+      expect(
+        Repository.bunker.apps.first.rules,
+        contains(
+          Rule(
+            method: 'sign_event',
+            kind: 30078,
+            tags: [
+              ['d', 'seen_notifications_at'],
+            ],
+          ),
+        ),
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a new rule leaves out what only this request has', (
+      tester,
+    ) async {
+      final reaction = signEventJson(
+        kind: 7,
+        content: '+',
+        tags: [
+          ['e', 'a' * 64, 'wss://relay.example.com'],
+          ['p', 'b' * 64],
+        ],
+      );
+      await pumpRequestPage(tester, request: signEventRequest(json: reaction));
+
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(l10n.ruleSubject(l10n.permission_sign_event, 'Alpha')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'aaaaaaaa...aaaa  wss://relay.example.com',
+          findRichText: true,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(shortNpub('b' * 64), findRichText: true),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          l10n.ruleSummaryAllow(
+            '${l10n.kindWithNumber(l10n.reaction, 7)}, '
+            '${l10n.ruleAnyTags}, ${l10n.ruleAnyContent}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(l10n.create));
+      await tester.pumpAndSettle();
+
+      expect(
+        Repository.bunker.apps.first.rules,
+        contains(Rule(method: 'sign_event', kind: 7)),
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a rule that allows signing any event warns about it', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.ruleAnswersPending), findsOneWidget);
+
+      await tester.tap(find.text(l10n.ruleKind));
+      await tester.tap(find.text(l10n.ruleTag('d')));
+      await tester.pump();
+      expect(find.text(l10n.ruleAllowsAnyEvent), findsOneWidget);
+      expect(find.text(l10n.ruleAnswersPending), findsNothing);
+      expect(
+        find.text(
+          l10n.ruleSummaryAllow(
+            '${l10n.ruleAnyKind}, ${l10n.ruleAnyTags}, ${l10n.ruleAnyContent}',
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(l10n.reject).last);
+      await tester.pump();
+      expect(find.text(l10n.ruleAllowsAnyEvent), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an ask rule leaves the pending requests to the user', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.ruleAsk));
+      await tester.pump();
+
+      expect(find.text(l10n.ruleAnswersPending), findsNothing);
+      expect(
+        find.text(
+          l10n.ruleSummaryAsk(
+            '${l10n.kindWithNumber(l10n.applicationSpecificData, 30078)}, '
+            '${l10n.ruleSomeTags(1)}, ${l10n.ruleAnyContent}',
+          ),
+        ),
+        findsOneWidget,
+      );
       await drainMetadataRequests(tester);
     });
 
@@ -412,6 +539,34 @@ void main() {
         find.text(l10n.decisionPermission(l10n.permission_sign_event)),
         findsOneWidget,
       );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an answer from a rule names the rule and its conditions', (
+      tester,
+    ) async {
+      final request = signEventRequest(status: BunkerRequestStatus.processed)
+        ..decision = RequestDecision.rule(
+          Rule(
+            method: 'sign_event',
+            kind: 30078,
+            tags: [
+              ['d', 'seen_notifications_at'],
+            ],
+          ),
+        );
+      request.answeredAt = request.date;
+      await pumpRequestPage(tester, request: request);
+
+      expect(
+        find.text(
+          l10n.decisionRule(
+            '${l10n.permission_sign_event}: ${l10n.applicationSpecificData}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.ruleTag('d')), findsOneWidget);
       await drainMetadataRequests(tester);
     });
 

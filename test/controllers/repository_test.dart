@@ -6,6 +6,7 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip55/dostr_nip55.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -200,7 +201,7 @@ void main() {
       expect(restoredApp.appPubkey, 'app1');
       expect(restoredApp.bunkerPubkey, 'bunker1');
       expect(restoredApp.name, 'Coracle');
-      expect(restoredApp.permissions.single.command, 'ping');
+      expect(restoredApp.rules, [Rule(method: 'ping')]);
     });
 
     test('loading with nothing saved leaves the bunker empty', () async {
@@ -250,6 +251,50 @@ void main() {
       expect(savedApps.map((app) => app['appPubkey']), ['app2']);
       final remaining = await repository.requestLog.find(const RequestQuery());
       expect(remaining.map((r) => r.originalRequest.id), ['pending2']);
+    });
+  });
+
+  group('rules', () {
+    test('a new rule answers the pending requests it matches', () async {
+      setBunkerApps([
+        // the bunker key of the requests of bunkerRequest
+        app(appPubkey: 'app1', bunkerPubkey: 'bunker'),
+        app(appPubkey: 'app2', bunkerPubkey: 'bunker'),
+      ]);
+      final app1 = Repository.bunker.apps.first;
+      Repository.bunker.enableApp(app1);
+      Repository.bunker.enableApp(Repository.bunker.apps.last);
+
+      String event(int kind) => jsonEncode({'kind': kind, 'content': ''});
+      for (final (id, appPubkey, kind) in [
+        ('note', 'app1', 1),
+        ('reaction', 'app1', 7),
+        ('otherApp', 'app2', 1),
+      ]) {
+        await repository.requestLog.put(
+          bunkerRequest(
+            id: id,
+            appPubkey: appPubkey,
+            command: Nip46Commands.signEvent,
+            params: [event(kind)],
+          ),
+        );
+      }
+      final rejected = <String>[];
+      final sub = Repository.bunker.blockedRequestsStream.listen(
+        (answered) => rejected.add(answered.request.id),
+      );
+      addTearDown(sub.cancel);
+
+      final rule = Rule(
+        method: 'sign_event',
+        kind: 1,
+        action: RuleAction.reject,
+      );
+      Repository.bunker.setRule(app: app1, rule: rule);
+      await repository.answerPendingRequests(app1, rule);
+
+      expect(rejected, ['note']);
     });
   });
 }

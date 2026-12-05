@@ -1,8 +1,9 @@
 import 'package:peridot/bunker/common_commands.dart';
 import 'package:peridot/bunker/decision.dart';
-import 'package:peridot/bunker/permission.dart';
+import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/rule.dart';
 
-/// What happens to a request that no permission of the app allows or refuses:
+/// What happens to a request that no rule of the app decides:
 /// [alwaysAsk] queues it, [allowCommonRequests] runs it when it is one of the
 /// common requests and queues it otherwise, [fullyTrust] runs it.
 enum AuthorisationMode {
@@ -30,7 +31,8 @@ class App {
   /// listening and answering there until the app sends `switch_relays`.
   final List<String> previousRelays;
 
-  final List<Permission> permissions;
+  /// See [decide]. The bunker keeps one rule for each set of conditions.
+  final List<Rule> rules;
   final AuthorisationMode authorisationMode;
   final bool isEnabled;
   final bool removeClientTag;
@@ -47,14 +49,14 @@ class App {
     this.name,
     required List<String> relays,
     List<String> previousRelays = const [],
-    List<Permission> permissions = const [],
+    List<Rule> rules = const [],
     this.authorisationMode = AuthorisationMode.alwaysAsk,
     this.isEnabled = false,
     this.removeClientTag = false,
     this.listenOnUserPubkey = false,
   }) : relays = List.unmodifiable(relays),
        previousRelays = List.unmodifiable(previousRelays),
-       permissions = List.unmodifiable(permissions);
+       rules = List.unmodifiable(rules);
 
   /// [appPubkey] and [bunkerPubkey] stay, since the bunker tells its apps apart
   /// by them. [userPubkey] moves the app to another account. The bunker sets
@@ -63,7 +65,7 @@ class App {
     String? userPubkey,
     String? name,
     List<String>? relays,
-    List<Permission>? permissions,
+    List<Rule>? rules,
     AuthorisationMode? authorisationMode,
     bool? isEnabled,
     bool? removeClientTag,
@@ -75,7 +77,7 @@ class App {
     name: name ?? this.name,
     relays: relays ?? this.relays,
     previousRelays: previousRelays,
-    permissions: permissions ?? this.permissions,
+    rules: rules ?? this.rules,
     authorisationMode: authorisationMode ?? this.authorisationMode,
     isEnabled: isEnabled ?? this.isEnabled,
     removeClientTag: removeClientTag ?? this.removeClientTag,
@@ -90,9 +92,22 @@ class App {
       name: json['name'],
       relays: List<String>.from(json['relays']),
       previousRelays: List<String>.from(json['previousRelays'] ?? const []),
-      permissions: (json['permissions'] as List)
-          .map((permission) => Permission.fromJson(permission))
-          .toList(),
+      rules: switch (json) {
+        {'rules': final List rules} => [
+          for (final rule in rules) Rule.fromJson(rule),
+        ],
+        // saved before permissions became rules
+        {'permissions': final List permissions} => [
+          for (final permission in permissions)
+            Rule.fromPermission(
+              permission['command'],
+              action: permission['isAllowed'] == false
+                  ? RuleAction.reject
+                  : RuleAction.allow,
+            ),
+        ],
+        _ => const [],
+      },
       authorisationMode: AuthorisationMode.fromJson(json['authorisationMode']),
       isEnabled: json['isEnabled'] as bool? ?? false,
       removeClientTag: json['removeClientTag'] as bool? ?? false,
@@ -108,9 +123,7 @@ class App {
       'name': name,
       'relays': relays,
       'previousRelays': previousRelays,
-      'permissions': permissions
-          .map((permission) => permission.toJson())
-          .toList(),
+      'rules': [for (final rule in rules) rule.toJson()],
       'authorisationMode': authorisationMode.name,
       'isEnabled': isEnabled,
       'removeClientTag': removeClientTag,
@@ -118,38 +131,33 @@ class App {
     };
   }
 
-  List<Permission> getMatchingPermissions(String command) {
-    return permissions
-        .where((permission) => permission.command == command)
-        .toList();
-  }
-
-  /// The permissions of [command], or else those of its method: `sign_event`
-  /// applies to `sign_event:1` unless a `sign_event:1` permission exists.
-  List<Permission> _decidingPermissions(String command) {
-    final exact = getMatchingPermissions(command);
-    if (exact.isNotEmpty) return exact;
-    return getMatchingPermissions(command.split(':').first);
-  }
-
-  /// The answer the settings of the app give to [command], null when they
-  /// leave it to the user. A permission comes before the trust level.
-  ({bool isAllowed, RequestDecision decision})? decide(String command) {
+  /// The answer the settings of the app give to [request], null when they
+  /// leave it to the user. The rules come before the trust level, see
+  /// [decidingRule].
+  ({bool isAllowed, RequestDecision decision})? decide(Nip46Request request) {
     if (!isEnabled) {
       return (isAllowed: false, decision: RequestDecision.appDisabled);
     }
 
-    final permissions = _decidingPermissions(command);
-    if (permissions.isNotEmpty) {
-      return (
-        isAllowed: permissions.every((permission) => permission.isAllowed),
-        decision: RequestDecision.permission(permissions.first.command),
-      );
+    if (decidingRule(request) case final rule?) {
+      return switch (rule.action) {
+        RuleAction.allow => (
+          isAllowed: true,
+          decision: RequestDecision.rule(rule),
+        ),
+        RuleAction.reject => (
+          isAllowed: false,
+          decision: RequestDecision.rule(rule),
+        ),
+        RuleAction.ask => null,
+      };
     }
 
     final trusted = switch (authorisationMode) {
       AuthorisationMode.fullyTrust => true,
-      AuthorisationMode.allowCommonRequests => commonCommands.contains(command),
+      AuthorisationMode.allowCommonRequests => commonCommands.contains(
+        request.commandString,
+      ),
       AuthorisationMode.alwaysAsk => false,
     };
     if (!trusted) return null;
@@ -157,5 +165,31 @@ class App {
       isAllowed: true,
       decision: RequestDecision.authorisationMode(authorisationMode),
     );
+  }
+
+  /// The rule that decides [request], null when none matches it. Among the
+  /// rules that match, the narrowest decide: `sign_event` kind 1 over
+  /// `sign_event`. When they disagree, refusing wins over asking, which wins
+  /// over allowing.
+  Rule? decidingRule(Nip46Request request) {
+    final target = Rule.forRequest(request);
+    final matching = [
+      for (final rule in rules)
+        if (rule.covers(target)) rule,
+    ];
+    final narrowest = [
+      for (final rule in matching)
+        if (!matching.any((other) => rule.covers(other) && !other.covers(rule)))
+          rule,
+    ];
+    for (final action in [
+      RuleAction.reject,
+      RuleAction.ask,
+      RuleAction.allow,
+    ]) {
+      final rule = narrowest.where((rule) => rule.action == action).firstOrNull;
+      if (rule != null) return rule;
+    }
+    return null;
   }
 }

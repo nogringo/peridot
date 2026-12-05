@@ -48,14 +48,6 @@
   "@connectedAccount": {
     "description": "Label for the connected account section"
   },
-  "permissions": "Permissions",
-  "@permissions": {
-    "description": "Label for the permissions section"
-  },
-  "noPermissionsSet": "No permissions set",
-  "@noPermissionsSet": {
-    "description": "Message shown when no permissions are set"
-  },
   "removeApp": "Remove {appName}",
   "@removeApp": {
     "description": "Button text to remove an application",
@@ -1817,13 +1809,173 @@
   "@appDisabledMessage": {
     "description": "Banner text under appDisabledTitle"
   },
-  "permissionsDescription": "These choices come before the trust level. Forget one to let the trust level decide again.",
-  "@permissionsDescription": {
-    "description": "Under the permissions title of an app page: what a permission does and what forgetting it does"
+  "rules": "Rules",
+  "@rules": {
+    "description": "Title of the rules of an app on its page: choices of the user that answer some requests of the app on their own"
   },
-  "forgetPermission": "Forget this choice",
-  "@forgetPermission": {
-    "description": "Tooltip of the button that removes a permission of an app, so that its trust level decides again"
+  "rulesDescription": "They come before the trust level. When several match a request, the most precise one decides; if they disagree, refusing wins.",
+  "@rulesDescription": {
+    "description": "Under the rules title of an app page: how the rules and the trust level decide a request"
+  },
+  "noRules": "No rules. Create one from a request of the app.",
+  "@noRules": {
+    "description": "Shown on an app page when the app has no rules"
+  },
+  "createRule": "Create a rule",
+  "@createRule": {
+    "description": "Button of a request page that opens the editor of a new rule, filled with the values of the request"
+  },
+  "newRule": "New rule",
+  "@newRule": {
+    "description": "Title of the dialog that creates a rule"
+  },
+  "editRule": "Edit rule",
+  "@editRule": {
+    "description": "Title of the dialog that edits a rule"
+  },
+  "deleteRule": "Delete rule",
+  "@deleteRule": {
+    "description": "Tooltip of the button that deletes a rule of an app"
+  },
+  "ruleAsk": "Ask",
+  "@ruleAsk": {
+    "description": "Action of a rule that leaves the matching requests to the user, even when the trust level would allow them. Next to Allow and Reject"
+  },
+  "ruleConditions": "Conditions",
+  "@ruleConditions": {
+    "description": "Label above the conditions a request must meet for a rule to apply"
+  },
+  "ruleKind": "Kind",
+  "@ruleKind": {
+    "description": "Condition of a rule on the kind of the event to sign"
+  },
+  "ruleTag": "Tag {name}",
+  "@ruleTag": {
+    "description": "Condition of a rule on a tag of the event to sign",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name of the tag, such as d"
+      }
+    }
+  },
+  "ruleEmptyContent": "Empty",
+  "@ruleEmptyContent": {
+    "description": "Value of the content condition of a rule when the event to sign has no content"
+  },
+  "rulePubkey": "Other party",
+  "@rulePubkey": {
+    "description": "Condition of a rule on the other party of an encryption or a decryption: the recipient or the sender"
+  },
+  "ruleAnswersPending": "Pending requests it matches are answered right away.",
+  "@ruleAnswersPending": {
+    "description": "Under the conditions of a new or edited rule"
+  },
+  "ruleSubject": "{method} for {app}",
+  "@ruleSubject": {
+    "description": "Under the title of the rule dialog: what the rule is about and for which app",
+    "placeholders": {
+      "method": {
+        "type": "String",
+        "description": "The request the rule is about, such as Sign Event"
+      },
+      "app": {
+        "type": "String",
+        "description": "The name of the app, such as jumble.social"
+      }
+    }
+  },
+  "ruleAllowsAnyEvent": "This rule lets the app sign any event, such as your profile, your contacts or deletions.",
+  "@ruleAllowsAnyEvent": {
+    "description": "Warning in the rule dialog when the rule allows signing without a kind condition"
+  },
+  "ruleAllowsAnyMessage": "This rule lets the app read any message encrypted for you.",
+  "@ruleAllowsAnyMessage": {
+    "description": "Warning in the rule dialog when the rule allows decrypting without an other party condition"
+  },
+  "ruleSummaryAllow": "Allowed without asking: {conditions}.",
+  "@ruleSummaryAllow": {
+    "description": "At the bottom of the rule dialog: what an allowing rule matches, without asking the user",
+    "placeholders": {
+      "conditions": {
+        "type": "String",
+        "description": "The conditions of the rule, joined by ruleConditionSeparator, such as: Reaction (kind 7), any tags, any content"
+      }
+    }
+  },
+  "ruleSummaryReject": "Rejected without asking: {conditions}.",
+  "@ruleSummaryReject": {
+    "description": "At the bottom of the rule dialog: what a rejecting rule matches, without asking the user",
+    "placeholders": {
+      "conditions": {
+        "type": "String",
+        "description": "The conditions of the rule, joined by ruleConditionSeparator, such as: Reaction (kind 7), any tags, any content"
+      }
+    }
+  },
+  "ruleSummaryAsk": "You decide every time: {conditions}.",
+  "@ruleSummaryAsk": {
+    "description": "At the bottom of the rule dialog: what an Ask rule matches, left to the user every time",
+    "placeholders": {
+      "conditions": {
+        "type": "String",
+        "description": "The conditions of the rule, joined by ruleConditionSeparator, such as: Reaction (kind 7), any tags, any content"
+      }
+    }
+  },
+  "ruleConditionSeparator": ", ",
+  "@ruleConditionSeparator": {
+    "description": "Between two conditions in the summary of a rule, such as the comma and space in: Reaction (kind 7), any tags"
+  },
+  "ruleAnyKind": "any kind",
+  "@ruleAnyKind": {
+    "description": "In the summary of a rule: it matches events of any kind"
+  },
+  "ruleAnyTags": "any tags",
+  "@ruleAnyTags": {
+    "description": "In the summary of a rule: it matches events whatever their tags"
+  },
+  "ruleSomeTags": "{count, plural, =1{this tag} other{these {count} tags}}",
+  "@ruleSomeTags": {
+    "description": "In the summary of a rule: it matches events that have the checked tags",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many tags the rule keeps"
+      }
+    }
+  },
+  "ruleAnyContent": "any content",
+  "@ruleAnyContent": {
+    "description": "In the summary of a rule: it matches events whatever their content"
+  },
+  "ruleThisContent": "this content",
+  "@ruleThisContent": {
+    "description": "In the summary of a rule: it matches events with exactly the content shown above"
+  },
+  "ruleAnyPubkey": "any other party",
+  "@ruleAnyPubkey": {
+    "description": "In the summary of a rule: it matches an encryption or a decryption with any other party"
+  },
+  "ruleOnePubkey": "other party {name}",
+  "@ruleOnePubkey": {
+    "description": "In the summary of a rule: it matches an encryption or a decryption with one other party",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name of the other party, such as Alice"
+      }
+    }
+  },
+  "decisionRule": "Rule: {rule}",
+  "@decisionRule": {
+    "description": "Why Peridot answered a request on its own: a rule of the app",
+    "placeholders": {
+      "rule": {
+        "type": "String",
+        "description": "A summary of the rule, such as Sign Event: Short Text Note"
+      }
+    }
   },
   "activity": "Activity",
   "@activity": {

@@ -102,6 +102,6 @@ App app({
     userPubkey: userPubkey,
     name: name,
     relays: ['wss://relay.example.com'],
-    permissions: [Permission(command: 'ping')],
+    rules: [Rule(method: 'ping')],
   );
 }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
-import 'package:peridot/widgets/permission_switch_tile.dart';
+import 'package:peridot/widgets/rule_switch_tile.dart';
 import 'package:peridot/widgets/trust_level_picker.dart';
 
 class AppConfigurationView extends StatelessWidget {
@@ -33,16 +33,15 @@ class AppConfigurationView extends StatelessWidget {
             SizedBox(height: 16),
             Text(l10n.requestedPermissions, style: textTheme.titleMedium),
             SizedBox(height: 8),
-            if (app != null && app.permissions.isNotEmpty)
+            if (app != null && app.rules.isNotEmpty)
               Column(
-                children: app.permissions
-                    .map(
-                      (permission) => PermissionSwitchTile(
-                        permission: permission,
-                        onToggle: () => controller.togglePermission(permission),
-                      ),
-                    )
-                    .toList(),
+                children: [
+                  for (final rule in app.rules)
+                    RuleSwitchTile(
+                      rule: rule,
+                      onToggle: () => controller.toggleRule(rule),
+                    ),
+                ],
               )
             else
               Text(

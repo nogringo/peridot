@@ -222,7 +222,7 @@ void main() {
     required String appPubkey,
     required String bunkerPubkey,
     required String userPubkey,
-    List<Permission>? permissions,
+    List<Rule>? rules,
     AuthorisationMode authorisationMode = AuthorisationMode.fullyTrust,
     bool removeClientTag = false,
     bool isEnabled = true,
@@ -232,7 +232,7 @@ void main() {
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
     relays: relays ?? relayUrls,
-    permissions: permissions ?? [],
+    rules: rules ?? [],
     authorisationMode: authorisationMode,
     isEnabled: isEnabled,
     removeClientTag: removeClientTag,
@@ -623,15 +623,18 @@ void main() {
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
       relays: relayUrls,
-      permissions: [
-        Permission(command: "connect"),
-        Permission(command: "sign_event:1"),
-        Permission(command: "ping"),
-        Permission(command: "get_public_key"),
-        Permission(command: "nip04_encrypt"),
-        Permission(command: "nip04_decrypt"),
-        Permission(command: "nip44_encrypt"),
-        Permission(command: "nip44_decrypt"),
+      rules: [
+        for (final permission in [
+          "connect",
+          "sign_event:1",
+          "ping",
+          "get_public_key",
+          "nip04_encrypt",
+          "nip04_decrypt",
+          "nip44_encrypt",
+          "nip44_decrypt",
+        ])
+          Rule.fromPermission(permission),
       ],
       authorisationMode: AuthorisationMode.fullyTrust,
       isEnabled: true,
@@ -667,7 +670,7 @@ void main() {
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
       relays: relayUrls,
-      permissions: [Permission(command: "ping")],
+      rules: [Rule(method: "ping")],
       authorisationMode: AuthorisationMode.fullyTrust,
       isEnabled: true,
     );
@@ -698,50 +701,71 @@ void main() {
     );
   });
 
-  test(
-    "allowForever and rejectForever update an existing permission",
-    () async {
-      final app = App(
-        appPubkey: Bip340.generateKeyPair().publicKey,
-        bunkerPubkey: Bip340.generateKeyPair().publicKey,
-        userPubkey: Bip340.generateKeyPair().publicKey,
-        relays: relayUrls,
-        permissions: [Permission(command: "ping")],
-      );
-      final bunker = createBunker(apps: [app]);
-      var changes = 0;
-      bunker.changes.listen((_) => changes++);
-
-      bunker.rejectForever(command: "ping", app: app);
-      expect(bunker.apps.single.permissions.single.isAllowed, isFalse);
-
-      bunker.allowForever(command: "ping", app: app);
-      expect(bunker.apps.single.permissions.single.isAllowed, isTrue);
-
-      await pumpEventQueue();
-      expect(changes, equals(2));
-    },
-  );
-
-  test("forgetPermission lets the trust level decide again", () async {
+  test("setRule replaces the rule with the same conditions", () async {
     final app = App(
       appPubkey: Bip340.generateKeyPair().publicKey,
       bunkerPubkey: Bip340.generateKeyPair().publicKey,
       userPubkey: Bip340.generateKeyPair().publicKey,
       relays: relayUrls,
-      permissions: [
-        Permission(command: "ping"),
-        Permission(command: "sign_event:1", isAllowed: false),
+      rules: [
+        Rule(method: "ping"),
+        Rule(method: "sign_event", kind: 1),
+      ],
+    );
+    final bunker = createBunker(apps: [app]);
+    var changes = 0;
+    bunker.changes.listen((_) => changes++);
+
+    bunker.setRule(
+      app: app,
+      rule: Rule(method: "ping", action: RuleAction.reject),
+    );
+    expect(bunker.apps.single.rules, [
+      Rule(method: "ping", action: RuleAction.reject),
+      Rule(method: "sign_event", kind: 1),
+    ]);
+
+    bunker.setRule(
+      app: app,
+      rule: Rule(method: "sign_event"),
+      replacing: Rule(method: "sign_event", kind: 1),
+    );
+    bunker.setRule(
+      app: app,
+      rule: Rule(method: "nip44_decrypt"),
+    );
+    expect(bunker.apps.single.rules, [
+      Rule(method: "ping", action: RuleAction.reject),
+      Rule(method: "sign_event"),
+      Rule(method: "nip44_decrypt"),
+    ]);
+
+    await pumpEventQueue();
+    expect(changes, equals(3));
+  });
+
+  test("removeRule lets the trust level decide again", () async {
+    final app = App(
+      appPubkey: Bip340.generateKeyPair().publicKey,
+      bunkerPubkey: Bip340.generateKeyPair().publicKey,
+      userPubkey: Bip340.generateKeyPair().publicKey,
+      relays: relayUrls,
+      rules: [
+        Rule(method: "ping"),
+        Rule(method: "sign_event", kind: 1, action: RuleAction.reject),
       ],
       isEnabled: true,
     );
     final bunker = createBunker(apps: [app]);
 
-    bunker.forgetPermission(command: "sign_event:1", app: app);
+    bunker.removeRule(
+      app: app,
+      rule: Rule(method: "sign_event", kind: 1),
+    );
 
     final edited = bunker.apps.single;
-    expect(edited.permissions.map((p) => p.command), ["ping"]);
-    expect(edited.decide("sign_event:1"), isNull);
+    expect(edited.rules, [Rule(method: "ping")]);
+    expect(edited.decide(signEventRequest(kind: 1)), isNull);
   });
 
   test("Starting twice keeps the bunker started", () async {
@@ -809,7 +833,7 @@ void main() {
             appPubkey: appKeyPair.publicKey,
             bunkerPubkey: bunkerKeyPair.publicKey,
             userPubkey: userKeyPair.publicKey,
-            permissions: [Permission(command: "ping", isAllowed: false)],
+            rules: [Rule(method: "ping", action: RuleAction.reject)],
             authorisationMode: AuthorisationMode.alwaysAsk,
           ),
         ],
@@ -840,7 +864,9 @@ void main() {
       expect(blocked?["error"], contains("ping"));
       expect(
         blockedRequests.single.decision,
-        equals(const RequestDecision.permission("ping")),
+        equals(
+          RequestDecision.rule(Rule(method: "ping", action: RuleAction.reject)),
+        ),
       );
 
       final accepted = await send("get_public_key", []);
@@ -1186,73 +1212,81 @@ void main() {
     expect((await pingUserPubkey())?["result"], equals("pong"));
   });
 
-  test("A permission without kind applies to the kinds without one", () {
+  test("A rule without kind applies to the kinds without one", () {
     final app = trustedApp(
       appPubkey: Bip340.generateKeyPair().publicKey,
       bunkerPubkey: Bip340.generateKeyPair().publicKey,
       userPubkey: Bip340.generateKeyPair().publicKey,
-      permissions: [
-        Permission(command: "sign_event"),
-        Permission(command: "sign_event:0", isAllowed: false),
+      rules: [
+        Rule(method: "sign_event"),
+        Rule(method: "sign_event", kind: 0, action: RuleAction.reject),
       ],
       authorisationMode: AuthorisationMode.alwaysAsk,
     );
     final bunker = createBunker(apps: [app]);
 
-    expect(app.decide("sign_event:1")?.isAllowed, isTrue);
-    expect(app.decide("sign_event:0")?.isAllowed, isFalse);
+    expect(app.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
+    expect(app.decide(signEventRequest(kind: 0))?.isAllowed, isFalse);
 
-    bunker.rejectForever(command: "sign_event", app: app);
-    bunker.allowForever(command: "sign_event:1", app: app);
+    bunker.setRule(
+      app: app,
+      rule: Rule(method: "sign_event", action: RuleAction.reject),
+    );
+    bunker.setRule(
+      app: app,
+      rule: Rule(method: "sign_event", kind: 1),
+    );
 
     final edited = bunker.apps.single;
-    expect(edited.decide("sign_event:1")?.isAllowed, isTrue);
-    expect(edited.decide("sign_event:7")?.isAllowed, isFalse);
-    expect(edited.permissions, hasLength(3));
+    expect(edited.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
+    expect(edited.decide(signEventRequest(kind: 7))?.isAllowed, isFalse);
+    expect(edited.rules, hasLength(3));
   });
 
-  test("An app answers with what decided: disabled, permission, trust", () {
+  test("An app answers with what decided: disabled, rule, trust", () {
     App appWith({
-      List<Permission> permissions = const [],
+      List<Rule> rules = const [],
       AuthorisationMode authorisationMode = AuthorisationMode.alwaysAsk,
       bool isEnabled = true,
     }) => trustedApp(
       appPubkey: "app",
       bunkerPubkey: "bunker",
       userPubkey: "user",
-      permissions: permissions,
+      rules: rules,
       authorisationMode: authorisationMode,
       isEnabled: isEnabled,
     );
 
     expect(
       appWith(
-        permissions: [Permission(command: "ping")],
+        rules: [Rule(method: "ping")],
         isEnabled: false,
-      ).decide("ping"),
+      ).decide(request("ping")),
       equals((isAllowed: false, decision: RequestDecision.appDisabled)),
+    );
+    final rejectKind1 = Rule(
+      method: "sign_event",
+      kind: 1,
+      action: RuleAction.reject,
     );
     expect(
       appWith(
-        permissions: [Permission(command: "sign_event:1", isAllowed: false)],
+        rules: [rejectKind1],
         authorisationMode: AuthorisationMode.fullyTrust,
-      ).decide("sign_event:1"),
-      equals((
-        isAllowed: false,
-        decision: const RequestDecision.permission("sign_event:1"),
-      )),
+      ).decide(signEventRequest(kind: 1)),
+      equals((isAllowed: false, decision: RequestDecision.rule(rejectKind1))),
     );
     expect(
-      appWith(permissions: [Permission(command: "sign_event")])
-          .decide("sign_event:1"),
+      appWith(rules: [Rule(method: "sign_event")])
+          .decide(signEventRequest(kind: 1)),
       equals((
         isAllowed: true,
-        decision: const RequestDecision.permission("sign_event"),
+        decision: RequestDecision.rule(Rule(method: "sign_event")),
       )),
     );
     expect(
       appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
-          .decide("sign_event:7"),
+          .decide(request("get_public_key")),
       equals((
         isAllowed: true,
         decision: const RequestDecision.authorisationMode(
@@ -1262,10 +1296,266 @@ void main() {
     );
     expect(
       appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
-          .decide("nip44_decrypt"),
+          .decide(request("nip44_decrypt")),
       isNull,
     );
-    expect(appWith().decide("ping"), isNull);
+    expect(appWith().decide(request("ping")), isNull);
+  });
+
+  test("A rule can match the tags and the content of the event", () {
+    final app = trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      rules: [
+        Rule(
+          method: "sign_event",
+          kind: 30078,
+          tags: [
+            ["d", "seen_notifications_at"],
+          ],
+        ),
+        Rule(method: "sign_event", kind: 1, content: "gm"),
+      ],
+      authorisationMode: AuthorisationMode.alwaysAsk,
+    );
+
+    bool? allows(
+      int kind, {
+      List<List<String>> tags = const [],
+      String? content,
+    }) => app
+        .decide(signEventRequest(kind: kind, tags: tags, content: content))
+        ?.isAllowed;
+
+    expect(
+      allows(
+        30078,
+        tags: [
+          ["d", "seen_notifications_at"],
+          ["client", "jumble"],
+        ],
+      ),
+      isTrue,
+    );
+    expect(
+      allows(
+        30078,
+        tags: [
+          ["d", "other"],
+        ],
+      ),
+      isNull,
+    );
+    expect(
+      allows(
+        30078,
+        tags: [
+          ["d", "seen_notifications_at", "extra"],
+        ],
+      ),
+      isNull,
+    );
+    expect(allows(1, content: "gm"), isTrue);
+    expect(allows(1, content: "gn"), isNull);
+  });
+
+  test("A rule can match the other party of an encryption", () {
+    final app = trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      rules: [Rule(method: "nip44_decrypt", pubkey: "friend")],
+      authorisationMode: AuthorisationMode.alwaysAsk,
+    );
+
+    expect(
+      app.decide(request("nip44_decrypt", params: ["friend", "x"]))?.isAllowed,
+      isTrue,
+    );
+    expect(
+      app.decide(request("nip44_decrypt", params: ["other", "x"])),
+      isNull,
+    );
+    expect(
+      app.decide(request("nip44_encrypt", params: ["friend", "x"])),
+      isNull,
+    );
+  });
+
+  test("The narrowest rules decide, and refusing wins among them", () {
+    final dTag = ["d", "seen_notifications_at"];
+    final allowAppData = Rule(method: "sign_event", kind: 30078);
+    final askSeen = Rule(
+      method: "sign_event",
+      kind: 30078,
+      tags: [dTag],
+      action: RuleAction.ask,
+    );
+    final rejectContent = Rule(
+      method: "sign_event",
+      content: "secret",
+      action: RuleAction.reject,
+    );
+    final app = trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      rules: [allowAppData, askSeen, rejectContent],
+    );
+
+    final seen = signEventRequest(kind: 30078, tags: [dTag]);
+    expect(app.decidingRule(seen), askSeen);
+    // an ask rule leaves it to the user, even with full trust
+    expect(app.decide(seen), isNull);
+
+    expect(app.decidingRule(signEventRequest(kind: 30078)), allowAppData);
+
+    // neither covers the other: the refusal wins
+    final secret = signEventRequest(
+      kind: 30078,
+      tags: [dTag],
+      content: "secret",
+    );
+    expect(app.decidingRule(secret), rejectContent);
+    expect(app.decide(secret)?.isAllowed, isFalse);
+
+    // without a matching rule, the trust level decides
+    expect(app.decidingRule(signEventRequest(kind: 1)), isNull);
+    expect(app.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
+  });
+
+  test("The rule of a request has every condition, and matches it", () {
+    final event = signEventRequest(
+      kind: 7,
+      tags: [
+        ["e", "note"],
+        [],
+      ],
+      content: "+",
+    );
+    final rule = Rule.forRequest(event, action: RuleAction.reject);
+    expect(
+      rule,
+      Rule(
+        method: "sign_event",
+        kind: 7,
+        tags: [
+          ["e", "note"],
+        ],
+        content: "+",
+        action: RuleAction.reject,
+      ),
+    );
+    expect(rule.matches(event), isTrue);
+
+    expect(
+      Rule.forRequest(request("nip04_encrypt", params: ["friend", "hi"])),
+      Rule(method: "nip04_encrypt", pubkey: "friend"),
+    );
+    expect(Rule.forRequest(request("ping")), Rule(method: "ping"));
+  });
+
+  test("A permission becomes a rule without widening", () {
+    expect(Rule.fromPermission("ping"), Rule(method: "ping"));
+    expect(
+      Rule.fromPermission("sign_event:1", action: RuleAction.reject),
+      Rule(method: "sign_event", kind: 1, action: RuleAction.reject),
+    );
+    // never matches, as the permission never did
+    expect(
+      Rule.fromPermission("sign_event:note"),
+      Rule(method: "sign_event:note"),
+    );
+  });
+
+  test("The permissions saved by an older version become rules", () {
+    final saved = {
+      "appPubkey": "a" * 64,
+      "bunkerPubkey": "b" * 64,
+      "userPubkey": "c" * 64,
+      "relays": ["wss://relay.example.com"],
+      "permissions": [
+        {"command": "sign_event:1", "isAllowed": true},
+        {"command": "nip44_decrypt", "isAllowed": false},
+      ],
+      "authorisationMode": "AuthorisationMode.allwaysAsk",
+    };
+
+    final app = App.fromJson(saved);
+    expect(app.rules, [
+      Rule(method: "sign_event", kind: 1),
+      Rule(method: "nip44_decrypt", action: RuleAction.reject),
+    ]);
+
+    final resaved =
+        jsonDecode(jsonEncode(app.toJson())) as Map<String, dynamic>;
+    expect(resaved.containsKey("permissions"), isFalse);
+    expect(App.fromJson(resaved).rules, app.rules);
+  });
+
+  test("A rule keeps all its conditions when saved", () {
+    final rule = Rule(
+      method: "sign_event",
+      kind: 30078,
+      tags: [
+        ["d", "seen_notifications_at"],
+      ],
+      content: "",
+      action: RuleAction.ask,
+    );
+    final saved = jsonDecode(jsonEncode(rule.toJson())) as Map<String, dynamic>;
+    expect(Rule.fromJson(saved), rule);
+
+    final decision = RequestDecision.rule(rule);
+    final savedDecision =
+        jsonDecode(jsonEncode(decision.toJson())) as Map<String, dynamic>;
+    expect(RequestDecision.fromJson(savedDecision), decision);
+  });
+
+  test("A rule given while a request waits can answer it", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+    final app = trustedApp(
+      appPubkey: appKeyPair.publicKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      userPubkey: userKeyPair.publicKey,
+      authorisationMode: AuthorisationMode.alwaysAsk,
+    );
+    final bunker = createBunker(
+      apps: [app],
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+    );
+    final processed = bunker.processedRequestsStream.first;
+    bunker.pendingRequestsStream.listen((request) async {
+      expect(await bunker.answerAsDecided(request), isFalse);
+      final rule = Rule.forRequest(request);
+      bunker.setRule(app: app, rule: rule);
+      expect(await bunker.answerAsDecided(request), isTrue);
+    });
+
+    bunker.start();
+    await waitForBunkerSubscriptions();
+
+    final response = await sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      method: "sign_event",
+      params: [
+        jsonEncode({
+          "kind": 30078,
+          "content": "",
+          "tags": [
+            ["d", "seen_notifications_at"],
+          ],
+          "created_at": 0,
+        }),
+      ],
+    );
+
+    expect(jsonDecode(response?["result"])["kind"], 30078);
+    expect((await processed).decision.reason, equals(DecisionReason.rule));
   });
 
   test("Apps are added and edited through the bunker", () async {
@@ -1279,10 +1569,7 @@ void main() {
     );
 
     expect(() => bunker.apps.add(app), throwsUnsupportedError);
-    expect(
-      () => app.permissions.add(Permission(command: "ping")),
-      throwsUnsupportedError,
-    );
+    expect(() => app.rules.add(Rule(method: "ping")), throwsUnsupportedError);
 
     bunker.addApp(app);
     expect(() => bunker.addApp(app), throwsArgumentError);
@@ -1496,12 +1783,12 @@ void main() {
     final app = await bunker.connectApp(
       userPubkey: userKeyPair.publicKey,
       nostrConnect: nostrConnect,
-      permissions: [const Permission(command: "sign_event:1")],
+      rules: [Rule.fromPermission("sign_event:1")],
       enableApp: true,
     );
-    expect(app.decide("sign_event:1")?.isAllowed, isTrue);
-    expect(app.decide("sign_event:4"), isNull);
-    expect(app.decide("nip44_decrypt"), isNull);
+    expect(app.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
+    expect(app.decide(signEventRequest(kind: 4)), isNull);
+    expect(app.decide(request("nip44_decrypt", params: ["p", "x"])), isNull);
   });
 
   test("A stopped bunker answers a new app only once started", () async {
@@ -1657,3 +1944,25 @@ void main() {
     );
   });
 }
+
+/// A request of [method] that the bunker did not answer yet.
+Nip46Request request(String method, {List<String> params = const []}) =>
+    Nip46Request(
+      id: generateSecret(),
+      command: Nip46Commands.fromMethod(method)!,
+      params: params,
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      useNip44: true,
+    );
+
+Nip46Request signEventRequest({
+  required int kind,
+  List<List<String>> tags = const [],
+  String? content,
+}) => request(
+  "sign_event",
+  params: [
+    jsonEncode({"kind": kind, "tags": tags, "content": ?content}),
+  ],
+);

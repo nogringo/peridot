@@ -9,6 +9,7 @@ import 'package:peridot/screens/manage_app/app_activity_controller.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
+import 'package:peridot/widgets/rule_dialog.dart';
 
 class ManageAppController extends Controller {
   final String appPubkey;
@@ -46,20 +47,21 @@ class ManageAppController extends Controller {
     super.dispose();
   }
 
-  void togglePermission(Permission permission) {
-    if (app == null) return;
+  Future<void> editRule(BuildContext context, Rule rule) async {
+    final edited = await showDialog<Rule>(
+      context: context,
+      builder: (_) => RuleDialog(rule: rule, isNew: false, appName: app?.name),
+    );
+    if (edited == null || app == null) return;
 
-    if (permission.isAllowed) {
-      Repository.bunker.rejectForever(command: permission.command, app: app!);
-    } else {
-      Repository.bunker.allowForever(command: permission.command, app: app!);
-    }
+    Repository.bunker.setRule(app: app!, rule: edited, replacing: rule);
     update();
+    await Repository.to.answerPendingRequests(app!, edited);
   }
 
-  void forgetPermission(Permission permission) {
+  void deleteRule(Rule rule) {
     if (app == null) return;
-    Repository.bunker.forgetPermission(command: permission.command, app: app!);
+    Repository.bunker.removeRule(app: app!, rule: rule);
     update();
   }
 

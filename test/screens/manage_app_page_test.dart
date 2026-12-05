@@ -119,18 +119,41 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
-  testWidgets('forgetting a permission lets the trust level decide', (
-    tester,
-  ) async {
+  testWidgets('deleting a rule lets the trust level decide', (tester) async {
     await pumpPage(tester);
     expect(find.text(l10n.permission_ping), findsOneWidget);
 
-    await tester.tap(find.byTooltip(l10n.forgetPermission));
+    await tester.tap(find.byTooltip(l10n.deleteRule));
     await tester.pump();
 
-    expect(alphaApp().permissions, isEmpty);
+    expect(alphaApp().rules, isEmpty);
     expect(find.text(l10n.permission_ping), findsNothing);
-    expect(find.text(l10n.noPermissionsSet), findsOneWidget);
+    expect(find.text(l10n.noRules), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('editing a rule changes its action and keeps its place', (
+    tester,
+  ) async {
+    Repository.bunker.setRule(
+      app: alphaApp(),
+      rule: Rule(method: 'sign_event', kind: 1),
+    );
+    await pumpPage(tester);
+
+    await tester.tap(find.text(l10n.permission_ping));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.editRule), findsOneWidget);
+
+    await tester.tap(find.text(l10n.reject));
+    await tester.tap(find.text(l10n.save));
+    await tester.pumpAndSettle();
+
+    expect(alphaApp().rules, [
+      Rule(method: 'ping', action: RuleAction.reject),
+      Rule(method: 'sign_event', kind: 1),
+    ]);
+    expect(find.bySemanticsLabel(RegExp(l10n.reject)), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 
