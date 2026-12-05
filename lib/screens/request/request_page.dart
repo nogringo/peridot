@@ -111,7 +111,12 @@ class _RequestPageState extends State<RequestPage> {
                 children: [
                   Expanded(
                     child: ListView(
-                      padding: padding.copyWith(top: 8, bottom: 24),
+                      padding: padding.copyWith(
+                        top: 8,
+                        bottom: hasActions
+                            ? 24
+                            : 24 + MediaQuery.paddingOf(context).bottom,
+                      ),
                       children: [
                         if (!request.useNip44)
                           Padding(

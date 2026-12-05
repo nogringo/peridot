@@ -38,7 +38,12 @@ class ResponsiveListView extends StatelessWidget {
 
         final responsivePadding =
             (padding ?? EdgeInsets.zero).resolve(Directionality.of(context)) +
-            EdgeInsets.symmetric(horizontal: horizontalPadding);
+            EdgeInsets.fromLTRB(
+              horizontalPadding,
+              0,
+              horizontalPadding,
+              MediaQuery.paddingOf(context).bottom,
+            );
 
         if (children != null) {
           return ListView(padding: responsivePadding, children: children!);

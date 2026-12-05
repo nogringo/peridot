@@ -27,7 +27,12 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
         return Scaffold(
           appBar: AppBar(title: Text(l10n.addAnAccount)),
           body: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.fromLTRB(
+              12,
+              0,
+              12,
+              MediaQuery.paddingOf(context).bottom,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 400),
