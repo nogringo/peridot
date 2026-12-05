@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/widgets/app_menu.dart';
+import 'package:peridot/widgets/context_menu.dart';
 
 /// Opens the quick actions of [app] on a right click or a long press.
 class AppContextMenu extends StatelessWidget {
@@ -11,11 +12,8 @@ class AppContextMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onSecondaryTapUp: (details) =>
-          showAppMenu(context, app, details.globalPosition),
-      onLongPressStart: (details) =>
-          showAppMenu(context, app, details.globalPosition),
+    return ContextMenuRegion(
+      onOpen: (position) => showAppMenu(context, app, position),
       child: child,
     );
   }

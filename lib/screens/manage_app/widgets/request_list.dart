@@ -5,6 +5,7 @@ import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/border_area_view.dart';
 import 'package:peridot/widgets/request_date.dart';
+import 'package:peridot/widgets/request_menu.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
 /// Requests of the app by day, each opening its request page.
@@ -79,33 +80,36 @@ class AppRequestTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      shape: shape,
-      title: Row(
-        spacing: 8,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Expanded(
-            child: Text(
-              translatePermission(
-                context,
-                request.originalRequest.commandString,
+    return RequestContextMenu(
+      request: request,
+      child: ListTile(
+        shape: shape,
+        title: Row(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                translatePermission(
+                  context,
+                  request.originalRequest.commandString,
+                ),
               ),
             ),
-          ),
-          // Centers the icon on the time, unlike the baseline row.
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              RequestTime(date: request.date),
-              if (showsStatus) StatusIcon(status: request.status),
-            ],
-          ),
-        ],
+            // Centers the icon on the time, unlike the baseline row.
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                RequestTime(date: request.date),
+                if (showsStatus) StatusIcon(status: request.status),
+              ],
+            ),
+          ],
+        ),
+        onTap: onTap,
       ),
-      onTap: onTap,
     );
   }
 }

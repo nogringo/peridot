@@ -5,6 +5,7 @@ import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/app_avatar.dart';
 import 'package:peridot/widgets/request_date.dart';
+import 'package:peridot/widgets/request_menu.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
 /// A request in a list of the home page, under the header of its day.
@@ -25,38 +26,41 @@ class RequestTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return ListTile(
-      leading: AppAvatar(app: app),
-      title: Row(
-        spacing: 8,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          Expanded(
-            child: Text(
-              app.name ?? l10n.unnamedApp,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          RequestTime(date: request.date),
-        ],
-      ),
-      subtitle: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: Text(
-              translatePermission(
-                context,
-                request.originalRequest.commandString,
+    return RequestContextMenu(
+      request: request,
+      child: ListTile(
+        leading: AppAvatar(app: app),
+        title: Row(
+          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                app.name ?? l10n.unnamedApp,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ),
-          if (showsStatus) StatusIcon(status: request.status),
-        ],
+            RequestTime(date: request.date),
+          ],
+        ),
+        subtitle: Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: Text(
+                translatePermission(
+                  context,
+                  request.originalRequest.commandString,
+                ),
+              ),
+            ),
+            if (showsStatus) StatusIcon(status: request.status),
+          ],
+        ),
+        onTap: onTap,
       ),
-      onTap: onTap,
     );
   }
 }

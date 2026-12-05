@@ -2,41 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/app_actions.dart';
-
-// Popup menus, not MenuAnchor: a MenuAnchor menu that overflows the window
-// sticks to its edge, while a popup menu keeps 8 away from it.
+import 'package:peridot/widgets/context_menu.dart';
 
 enum _AppMenuAction { rename, toggleEnabled, delete }
 
 List<PopupMenuEntry<_AppMenuAction>> _menuItems(BuildContext context, App app) {
   final l10n = AppLocalizations.of(context)!;
   final error = Theme.of(context).colorScheme.error;
-
-  PopupMenuItem<_AppMenuAction> item(
-    _AppMenuAction action,
-    IconData icon,
-    String label, {
-    Color? color,
-  }) => PopupMenuItem(
-    value: action,
-    child: Row(
-      children: [
-        Icon(icon, size: 20, color: color),
-        SizedBox(width: 8),
-        Text(label, style: TextStyle(color: color)),
-      ],
-    ),
-  );
-
   return [
-    item(_AppMenuAction.rename, Icons.edit_outlined, l10n.rename),
-    item(
+    iconMenuItem(_AppMenuAction.rename, Icons.edit_outlined, l10n.rename),
+    iconMenuItem(
       _AppMenuAction.toggleEnabled,
       app.isEnabled ? Icons.block : Icons.check_circle_outline,
       app.isEnabled ? l10n.disableApp : l10n.enableApp,
     ),
     PopupMenuDivider(),
-    item(
+    iconMenuItem(
       _AppMenuAction.delete,
       Icons.delete_outline,
       l10n.delete,
@@ -69,16 +50,10 @@ Future<void> showAppMenu(
   App app,
   Offset globalPosition,
 ) async {
-  final overlay =
-      Navigator.of(context).overlay!.context.findRenderObject()! as RenderBox;
-  final position = overlay.globalToLocal(globalPosition);
-  final action = await showMenu<_AppMenuAction>(
-    context: context,
-    position: RelativeRect.fromRect(
-      position & Size.zero,
-      Offset.zero & overlay.size,
-    ),
-    items: _menuItems(context, app),
+  final action = await showMenuAt(
+    context,
+    globalPosition,
+    _menuItems(context, app),
   );
   if (context.mounted) await _run(context, app, action, null);
 }
