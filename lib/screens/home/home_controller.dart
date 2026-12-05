@@ -84,6 +84,7 @@ class HomeController extends Controller {
   /// The newest requests, read a page at a time, see [loadMoreLogs].
   List<BunkerRequest> logs = [];
   bool hasMoreLogs = false;
+  bool get hasLogs => logs.isNotEmpty || hasMoreLogs;
   // rows read so far, the requests of removed apps included
   int _logsRead = 0;
   bool _isLoadingLogs = false;

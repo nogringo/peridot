@@ -8,6 +8,7 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/widgets/app_context_menu.dart';
+import 'package:peridot/widgets/app_avatar.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/screens/home/widgets/no_apps_view.dart';
 
@@ -272,7 +273,7 @@ class _AppTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDisabled = !app.app.isEnabled;
-    final picture = ProfilePicture(pubkey: app.app.userPubkey);
+    final picture = AppAvatar(app: app.app);
 
     return AppContextMenu(
       app: app.app,

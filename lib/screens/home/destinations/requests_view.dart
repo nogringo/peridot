@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
-import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/home/widgets/request_tile.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/screens/home/widgets/no_requests_view.dart';
-import 'package:peridot/utils/translate_permission.dart';
 
 class RequestsView extends StatelessWidget {
   final HomeController controller;
@@ -27,45 +25,21 @@ class RequestsView extends StatelessWidget {
             final c = controller;
             if (c.pendingRequests.isEmpty) return NoRequestsView();
 
-            return ResponsiveListView(
+            final entries = withDays(c.pendingRequests);
+            return ResponsiveListView.builder(
               maxWidth: homeTabMaxWidth,
-              children: [
-                ...c.pendingRequests.map((req) {
-                  final app = Repository.bunker.getApp(req.originalRequest)!;
-                  return ListTile(
-                    leading: ProfilePicture(pubkey: app.userPubkey),
-                    title: Text(
-                      app.name ?? AppLocalizations.of(context)!.unnamedApp,
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          translatePermission(
-                            context,
-                            req.originalRequest.commandString,
-                          ),
-                        ),
-                        Text(
-                          DateFormat.yMMMMd(
-                            AppLocalizations.of(context)!.localeName,
-                          ).add_Hms().format(req.date),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                    trailing: Chip(
-                      label: Text(AppLocalizations.of(context)!.pending),
-                      shape: StadiumBorder(),
-                    ),
-                    onTap: () {
-                      context.go(
-                        AppRoutes.pendingRequest(req.originalRequest.id),
-                      );
-                    },
-                  );
-                }),
-              ],
+              itemCount: entries.length,
+              itemBuilder: (context, index) => switch (entries[index]) {
+                DateTime day => DayHeader(day: day),
+                BunkerRequest req => RequestTile(
+                  request: req,
+                  app: Repository.bunker.getApp(req.originalRequest)!,
+                  onTap: () => context.go(
+                    AppRoutes.pendingRequest(req.originalRequest.id),
+                  ),
+                ),
+                _ => null,
+              },
             );
           },
         );

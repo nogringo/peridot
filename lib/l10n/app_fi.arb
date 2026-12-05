@@ -443,5 +443,7 @@
   "connectionDetails": "Yhteyden tiedot",
   "appKey": "Sovelluksen avain",
   "relays": "Releet",
-  "previousRelays": "Aiemmat releet"
+  "previousRelays": "Aiemmat releet",
+  "today": "Tänään",
+  "yesterday": "Eilen"
 }

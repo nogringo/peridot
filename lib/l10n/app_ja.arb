@@ -443,5 +443,7 @@
   "connectionDetails": "接続の詳細",
   "appKey": "アプリの鍵",
   "relays": "リレー",
-  "previousRelays": "以前のリレー"
+  "previousRelays": "以前のリレー",
+  "today": "今日",
+  "yesterday": "昨日"
 }

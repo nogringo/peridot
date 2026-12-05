@@ -444,5 +444,7 @@
   "connectionDetails": "Сведения о подключении",
   "appKey": "Ключ приложения",
   "relays": "Реле",
-  "previousRelays": "Предыдущие реле"
+  "previousRelays": "Предыдущие реле",
+  "today": "Сегодня",
+  "yesterday": "Вчера"
 }

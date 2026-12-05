@@ -88,7 +88,10 @@ class ProfilePicture extends StatelessWidget {
     return ProfileBuilder(
       pubkey: pubkey,
       builder: (context, profile) {
-        final placeholder = _Placeholder(pubkey: pubkey, name: profile?.name);
+        final placeholder = PubkeyPlaceholder(
+          pubkey: pubkey,
+          name: profile?.name,
+        );
         final picture = profile?.picture;
         return CircleAvatar(
           radius: radius,
@@ -112,11 +115,12 @@ class ProfilePicture extends StatelessWidget {
   }
 }
 
-class _Placeholder extends StatelessWidget {
+/// The initial of [name] on a color drawn from [pubkey].
+class PubkeyPlaceholder extends StatelessWidget {
   final String pubkey;
   final String? name;
 
-  const _Placeholder({required this.pubkey, this.name});
+  const PubkeyPlaceholder({super.key, required this.pubkey, this.name});
 
   @override
   Widget build(BuildContext context) {
@@ -132,7 +136,7 @@ class _Placeholder extends StatelessWidget {
       child: Center(
         child: LayoutBuilder(
           builder: (context, constraints) => Text(
-            name?.characters.first.toUpperCase() ?? '',
+            name?.trim().characters.firstOrNull?.toUpperCase() ?? '',
             style: TextStyle(
               color: textColor,
               fontWeight: FontWeight.bold,

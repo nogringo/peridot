@@ -1826,5 +1826,13 @@
   "previousRelays": "Previous relays",
   "@previousRelays": {
     "description": "Label of the relays an app used before, where the bunker still listens until the app sends switch_relays"
+  },
+  "today": "Today",
+  "@today": {
+    "description": "Header of the requests of today in a list"
+  },
+  "yesterday": "Yesterday",
+  "@yesterday": {
+    "description": "Header of the requests of yesterday in a list"
   }
 }

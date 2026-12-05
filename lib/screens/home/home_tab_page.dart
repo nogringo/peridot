@@ -26,6 +26,8 @@ class HomeTabPage extends StatelessWidget {
                 HomeTab.logs => l10n.logs,
               }),
               actions: [
+                if (tab == HomeTab.logs)
+                  DeleteLogsButton(controller: controller),
                 IconButton(
                   tooltip: l10n.settings,
                   onPressed: () => context.go(AppRoutes.settings),

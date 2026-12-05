@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/home/widgets/request_tile.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
-import 'package:peridot/utils/translate_permission.dart';
-import 'package:peridot/widgets/status_chip.dart';
 
 class LogsView extends StatelessWidget {
   final HomeController controller;
@@ -27,7 +25,7 @@ class LogsView extends StatelessWidget {
           listenable: controller,
           builder: (context, _) {
             final c = controller;
-            if (c.logs.isEmpty && !c.hasMoreLogs) {
+            if (!c.hasLogs) {
               return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -47,6 +45,24 @@ class LogsView extends StatelessWidget {
               );
             }
 
+            final entries = withDays(c.logs);
+            final list = ResponsiveListView.builder(
+              maxWidth: homeTabMaxWidth,
+              itemCount: entries.length + (c.hasMoreLogs ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == entries.length) {
+                  return _NextPageLoader(controller: c);
+                }
+                return switch (entries[index]) {
+                  DateTime day => DayHeader(day: day),
+                  BunkerRequest req => _buildTile(context, req),
+                  _ => null,
+                };
+              },
+            );
+            // On narrow screens the button lives in the app bar.
+            if (!isWideLayout(context)) return list;
+
             return Column(
               children: [
                 Center(
@@ -54,66 +70,18 @@ class LogsView extends StatelessWidget {
                     constraints: BoxConstraints(maxWidth: homeTabMaxWidth),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton.icon(
-                            onPressed: () =>
-                                _showDeleteConfirmation(context, c, l10n),
-                            icon: Icon(Icons.delete_outline),
-                            label: Text(l10n.deleteAll),
-                          ),
-                        ],
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: DeleteLogsButton(controller: c),
                       ),
                     ),
                   ),
                 ),
                 Divider(height: 1),
-                Expanded(
-                  child: ResponsiveListView.builder(
-                    maxWidth: homeTabMaxWidth,
-                    itemCount: c.logs.length + (c.hasMoreLogs ? 1 : 0),
-                    itemBuilder: (context, index) {
-                      if (index == c.logs.length) {
-                        return _NextPageLoader(controller: c);
-                      }
-                      final req = c.logs[index];
-                      final app = Repository.bunker.getApp(req.originalRequest);
-                      if (app == null) return SizedBox.shrink();
-
-                      return ListTile(
-                        leading: ProfilePicture(pubkey: app.userPubkey),
-                        title: Text(app.name ?? l10n.unnamedApp),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              translatePermission(
-                                context,
-                                req.originalRequest.commandString,
-                              ),
-                            ),
-                            Text(
-                              DateFormat.yMMMMd(l10n.localeName)
-                                  .add_Hms()
-                                  .format(req.date),
-                              style: Theme.of(context).textTheme.labelSmall,
-                            ),
-                          ],
-                        ),
-                        trailing: StatusChip(status: req.status),
-                        onTap: () {
-                          context.go(
-                            AppRoutes.loggedRequest(req.originalRequest.id),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
+                Expanded(child: list),
               ],
             );
           },
@@ -122,30 +90,58 @@ class LogsView extends StatelessWidget {
     );
   }
 
-  void _showDeleteConfirmation(
-    BuildContext context,
-    HomeController c,
-    AppLocalizations l10n,
-  ) {
-    showDialog(
+  Widget _buildTile(BuildContext context, BunkerRequest req) {
+    final app = Repository.bunker.getApp(req.originalRequest);
+    if (app == null) return SizedBox.shrink();
+    return RequestTile(
+      request: req,
+      app: app,
+      showsStatus: true,
+      onTap: () => context.go(AppRoutes.loggedRequest(req.originalRequest.id)),
+    );
+  }
+}
+
+/// Deletes every log once the user confirms, and hides while there is none.
+class DeleteLogsButton extends StatelessWidget {
+  final HomeController controller;
+
+  const DeleteLogsButton({super.key, required this.controller});
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.deleteAllLogs),
         content: Text(l10n.deleteAllLogsConfirm),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, false),
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () {
-              Navigator.pop(context);
-              c.deleteAllLogs();
-            },
+            onPressed: () => Navigator.pop(context, true),
             child: Text(l10n.delete),
           ),
         ],
       ),
+    );
+    if (confirmed == true) await controller.deleteAllLogs();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        if (!controller.hasLogs) return SizedBox.shrink();
+        return IconButton(
+          tooltip: AppLocalizations.of(context)!.deleteAll,
+          onPressed: () => _confirmDelete(context),
+          icon: Icon(Icons.delete_sweep_outlined),
+        );
+      },
     );
   }
 }

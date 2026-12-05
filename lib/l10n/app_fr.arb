@@ -443,5 +443,7 @@
   "connectionDetails": "Détails de connexion",
   "appKey": "Clé de l'application",
   "relays": "Relais",
-  "previousRelays": "Relais précédents"
+  "previousRelays": "Relais précédents",
+  "today": "Aujourd'hui",
+  "yesterday": "Hier"
 }
