@@ -21,9 +21,13 @@
   "@noApplicationsConnected": {
     "description": "Message shown when no applications are connected"
   },
-  "tapPlusToAddApplication": "Tap + to add an application",
-  "@tapPlusToAddApplication": {
-    "description": "Instruction to add a new application"
+  "connectAnAppHint": "Connect a Nostr app to sign with your keys without sharing them",
+  "@connectAnAppHint": {
+    "description": "Shown under 'No applications connected': what connecting an app does"
+  },
+  "noAppsForThisAccount": "No apps for this account",
+  "@noAppsForThisAccount": {
+    "description": "Shown when the account filter leaves no app in the list"
   },
 
   "noRequests": "No requests",

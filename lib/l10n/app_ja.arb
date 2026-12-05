@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "新しいリクエストを受信すると、ここに表示されます",
   "pending": "未処理",
   "noApplicationsConnected": "接続されているアプリケーションはありません",
-  "tapPlusToAddApplication": "+ をタップしてアプリケーションを追加",
+  "connectAnAppHint": "Nostr アプリを接続すると、鍵を渡さずに署名できます",
+  "noAppsForThisAccount": "このアカウントのアプリはありません",
   
   "manageApplication": "アプリケーション管理",
   "connectedAccount": "接続済みアカウント",

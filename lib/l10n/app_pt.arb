@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "Quando receber novos pedidos, vão aparecer aqui",
   "pending": "Pendente",
   "noApplicationsConnected": "Nenhuma aplicação ligada",
-  "tapPlusToAddApplication": "Toque em + para adicionar uma aplicação",
+  "connectAnAppHint": "Ligue uma aplicação Nostr para assinar com as suas chaves sem as partilhar",
+  "noAppsForThisAccount": "Nenhuma aplicação para esta conta",
   
   "manageApplication": "Gerir a aplicação",
   "connectedAccount": "Conta ligada",

@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "Kun saat uusia pyyntöjä, ne näkyvät täällä",
   "pending": "Odottavat",
   "noApplicationsConnected": "Ei yhdistettyjä sovelluksia",
-  "tapPlusToAddApplication": "Lisää sovellus napauttamalla +",
+  "connectAnAppHint": "Yhdistä Nostr-sovellus ja allekirjoita avaimillasi jakamatta niitä",
+  "noAppsForThisAccount": "Tällä tilillä ei ole sovelluksia",
   
   "manageApplication": "Hallitse sovellusta",
   "connectedAccount": "Yhdistetty tili",

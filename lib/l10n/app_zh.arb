@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "当您收到新请求时，它们将显示在此处",
   "pending": "待处理",
   "noApplicationsConnected": "没有连接的应用程序",
-  "tapPlusToAddApplication": "点击 + 添加应用程序",
+  "connectAnAppHint": "连接 Nostr 应用，即可用您的密钥签名，而无需分享密钥",
+  "noAppsForThisAccount": "此账户没有应用",
   
   "manageApplication": "管理应用程序",
   "connectedAccount": "已连接账户",

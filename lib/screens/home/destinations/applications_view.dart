@@ -9,6 +9,7 @@ import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/widgets/app_context_menu.dart';
 import 'package:peridot/widgets/app_avatar.dart';
+import 'package:peridot/widgets/empty_state_view.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/screens/home/widgets/no_apps_view.dart';
 
@@ -41,7 +42,10 @@ class ApplicationsView extends StatelessWidget {
                 Divider(height: 1),
                 Expanded(
                   child: c.appsWithRequests.isEmpty
-                      ? NoAppsView()
+                      ? EmptyStateView(
+                          icon: Icons.apps_outlined,
+                          title: l10n.noAppsForThisAccount,
+                        )
                       : ResponsiveListView.builder(
                           maxWidth: homeTabMaxWidth,
                           padding: EdgeInsets.only(bottom: kToolbarHeight + 12),

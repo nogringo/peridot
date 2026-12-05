@@ -4,6 +4,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/widgets/requests_icon_view.dart';
+import 'package:peridot/widgets/brand_logo.dart';
 
 enum HomeTab { applications, requests, logs }
 
@@ -126,11 +127,7 @@ class _HomeShellState extends State<HomeShell> {
                 extended: isExtraWide,
                 leading: Builder(
                   builder: (context) {
-                    final icon = Icon(
-                      Icons.album,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 32,
-                    );
+                    const icon = BrandLogo();
                     void addApp() => context.go(AppRoutes.addApplication);
 
                     if (isExtraWide) {

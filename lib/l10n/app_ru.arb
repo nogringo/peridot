@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "Когда вы получите новые запросы, они появятся здесь",
   "pending": "В ожидании",
   "noApplicationsConnected": "Нет подключенных приложений",
-  "tapPlusToAddApplication": "Нажмите + чтобы добавить приложение",
+  "connectAnAppHint": "Подключите приложение Nostr, чтобы подписывать своими ключами, не передавая их",
+  "noAppsForThisAccount": "Нет приложений для этого аккаунта",
   
   "manageApplication": "Управление приложением",
   "connectedAccount": "Подключенная учетная запись",

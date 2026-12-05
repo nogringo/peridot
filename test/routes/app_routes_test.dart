@@ -80,6 +80,31 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('without apps, the empty list offers to add one', (
+      tester,
+    ) async {
+      setBunkerApps([]);
+      await pumpRouter(tester, size: size, location: AppRoutes.applications);
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.widgetWithText(FilledButton, l10n.addAnApp), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('the top bar shows the brand on every tab', (tester) async {
+      for (final location in AppRoutes.tabs) {
+        await pumpRouter(tester, size: size, location: location);
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(l10n.appBrandName),
+          ),
+          findsOneWidget,
+        );
+      }
+      await unmount(tester);
+    });
+
     testWidgets('shows the bottom bar on a tab root only', (tester) async {
       await pumpRouter(tester, size: size, location: AppRoutes.requests);
       expect(find.byType(NavigationBar), findsOneWidget);

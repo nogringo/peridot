@@ -107,6 +107,19 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('an account without apps says so', (tester) async {
+    final third = Bip340.generateKeyPair().publicKey;
+    Repository.to.usersPubkeys = {first, second, third};
+    await pumpApplications(tester);
+    await openFilter(tester);
+
+    await tester.tap(find.text(menuLabel(third)));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.noAppsForThisAccount), findsOneWidget);
+    expect(find.text(l10n.noApplicationsConnected), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('closing the menu keeps the filter', (tester) async {
     await pumpApplications(tester);
     await openFilter(tester);

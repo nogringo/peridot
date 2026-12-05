@@ -9,7 +9,8 @@
   "whenYouReceiveRequests": "Wenn Sie neue Anfragen erhalten, werden diese hier angezeigt",
   "pending": "Anstehend",
   "noApplicationsConnected": "Keine Anwendungen verbunden",
-  "tapPlusToAddApplication": "Tippen Sie auf +, um eine Anwendung hinzuzufügen",
+  "connectAnAppHint": "Verbinden Sie eine Nostr-App, um mit Ihren Schlüsseln zu signieren, ohne sie preiszugeben",
+  "noAppsForThisAccount": "Keine Anwendungen für dieses Konto",
 
   "manageApplication": "Anwendung verwalten",
   "connectedAccount": "Verbundenes Konto",

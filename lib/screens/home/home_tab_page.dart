@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/destinations/logs_view.dart';
 import 'package:peridot/screens/home/destinations/requests_view.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/widgets/brand_logo.dart';
 
 class HomeTabPage extends StatelessWidget {
   final HomeTab tab;
@@ -17,14 +19,18 @@ class HomeTabPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final controller = HomeScope.of(context).controller;
     return Scaffold(
+      // The navigation bar already names the tab.
       appBar: isWideLayout(context)
           ? null
           : AppBar(
-              title: Text(switch (tab) {
-                HomeTab.applications => l10n.applications,
-                HomeTab.requests => l10n.requests,
-                HomeTab.logs => l10n.logs,
-              }),
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const BrandLogo(size: 28),
+                  const SizedBox(width: 12),
+                  Text(l10n.appBrandName),
+                ],
+              ),
               actions: [
                 if (tab == HomeTab.logs)
                   DeleteLogsButton(controller: controller),
@@ -44,10 +50,15 @@ class HomeTabPage extends StatelessWidget {
       // On wide screens this button lives in the navigation rail.
       floatingActionButton:
           tab == HomeTab.applications && !isWideLayout(context)
-          ? FloatingActionButton(
-              tooltip: l10n.addAnApp,
-              onPressed: () => context.go(AppRoutes.addApplication),
-              child: Icon(Icons.add),
+          ? ListenableBuilder(
+              listenable: Repository.to,
+              builder: (context, _) => Repository.bunker.apps.isEmpty
+                  ? SizedBox.shrink()
+                  : FloatingActionButton(
+                      tooltip: l10n.addAnApp,
+                      onPressed: () => context.go(AppRoutes.addApplication),
+                      child: Icon(Icons.add),
+                    ),
             )
           : null,
     );
