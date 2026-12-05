@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  crypto: ^3.0.7
   dostr_bip340: ^0.1.0
   dostr_core: ^0.1.1
   dostr_fetchers: ^0.1.0

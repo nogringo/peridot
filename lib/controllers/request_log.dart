@@ -10,7 +10,7 @@ class RequestLog extends Controller {
 
   RequestLog(this._storage);
 
-  Future<BunkerRequest?> get(String id) => _storage.getRequest(id);
+  Future<BunkerRequest?> get(String key) => _storage.getRequest(key);
 
   /// The requests matching [query], the newest first.
   Future<List<BunkerRequest>> find(
@@ -21,7 +21,7 @@ class RequestLog extends Controller {
 
   Future<int> count(RequestQuery query) => _storage.countRequests(query);
 
-  /// Adds [request], or replaces the one with its id.
+  /// Adds [request], or replaces the one with its key.
   Future<void> put(BunkerRequest request) async {
     await _storage.putRequest(request);
     update();
@@ -34,7 +34,7 @@ class RequestLog extends Controller {
     BunkerRequestStatus status,
   ) async {
     final (:request, :decision) = answered;
-    final pending = await get(request.id);
+    final pending = await get(request.key);
     await put(
       BunkerRequest(
         originalRequest: request,
@@ -46,8 +46,8 @@ class RequestLog extends Controller {
     );
   }
 
-  Future<void> delete(Iterable<String> ids) async {
-    await _storage.deleteRequests(ids);
+  Future<void> delete(Iterable<String> keys) async {
+    await _storage.deleteRequests(keys);
     update();
   }
 

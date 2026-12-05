@@ -99,7 +99,7 @@ class LogsView extends StatelessWidget {
       request: req,
       app: app,
       showsStatus: true,
-      onTap: () => context.go(AppRoutes.loggedRequest(req.originalRequest.id)),
+      onTap: () => context.go(AppRoutes.loggedRequest(req.key)),
     );
   }
 }

@@ -140,13 +140,10 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.runAsync(
-        () => Repository.to.requestLog.put(
-          request ?? bunkerRequest(id: 'req1', appPubkey: 'app1'),
-        ),
-      );
+      final shown = request ?? bunkerRequest(id: 'req1', appPubkey: 'app1');
+      await tester.runAsync(() => Repository.to.requestLog.put(shown));
       await tester.pumpWidget(
-        testApp(RequestPage(requestId: 'req1'), theme: theme),
+        testApp(RequestPage(requestKey: shown.key), theme: theme),
       );
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
@@ -175,8 +172,8 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
-    testWidgets('an unknown request id says it was not found', (tester) async {
-      await tester.pumpWidget(testApp(RequestPage(requestId: 'missing')));
+    testWidgets('an unknown request says it was not found', (tester) async {
+      await tester.pumpWidget(testApp(RequestPage(requestKey: 'missing')));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -189,12 +186,9 @@ void main() {
     testWidgets('a request from a deleted app only offers to delete it', (
       tester,
     ) async {
-      await tester.runAsync(
-        () => Repository.to.requestLog.put(
-          bunkerRequest(id: 'orphan', appPubkey: 'deleted'),
-        ),
-      );
-      await tester.pumpWidget(testApp(RequestPage(requestId: 'orphan')));
+      final orphan = bunkerRequest(id: 'orphan', appPubkey: 'deleted');
+      await tester.runAsync(() => Repository.to.requestLog.put(orphan));
+      await tester.pumpWidget(testApp(RequestPage(requestKey: orphan.key)));
       for (var i = 0; i < 5; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }

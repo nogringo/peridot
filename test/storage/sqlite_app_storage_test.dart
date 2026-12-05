@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 import 'app_storage_contract.dart';
 
@@ -28,7 +31,7 @@ void main() {
         initialData: () async => initialData,
       );
       await expectInitialData(storage);
-      await storage.deleteRequests(['kept']);
+      await storage.deleteRequests([request('kept').key]);
       await storage.close();
 
       var asked = false;
@@ -45,5 +48,75 @@ void main() {
       ]);
       await reopened.close();
     });
+
+    test('a version 1 database moves its requests to their key', () async {
+      final requests = [
+        for (var i = 0; i < 1100; i++)
+          request(
+            'req$i',
+            minute: i % 60,
+            status: i.isEven
+                ? BunkerRequestStatus.pending
+                : BunkerRequestStatus.processed,
+          ),
+      ];
+      _createVersion1(path(), requests);
+
+      var asked = false;
+      final storage = await SqliteAppStorage.open(
+        path(),
+        initialData: () async {
+          asked = true;
+          return initialData;
+        },
+      );
+
+      expect(asked, isFalse);
+      expect(await storage.countRequests(const RequestQuery()), 1100);
+      expect(
+        await storage.countRequests(
+          const RequestQuery(status: BunkerRequestStatus.pending),
+        ),
+        550,
+      );
+      final moved = await storage.getRequest(requests[1099].key);
+      expect(moved!.originalRequest.id, 'req1099');
+      expect(moved.status, BunkerRequestStatus.processed);
+      await storage.close();
+    });
   });
+}
+
+void _createVersion1(String path, List<BunkerRequest> requests) {
+  final db = sqlite3.open(path);
+  db.execute('''
+    BEGIN;
+    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+    CREATE TABLE requests (
+      id TEXT PRIMARY KEY,
+      app_pubkey TEXT NOT NULL,
+      status TEXT NOT NULL,
+      command TEXT NOT NULL,
+      date INTEGER NOT NULL,
+      json TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX requests_by_date ON requests (date);
+    CREATE INDEX requests_by_app ON requests (app_pubkey, status, date);
+    CREATE INDEX requests_by_status ON requests (status, date);
+  ''');
+  final insert = db.prepare('INSERT INTO requests VALUES (?, ?, ?, ?, ?, ?)');
+  for (final request in requests) {
+    insert.execute([
+      request.originalRequest.id,
+      request.originalRequest.appPubkey,
+      request.status.name,
+      commandOf(request),
+      request.date.microsecondsSinceEpoch,
+      jsonEncode(request.toJson()),
+    ]);
+  }
+  insert.close();
+  db.execute('COMMIT');
+  db.userVersion = 1;
+  db.close();
 }

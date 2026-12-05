@@ -13,9 +13,10 @@ abstract interface class AppStorage {
 
   Future<void> writeSettings(Map<String, Object?> values);
 
-  Future<BunkerRequest?> getRequest(String id);
+  /// The request of [BunkerRequest.key].
+  Future<BunkerRequest?> getRequest(String key);
 
-  /// Adds [request], or replaces the one with its id.
+  /// Adds [request], or replaces the one with its key.
   Future<void> putRequest(BunkerRequest request);
 
   /// The requests matching [query], the newest first.
@@ -27,7 +28,7 @@ abstract interface class AppStorage {
 
   Future<int> countRequests(RequestQuery query);
 
-  Future<void> deleteRequests(Iterable<String> ids);
+  Future<void> deleteRequests(Iterable<String> keys);
 
   Future<void> deleteRequestsWhere(RequestQuery query);
 

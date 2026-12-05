@@ -124,15 +124,12 @@ void main() {
     testWidgets('the activity of an app opens from its page and goes back', (
       tester,
     ) async {
-      await tester.runAsync(
-        () => Repository.to.requestLog.put(
-          bunkerRequest(
-            id: 'answered',
-            appPubkey: appPubkey,
-            status: BunkerRequestStatus.processed,
-          ),
-        ),
+      final answered = bunkerRequest(
+        id: 'answered',
+        appPubkey: appPubkey,
+        status: BunkerRequestStatus.processed,
       );
+      await tester.runAsync(() => Repository.to.requestLog.put(answered));
       // Tall enough to show the activity at the end of the app page.
       await pumpRouter(
         tester,
@@ -148,7 +145,7 @@ void main() {
       await settle(tester);
       expect(
         AppRoutes.router.state.uri.path,
-        AppRoutes.appActivityRequest(appPubkey, 'answered'),
+        AppRoutes.appActivityRequest(appPubkey, answered.key),
       );
 
       await tester.tap(find.byType(BackButton));

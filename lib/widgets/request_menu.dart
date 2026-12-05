@@ -41,7 +41,7 @@ class RequestContextMenu extends StatelessWidget {
           decision: RequestDecision.user,
         );
       case _RequestMenuAction.delete:
-        await Repository.to.requestLog.delete([original.id]);
+        await Repository.to.requestLog.delete([request.key]);
       case null:
         break;
     }

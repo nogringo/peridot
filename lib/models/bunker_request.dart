@@ -1,9 +1,22 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:peridot/bunker/bunker.dart';
 
 enum BunkerRequestStatus { pending, blocked, processed }
 
+extension RequestKey on Nip46Request {
+  /// Tells the requests apart in the log. Each app picks its own ids, so two
+  /// apps can send the same [Nip46Request.id].
+  String get key => sha256
+      .convert(utf8.encode(jsonEncode([appPubkey, bunkerPubkey, id])))
+      .toString();
+}
+
 class BunkerRequest {
   Nip46Request originalRequest;
+
+  String get key => originalRequest.key;
 
   /// When the request came.
   DateTime date;

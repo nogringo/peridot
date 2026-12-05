@@ -62,12 +62,12 @@ class RequestController extends Controller {
     _ => null,
   };
 
-  RequestController(String requestId) {
-    _loadRequest(requestId);
+  RequestController(String requestKey) {
+    _loadRequest(requestKey);
   }
 
-  Future<void> _loadRequest(String requestId) async {
-    request = await Repository.to.requestLog.get(requestId);
+  Future<void> _loadRequest(String requestKey) async {
+    request = await Repository.to.requestLog.get(requestKey);
     event = _decodeEvent(request?.originalRequest);
     eventId = _eventId();
     rawLines = _rawLines(request?.originalRequest.raw);
@@ -178,6 +178,6 @@ class RequestController extends Controller {
   Future<void> deleteRequest(BuildContext context) async {
     Navigator.pop(context);
 
-    await Repository.to.requestLog.delete([request!.originalRequest.id]);
+    await Repository.to.requestLog.delete([request!.key]);
   }
 }

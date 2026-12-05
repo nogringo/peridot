@@ -5,12 +5,12 @@ import 'package:peridot/storage/app_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class SqliteAppStorage implements AppStorage {
-  static const _schemaVersion = 1;
+  static const _schemaVersion = 2;
 
   final Database _db;
 
   late final _putRequest = _db.prepare(
-    'INSERT OR REPLACE INTO requests (id, app_pubkey, status, command, date, json) '
+    'INSERT OR REPLACE INTO requests (key, app_pubkey, status, command, date, json) '
     'VALUES (?, ?, ?, ?, ?, ?)',
   );
   late final _putSetting = _db.prepare(
@@ -28,8 +28,11 @@ class SqliteAppStorage implements AppStorage {
     Future<AppData> Function()? initialData,
   }) async {
     final storage = SqliteAppStorage._(sqlite3.open(path));
-    if (storage._db.userVersion < _schemaVersion) {
-      storage._create(await initialData?.call());
+    switch (storage._db.userVersion) {
+      case 0:
+        storage._create(await initialData?.call());
+      case 1:
+        storage._migrateFrom1();
     }
     return storage;
   }
@@ -43,24 +46,55 @@ class SqliteAppStorage implements AppStorage {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       ) STRICT;
-      CREATE TABLE IF NOT EXISTS requests (
-        id TEXT PRIMARY KEY,
-        app_pubkey TEXT NOT NULL,
-        status TEXT NOT NULL,
-        command TEXT NOT NULL,
-        date INTEGER NOT NULL,
-        json TEXT NOT NULL
-      ) STRICT;
-      CREATE INDEX IF NOT EXISTS requests_by_date ON requests (date);
-      CREATE INDEX IF NOT EXISTS requests_by_app
-        ON requests (app_pubkey, status, date);
-      CREATE INDEX IF NOT EXISTS requests_by_status ON requests (status, date);
     ''');
+    _createRequestsTable();
 
     if (initialData != null) {
       initialData.settings.forEach(_writeSetting);
       readableRequests(initialData).forEach(_writeRequest);
     }
+    _db.userVersion = _schemaVersion;
+  });
+
+  void _createRequestsTable() => _db.execute('''
+    CREATE TABLE IF NOT EXISTS requests (
+      key TEXT PRIMARY KEY,
+      app_pubkey TEXT NOT NULL,
+      status TEXT NOT NULL,
+      command TEXT NOT NULL,
+      date INTEGER NOT NULL,
+      json TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS requests_by_date ON requests (date);
+    CREATE INDEX IF NOT EXISTS requests_by_app
+      ON requests (app_pubkey, status, date);
+    CREATE INDEX IF NOT EXISTS requests_by_status ON requests (status, date);
+  ''');
+
+  /// Version 1 kept the requests by the id their app gave them.
+  void _migrateFrom1() => _transaction(() {
+    _db.execute('''
+      DROP INDEX requests_by_date;
+      DROP INDEX requests_by_app;
+      DROP INDEX requests_by_status;
+      ALTER TABLE requests RENAME TO requests_v1;
+    ''');
+    _createRequestsTable();
+
+    const pageSize = 500;
+    var lastRowid = 0;
+    while (true) {
+      final rows = _db.select(
+        'SELECT rowid, json FROM requests_v1 WHERE rowid > ? '
+        'ORDER BY rowid LIMIT ?',
+        [lastRowid, pageSize],
+      );
+      if (rows.isEmpty) break;
+      rows.map(_decode).forEach(_writeRequest);
+      lastRowid = rows.last['rowid'] as int;
+    }
+
+    _db.execute('DROP TABLE requests_v1');
     _db.userVersion = _schemaVersion;
   });
 
@@ -75,8 +109,8 @@ class SqliteAppStorage implements AppStorage {
       _transaction(() => values.forEach(_writeSetting));
 
   @override
-  Future<BunkerRequest?> getRequest(String id) async {
-    final rows = _db.select('SELECT json FROM requests WHERE id = ?', [id]);
+  Future<BunkerRequest?> getRequest(String key) async {
+    final rows = _db.select('SELECT json FROM requests WHERE key = ?', [key]);
     return rows.isEmpty ? null : _decode(rows.single);
   }
 
@@ -109,9 +143,9 @@ class SqliteAppStorage implements AppStorage {
   }
 
   @override
-  Future<void> deleteRequests(Iterable<String> ids) async => _transaction(() {
-    for (final id in ids) {
-      _db.execute('DELETE FROM requests WHERE id = ?', [id]);
+  Future<void> deleteRequests(Iterable<String> keys) async => _transaction(() {
+    for (final key in keys) {
+      _db.execute('DELETE FROM requests WHERE key = ?', [key]);
     }
   });
 
@@ -132,7 +166,7 @@ class SqliteAppStorage implements AppStorage {
       _putSetting.execute([key, jsonEncode(value)]);
 
   void _writeRequest(BunkerRequest request) => _putRequest.execute([
-    request.originalRequest.id,
+    request.key,
     request.originalRequest.appPubkey,
     request.status.name,
     commandOf(request),

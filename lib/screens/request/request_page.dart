@@ -28,16 +28,16 @@ import 'package:peridot/widgets/rule_details.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
 class RequestPage extends StatefulWidget {
-  final String requestId;
+  final String requestKey;
 
-  const RequestPage({super.key, required this.requestId});
+  const RequestPage({super.key, required this.requestKey});
 
   @override
   State<RequestPage> createState() => _RequestPageState();
 }
 
 class _RequestPageState extends State<RequestPage> {
-  late final c = RequestController(widget.requestId);
+  late final c = RequestController(widget.requestKey);
 
   @override
   void dispose() {

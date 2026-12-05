@@ -47,17 +47,34 @@ void appStorageContract(Future<AppStorage> Function() open) {
     });
   });
 
-  test('a request comes back by id, replaced by a later put', () async {
+  test('a request comes back by key, replaced by a later put', () async {
     await storage.putRequest(request('req1'));
     await storage.putRequest(
       request('req1', status: BunkerRequestStatus.processed),
     );
 
-    final stored = await storage.getRequest('req1');
+    final stored = await storage.getRequest(request('req1').key);
     expect(stored!.status, BunkerRequestStatus.processed);
     expect(stored.date, DateTime(2026, 1, 1));
     expect(await storage.getRequest('missing'), isNull);
     expect(await storage.countRequests(const RequestQuery()), 1);
+  });
+
+  test('two apps can send the same request id', () async {
+    final first = request('req1', appPubkey: 'app1');
+    final second = request('req1', appPubkey: 'app2');
+    await storage.putRequest(first);
+    await storage.putRequest(second);
+
+    expect(await storage.countRequests(const RequestQuery()), 2);
+    expect(
+      (await storage.getRequest(first.key))!.originalRequest.appPubkey,
+      'app1',
+    );
+    expect(
+      (await storage.getRequest(second.key))!.originalRequest.appPubkey,
+      'app2',
+    );
   });
 
   group('with requests', () {
@@ -134,8 +151,8 @@ void appStorageContract(Future<AppStorage> Function() open) {
       expect(await storage.countRequests(notes), 1);
     });
 
-    test('deletes by id or by query', () async {
-      await storage.deleteRequests(['old', 'missing']);
+    test('deletes by key or by query', () async {
+      await storage.deleteRequests([request('old').key, 'missing']);
       expect(await storage.countRequests(const RequestQuery()), 5);
 
       await storage.deleteRequestsWhere(

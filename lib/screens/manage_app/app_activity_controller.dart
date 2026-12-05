@@ -72,9 +72,7 @@ class AppActivityController extends Controller {
   }
 
   void openRequest(BuildContext context, BunkerRequest request) {
-    context.go(
-      AppRoutes.appActivityRequest(appPubkey, request.originalRequest.id),
-    );
+    context.go(AppRoutes.appActivityRequest(appPubkey, request.key));
   }
 
   RequestQuery _query(BunkerRequestStatus status) =>

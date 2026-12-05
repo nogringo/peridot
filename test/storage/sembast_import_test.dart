@@ -107,7 +107,7 @@ void main() {
       expect(idsOf(requests), ['req2', 'req1']);
       expect(requests.first.status, BunkerRequestStatus.processed);
 
-      await storage.deleteRequests(['req1']);
+      await storage.deleteRequests([requests.last.key]);
       await storage.close();
 
       final reopened = await openAppStorageIn(directory);

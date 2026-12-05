@@ -35,9 +35,7 @@ class RequestsView extends StatelessWidget {
                 BunkerRequest req => RequestTile(
                   request: req,
                   app: Repository.bunker.getApp(req.originalRequest)!,
-                  onTap: () => context.go(
-                    AppRoutes.pendingRequest(req.originalRequest.id),
-                  ),
+                  onTap: () => context.go(AppRoutes.pendingRequest(req.key)),
                 ),
                 _ => null,
               },

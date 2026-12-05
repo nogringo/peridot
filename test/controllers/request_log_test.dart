@@ -17,7 +17,7 @@ void main() {
 
     await log.put(request('req1'));
     await log.put(request('req2'));
-    await log.delete(['req1']);
+    await log.delete([request('req1').key]);
     await log.deleteWhere(const RequestQuery());
     await pumpEventQueue();
 
@@ -34,7 +34,7 @@ void main() {
       decision: RequestDecision.user,
     ), BunkerRequestStatus.blocked);
 
-    final answered = await log.get('req1');
+    final answered = await log.get(pending.key);
     expect(answered!.status, BunkerRequestStatus.blocked);
     expect(answered.date, pending.date);
     expect(answered.decision, RequestDecision.user);
@@ -52,7 +52,7 @@ void main() {
       ),
     ), BunkerRequestStatus.processed);
 
-    final answered = await log.get('req1');
+    final answered = await log.get(request('req1').key);
     expect(answered!.status, BunkerRequestStatus.processed);
     expect(answered.date.isBefore(before), isFalse);
     expect(

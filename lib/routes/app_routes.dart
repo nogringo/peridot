@@ -27,14 +27,14 @@ class AppRoutes {
   static String backupAccount(String pubkey) =>
       '/settings/backup-account/$pubkey';
   static String manageApp(String appPubkey) => '/manage-app/$appPubkey';
-  static String appRequest(String appPubkey, String requestId) =>
-      '/manage-app/$appPubkey/request/$requestId';
+  static String appRequest(String appPubkey, String requestKey) =>
+      '/manage-app/$appPubkey/request/$requestKey';
   static String appActivity(String appPubkey) =>
       '/manage-app/$appPubkey/activity';
-  static String appActivityRequest(String appPubkey, String requestId) =>
-      '${appActivity(appPubkey)}/$requestId';
-  static String pendingRequest(String requestId) => '$requests/$requestId';
-  static String loggedRequest(String requestId) => '$logs/$requestId';
+  static String appActivityRequest(String appPubkey, String requestKey) =>
+      '${appActivity(appPubkey)}/$requestKey';
+  static String pendingRequest(String requestKey) => '$requests/$requestKey';
+  static String loggedRequest(String requestKey) => '$logs/$requestKey';
 
   // Repository notifies on every bunker request, the redirect only cares about this.
   static final _hasAccounts = () {
@@ -77,13 +77,13 @@ class AppRoutes {
                       appPubkey: state.pathParameters['appPubkey']!,
                     ),
                     routes: [
-                      _requestRoute('request/:requestId'),
+                      _requestRoute('request/:requestKey'),
                       GoRoute(
                         path: 'activity',
                         builder: (context, state) => AppActivityPage(
                           appPubkey: state.pathParameters['appPubkey']!,
                         ),
-                        routes: [_requestRoute(':requestId')],
+                        routes: [_requestRoute(':requestKey')],
                       ),
                     ],
                   ),
@@ -97,7 +97,7 @@ class AppRoutes {
                 path: requests,
                 builder: (context, state) =>
                     const HomeTabPage(tab: HomeTab.requests),
-                routes: [_requestRoute(':requestId')],
+                routes: [_requestRoute(':requestKey')],
               ),
             ],
           ),
@@ -107,7 +107,7 @@ class AppRoutes {
                 path: logs,
                 builder: (context, state) =>
                     const HomeTabPage(tab: HomeTab.logs),
-                routes: [_requestRoute(':requestId')],
+                routes: [_requestRoute(':requestKey')],
               ),
             ],
           ),
@@ -150,6 +150,6 @@ class AppRoutes {
   static GoRoute _requestRoute(String path) => GoRoute(
     path: path,
     builder: (context, state) =>
-        RequestPage(requestId: state.pathParameters['requestId']!),
+        RequestPage(requestKey: state.pathParameters['requestKey']!),
   );
 }

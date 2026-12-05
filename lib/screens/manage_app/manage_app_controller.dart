@@ -113,7 +113,7 @@ class ManageAppController extends Controller {
   }
 
   void openReqScreen(BuildContext context, Nip46Request reqObj) {
-    context.go(AppRoutes.appRequest(reqObj.appPubkey, reqObj.id));
+    context.go(AppRoutes.appRequest(reqObj.appPubkey, reqObj.key));
   }
 
   void showMorePending() {

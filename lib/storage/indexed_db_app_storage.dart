@@ -9,6 +9,8 @@ import 'package:web/web.dart' as web;
 /// Keeps the settings and the requests in IndexedDB. The requests are indexed
 /// so that a query only walks what it returns.
 class IndexedDbAppStorage implements AppStorage {
+  static const _version = 2;
+
   static const _settings = 'settings';
   static const _requests = 'requests';
   static const _meta = 'meta';
@@ -30,19 +32,14 @@ class IndexedDbAppStorage implements AppStorage {
     String name, {
     Future<AppData> Function()? initialData,
   }) async {
-    final request = web.window.indexedDB.open(name, 1);
-    request.onupgradeneeded = ((web.Event _) {
-      final db = request.result as web.IDBDatabase;
-      db.createObjectStore(_settings);
-      db.createObjectStore(_meta);
-      final requests = db.createObjectStore(_requests);
-      requests.createIndex(_byDate, 'date'.toJS);
-      requests.createIndex(_byApp, _keyPath(['appPubkey', 'date']));
-      requests.createIndex(
-        _byAppAndStatus,
-        _keyPath(['appPubkey', 'status', 'date']),
-      );
-      requests.createIndex(_byStatus, _keyPath(['status', 'date']));
+    final request = web.window.indexedDB.open(name, _version);
+    request.onupgradeneeded = ((web.IDBVersionChangeEvent event) {
+      switch (event.oldVersion) {
+        case 0:
+          _create(request.result as web.IDBDatabase);
+        case 1:
+          _migrateFrom1(request.transaction!);
+      }
     }).toJS;
     final storage = IndexedDbAppStorage._(
       await idbResult(request) as web.IDBDatabase,
@@ -50,6 +47,38 @@ class IndexedDbAppStorage implements AppStorage {
 
     if (initialData != null) await storage._fillOnce(initialData);
     return storage;
+  }
+
+  static void _create(web.IDBDatabase db) {
+    db.createObjectStore(_settings);
+    db.createObjectStore(_meta);
+    final requests = db.createObjectStore(_requests);
+    requests.createIndex(_byDate, 'date'.toJS);
+    requests.createIndex(_byApp, _keyPath(['appPubkey', 'date']));
+    requests.createIndex(
+      _byAppAndStatus,
+      _keyPath(['appPubkey', 'status', 'date']),
+    );
+    requests.createIndex(_byStatus, _keyPath(['status', 'date']));
+  }
+
+  /// Version 1 kept the requests by the id their app gave them. The upgrade
+  /// transaction stays open until the cursor is done.
+  static void _migrateFrom1(web.IDBTransaction transaction) {
+    final requests = transaction.objectStore(_requests);
+    final cursorRequest = requests.openCursor();
+    cursorRequest.onsuccess = ((web.Event _) {
+      final cursor = cursorRequest.result as web.IDBCursorWithValue?;
+      if (cursor == null) return;
+
+      final request = (cursor.value as _Row).request;
+      // the cursor also comes across the rows already moved to their key
+      if (cursor.primaryKey.dartify() != request.key) {
+        requests.put(_Row.of(request), request.key.toJS);
+        cursor.delete();
+      }
+      cursor.continue_();
+    }).toJS;
   }
 
   Future<void> _fillOnce(Future<AppData> Function() initialData) async {
@@ -64,7 +93,7 @@ class IndexedDbAppStorage implements AppStorage {
     _putSettings(transaction, data.settings);
     final requests = transaction.objectStore(_requests);
     for (final request in readableRequests(data)) {
-      requests.put(_Row.of(request), request.originalRequest.id.toJS);
+      requests.put(_Row.of(request), request.key.toJS);
     }
     transaction.objectStore(_meta).put(true.toJS, _filledKey.toJS);
     await _completion(transaction);
@@ -92,18 +121,16 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
-  Future<BunkerRequest?> getRequest(String id) async {
+  Future<BunkerRequest?> getRequest(String key) async {
     final store = _db.transaction(_requests.toJS).objectStore(_requests);
-    final row = await idbResult(store.get(id.toJS)) as _Row?;
+    final row = await idbResult(store.get(key.toJS)) as _Row?;
     return row?.request;
   }
 
   @override
   Future<void> putRequest(BunkerRequest request) {
     final transaction = _db.transaction(_requests.toJS, 'readwrite');
-    transaction
-        .objectStore(_requests)
-        .put(_Row.of(request), request.originalRequest.id.toJS);
+    transaction.objectStore(_requests).put(_Row.of(request), request.key.toJS);
     return _completion(transaction);
   }
 
@@ -147,11 +174,11 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
-  Future<void> deleteRequests(Iterable<String> ids) {
+  Future<void> deleteRequests(Iterable<String> keys) {
     final transaction = _db.transaction(_requests.toJS, 'readwrite');
     final store = transaction.objectStore(_requests);
-    for (final id in ids) {
-      store.delete(id.toJS);
+    for (final key in keys) {
+      store.delete(key.toJS);
     }
     return _completion(transaction);
   }
