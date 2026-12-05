@@ -511,6 +511,40 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
+    testWidgets('a new rule fills the screen of a phone', (tester) async {
+      final rule = Rule(
+        method: 'sign_event',
+        kind: 30078,
+        tags: [
+          ['d', 'seen_notifications_at'],
+        ],
+      );
+      await pumpRequestPage(
+        tester,
+        size: const Size(412, 915),
+        request: signEventRequest(),
+      );
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.cancel), findsNothing);
+      expect(
+        tester.getSize(find.byType(SegmentedButton<RuleAction>)).width,
+        412 - 2 * 16,
+      );
+
+      await tester.tap(find.byType(CloseButton));
+      await tester.pumpAndSettle();
+      expect(Repository.bunker.apps.first.rules, isNot(contains(rule)));
+
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.create));
+      await tester.pumpAndSettle();
+      expect(Repository.bunker.apps.first.rules, contains(rule));
+      await drainMetadataRequests(tester);
+    });
+
     testWidgets('a request the user answered later says when and by whom', (
       tester,
     ) async {

@@ -1,19 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/widgets/rule_details.dart';
 
-const _padding = EdgeInsets.symmetric(horizontal: 24);
-
-// The checkbox sits 11 pixels inside its tap target: this lines it up with
-// the end of the action buttons.
-const _conditionPadding = EdgeInsetsDirectional.only(start: 24, end: 13);
-
-/// Edits [rule]: the user picks the action and the conditions to keep. Pops
-/// the edited rule, or null when cancelled.
+/// Edits [rule]: the user picks the action and the conditions to keep. Full
+/// screen on a narrow window, where a dialog leaves too little width.
 class RuleDialog extends StatefulWidget {
   /// Holds every condition the user can keep, such as the narrowest rule of
   /// a request, see [Rule.forRequest].
@@ -32,6 +27,19 @@ class RuleDialog extends StatefulWidget {
     required this.isNew,
     required this.appName,
   });
+
+  /// Pops the edited rule, or null when cancelled.
+  static Future<Rule?> show(
+    BuildContext context, {
+    required Rule rule,
+    required bool isNew,
+    required String? appName,
+  }) => showDialog<Rule>(
+    context: context,
+    // the full screen variant draws behind the system bars
+    useSafeArea: false,
+    builder: (_) => RuleDialog(rule: rule, isNew: isNew, appName: appName),
+  );
 
   @override
   State<RuleDialog> createState() => _RuleDialogState();
@@ -132,172 +140,198 @@ class _RuleDialogState extends State<RuleDialog> {
     final pubkey = rule.pubkey;
     final edited = _edited;
     final warning = _warning(l10n, edited);
+    final fullscreen = !isWideLayout(context);
 
-    return AlertDialog(
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.isNew ? l10n.newRule : l10n.editRule),
-          SizedBox(height: 4),
-          Text(
-            l10n.ruleSubject(
-              translatePermission(context, rule.method),
-              widget.appName ?? l10n.unnamedApp,
-            ),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+    final margin = fullscreen ? 16.0 : 24.0;
+    final padding = EdgeInsets.symmetric(horizontal: margin);
+    // The checkbox sits 11 pixels inside its tap target: this lines it up
+    // with the margin.
+    final conditionPadding = EdgeInsetsDirectional.only(
+      start: margin,
+      end: margin - 11,
+    );
+
+    final title = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(widget.isNew ? l10n.newRule : l10n.editRule),
+        SizedBox(height: 4),
+        Text(
+          l10n.ruleSubject(
+            translatePermission(context, rule.method),
+            widget.appName ?? l10n.unnamedApp,
           ),
-        ],
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    final fields = [
+      Padding(
+        padding: padding,
+        child: SegmentedButton<RuleAction>(
+          segments: [
+            ButtonSegment(value: RuleAction.allow, label: Text(l10n.allow)),
+            ButtonSegment(value: RuleAction.reject, label: Text(l10n.reject)),
+            ButtonSegment(value: RuleAction.ask, label: Text(l10n.ruleAsk)),
+          ],
+          selected: {_action},
+          showSelectedIcon: false,
+          onSelectionChanged: (selected) =>
+              setState(() => _action = selected.single),
+        ),
       ),
-      scrollable: true,
-      // the conditions span the whole width, like a list in a dialog
-      contentPadding: EdgeInsets.only(top: 16, bottom: 24),
-      content: SizedBox(
-        width: 488,
+      if (RuleDetails.hasDetails(rule) || kind != null) ...[
+        SizedBox(height: 16),
+        Padding(
+          padding: padding,
+          child: Semantics(
+            header: true,
+            child: Text(l10n.ruleConditions, style: theme.textTheme.titleSmall),
+          ),
+        ),
+      ],
+      if (kind != null)
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          value: _keepsKind,
+          onChanged: (value) => setState(() => _keepsKind = value!),
+          title: Text(l10n.ruleKind),
+          subtitle: Text(describeKind(context, kind)),
+        ),
+      // a follow list has hundreds of tags to leave out at once
+      if (rule.tags.length > 3)
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          tristate: true,
+          value: _keptTags.every((kept) => kept)
+              ? true
+              : _keptTags.any((kept) => kept)
+              ? null
+              : false,
+          onChanged: (_) => setState(() {
+            final keepsAll = !_keptTags.every((kept) => kept);
+            _keptTags.fillRange(0, _keptTags.length, keepsAll);
+          }),
+          title: Text(l10n.tags),
+        ),
+      for (final (i, tag) in rule.tags.indexed)
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          value: _keptTags[i],
+          onChanged: (value) => setState(() => _keptTags[i] = value!),
+          title: Text(l10n.ruleTag(tag.first)),
+          subtitle: TagValues(tag: tag),
+        ),
+      if (content != null)
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          value: _keepsContent,
+          onChanged: (value) => setState(() => _keepsContent = value!),
+          title: Text(l10n.content),
+          subtitle: Text(
+            content.isEmpty ? l10n.ruleEmptyContent : content,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      if (pubkey != null)
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          value: _keepsPubkey,
+          onChanged: (value) => setState(() => _keepsPubkey = value!),
+          title: Text(l10n.rulePubkey),
+          subtitle: ProfileName(pubkey: pubkey),
+        ),
+      SizedBox(height: 16),
+      Padding(
+        padding: padding,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 8,
           children: [
-            Padding(
-              padding: _padding,
-              child: SegmentedButton<RuleAction>(
-                segments: [
-                  ButtonSegment(
-                    value: RuleAction.allow,
-                    label: Text(l10n.allow),
-                  ),
-                  ButtonSegment(
-                    value: RuleAction.reject,
-                    label: Text(l10n.reject),
-                  ),
-                  ButtonSegment(
-                    value: RuleAction.ask,
-                    label: Text(l10n.ruleAsk),
-                  ),
-                ],
-                selected: {_action},
-                showSelectedIcon: false,
-                onSelectionChanged: (selected) =>
-                    setState(() => _action = selected.single),
-              ),
-            ),
-            if (RuleDetails.hasDetails(rule) || kind != null) ...[
-              SizedBox(height: 16),
-              Padding(
-                padding: _padding,
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    l10n.ruleConditions,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                ),
-              ),
-            ],
-            if (kind != null)
-              CheckboxListTile(
-                contentPadding: _conditionPadding,
-                value: _keepsKind,
-                onChanged: (value) => setState(() => _keepsKind = value!),
-                title: Text(l10n.ruleKind),
-                subtitle: Text(describeKind(context, kind)),
-              ),
-            // a follow list has hundreds of tags to leave out at once
-            if (rule.tags.length > 3)
-              CheckboxListTile(
-                contentPadding: _conditionPadding,
-                tristate: true,
-                value: _keptTags.every((kept) => kept)
-                    ? true
-                    : _keptTags.any((kept) => kept)
-                    ? null
-                    : false,
-                onChanged: (_) => setState(() {
-                  final keepsAll = !_keptTags.every((kept) => kept);
-                  _keptTags.fillRange(0, _keptTags.length, keepsAll);
-                }),
-                title: Text(l10n.tags),
-              ),
-            for (final (i, tag) in rule.tags.indexed)
-              CheckboxListTile(
-                contentPadding: _conditionPadding,
-                value: _keptTags[i],
-                onChanged: (value) => setState(() => _keptTags[i] = value!),
-                title: Text(l10n.ruleTag(tag.first)),
-                subtitle: TagValues(tag: tag),
-              ),
-            if (content != null)
-              CheckboxListTile(
-                contentPadding: _conditionPadding,
-                value: _keepsContent,
-                onChanged: (value) => setState(() => _keepsContent = value!),
-                title: Text(l10n.content),
-                subtitle: Text(
-                  content.isEmpty ? l10n.ruleEmptyContent : content,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            if (pubkey != null)
-              CheckboxListTile(
-                contentPadding: _conditionPadding,
-                value: _keepsPubkey,
-                onChanged: (value) => setState(() => _keepsPubkey = value!),
-                title: Text(l10n.rulePubkey),
-                subtitle: ProfileName(pubkey: pubkey),
-              ),
-            SizedBox(height: 16),
-            Padding(
-              padding: _padding,
-              child: Column(
+            ?_summary(context, edited),
+            if (warning != null)
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,
                 children: [
-                  ?_summary(context, edited),
-                  if (warning != null)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 8,
-                      children: [
-                        Icon(
-                          Icons.warning_amber,
-                          size: 18,
-                          color: theme.colorScheme.error,
-                        ),
-                        Expanded(
-                          child: Text(
-                            warning,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.error,
-                            ),
-                          ),
-                        ),
-                      ],
-                    )
-                  // an ask rule leaves the pending requests to the user
-                  else if (_action != RuleAction.ask)
-                    Text(
-                      l10n.ruleAnswersPending,
+                  Icon(
+                    Icons.warning_amber,
+                    size: 18,
+                    color: theme.colorScheme.error,
+                  ),
+                  Expanded(
+                    child: Text(
+                      warning,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: theme.colorScheme.error,
                       ),
                     ),
+                  ),
                 ],
+              )
+            // an ask rule leaves the pending requests to the user
+            else if (_action != RuleAction.ask)
+              Text(
+                l10n.ruleAnswersPending,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
+    ];
+
+    void confirm() => Navigator.pop(context, _edited);
+    final confirmLabel = Text(widget.isNew ? l10n.create : l10n.save);
+
+    if (fullscreen) {
+      return Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            leading: CloseButton(),
+            title: title,
+            actions: [TextButton(onPressed: confirm, child: confirmLabel)],
+            // lines the label up with the margin
+            actionsPadding: EdgeInsetsDirectional.only(end: 4),
+          ),
+          body: ListView(
+            padding: EdgeInsets.only(
+              top: 16,
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            ),
+            children: fields,
+          ),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _edited),
-          child: Text(widget.isNew ? l10n.create : l10n.save),
+      );
+    }
+
+    return SafeArea(
+      child: AlertDialog(
+        title: title,
+        scrollable: true,
+        // the conditions span the whole width, like a list in a dialog
+        contentPadding: EdgeInsets.only(top: 16, bottom: 24),
+        content: SizedBox(
+          width: 488,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: fields,
+          ),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(onPressed: confirm, child: confirmLabel),
+        ],
+      ),
     );
   }
 }

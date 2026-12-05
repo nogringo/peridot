@@ -48,9 +48,11 @@ class ManageAppController extends Controller {
   }
 
   Future<void> editRule(BuildContext context, Rule rule) async {
-    final edited = await showDialog<Rule>(
-      context: context,
-      builder: (_) => RuleDialog(rule: rule, isNew: false, appName: app?.name),
+    final edited = await RuleDialog.show(
+      context,
+      rule: rule,
+      isNew: false,
+      appName: app?.name,
     );
     if (edited == null || app == null) return;
 

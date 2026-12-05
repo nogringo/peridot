@@ -158,13 +158,11 @@ class RequestController extends Controller {
   /// Opens the editor of a new rule, filled with the values of the request.
   Future<void> createRule(BuildContext context) async {
     final original = request!.originalRequest;
-    final rule = await showDialog<Rule>(
-      context: context,
-      builder: (_) => RuleDialog(
-        rule: Rule.forRequest(original),
-        isNew: true,
-        appName: this.app?.name,
-      ),
+    final rule = await RuleDialog.show(
+      context,
+      rule: Rule.forRequest(original),
+      isNew: true,
+      appName: this.app?.name,
     );
     final app = this.app;
     if (rule == null || app == null || !context.mounted) return;
