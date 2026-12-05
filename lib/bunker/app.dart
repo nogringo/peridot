@@ -1,11 +1,19 @@
-import 'package:peridot/bunker/common_commands.dart';
 import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/rule.dart';
 
-/// What happens to a request that no rule of the app decides:
-/// [alwaysAsk] queues it, [allowCommonRequests] runs it when it is one of the
-/// common requests and queues it otherwise, [fullyTrust] runs it.
+/// The rules that allow every request of an app, see [Bunker.allowEverything].
+final allowEverythingRules = [
+  for (final command in Nip46Commands.values)
+    // they need no permission
+    if (command != Nip46Commands.switchRelays &&
+        command != Nip46Commands.logout)
+      Rule(method: command.method),
+];
+
+/// The trust level of an app, before rules replaced it: what happened to a
+/// request that no rule decided. Only the apps and the requests saved by then
+/// have it.
 enum AuthorisationMode {
   alwaysAsk,
   allowCommonRequests,
@@ -16,6 +24,16 @@ enum AuthorisationMode {
     final name = value.split('.').last;
     return name == 'allwaysAsk' ? alwaysAsk : values.byName(name);
   }
+
+  /// The rules that do what this level did.
+  List<Rule> get rules => switch (this) {
+    alwaysAsk => const [],
+    allowCommonRequests => [
+      Rule(method: Nip46Commands.connect.method),
+      Rule(method: Nip46Commands.getPublicKey.method),
+    ],
+    fullyTrust => allowEverythingRules,
+  };
 }
 
 /// A connected app. It cannot change: give a [copyWith] to the `updateApp` of
@@ -33,7 +51,6 @@ class App {
 
   /// See [decide]. The bunker keeps one rule for each set of conditions.
   final List<Rule> rules;
-  final AuthorisationMode authorisationMode;
   final bool isEnabled;
   final bool removeClientTag;
 
@@ -50,7 +67,6 @@ class App {
     required List<String> relays,
     List<String> previousRelays = const [],
     List<Rule> rules = const [],
-    this.authorisationMode = AuthorisationMode.alwaysAsk,
     this.isEnabled = false,
     this.removeClientTag = false,
     this.listenOnUserPubkey = false,
@@ -66,7 +82,6 @@ class App {
     String? name,
     List<String>? relays,
     List<Rule>? rules,
-    AuthorisationMode? authorisationMode,
     bool? isEnabled,
     bool? removeClientTag,
     bool? listenOnUserPubkey,
@@ -78,14 +93,13 @@ class App {
     relays: relays ?? this.relays,
     previousRelays: previousRelays,
     rules: rules ?? this.rules,
-    authorisationMode: authorisationMode ?? this.authorisationMode,
     isEnabled: isEnabled ?? this.isEnabled,
     removeClientTag: removeClientTag ?? this.removeClientTag,
     listenOnUserPubkey: listenOnUserPubkey ?? this.listenOnUserPubkey,
   );
 
   factory App.fromJson(Map<String, dynamic> json) {
-    return App(
+    final app = App(
       appPubkey: json['appPubkey'],
       bunkerPubkey: json['bunkerPubkey'],
       userPubkey: json['userPubkey'],
@@ -108,11 +122,16 @@ class App {
         ],
         _ => const [],
       },
-      authorisationMode: AuthorisationMode.fromJson(json['authorisationMode']),
       isEnabled: json['isEnabled'] as bool? ?? false,
       removeClientTag: json['removeClientTag'] as bool? ?? false,
       listenOnUserPubkey: json['listenOnUserPubkey'] as bool? ?? false,
     );
+    return switch (json['authorisationMode']) {
+      final String mode => app.withMissingRules(
+        AuthorisationMode.fromJson(mode).rules,
+      ),
+      _ => app,
+    };
   }
 
   Map<String, dynamic> toJson() {
@@ -124,7 +143,6 @@ class App {
       'relays': relays,
       'previousRelays': previousRelays,
       'rules': [for (final rule in rules) rule.toJson()],
-      'authorisationMode': authorisationMode.name,
       'isEnabled': isEnabled,
       'removeClientTag': removeClientTag,
       'listenOnUserPubkey': listenOnUserPubkey,
@@ -132,7 +150,7 @@ class App {
   }
 
   /// The answer the settings of the app give to [request], null when they
-  /// leave it to the user. The rules come before the trust level, see
+  /// leave it to the user, such as when no rule matches it. See
   /// [decidingRule].
   ({bool isAllowed, RequestDecision decision})? decide(Nip46Request request) {
     if (!isEnabled) {
@@ -152,20 +170,18 @@ class App {
         RuleAction.ask => null,
       };
     }
-
-    final trusted = switch (authorisationMode) {
-      AuthorisationMode.fullyTrust => true,
-      AuthorisationMode.allowCommonRequests => commonCommands.contains(
-        request.commandString,
-      ),
-      AuthorisationMode.alwaysAsk => false,
-    };
-    if (!trusted) return null;
-    return (
-      isAllowed: true,
-      decision: RequestDecision.authorisationMode(authorisationMode),
-    );
+    return null;
   }
+
+  /// Those of [rules] that this app has no rule with the same conditions for.
+  List<Rule> missingRules(Iterable<Rule> rules) => [
+    for (final rule in rules)
+      if (!this.rules.any(rule.hasSameConditions)) rule,
+  ];
+
+  /// This app with its rules and the [missingRules] of [rules].
+  App withMissingRules(Iterable<Rule> rules) =>
+      copyWith(rules: [...this.rules, ...missingRules(rules)]);
 
   /// The rule that decides [request], null when none matches it. Among the
   /// rules that match, the narrowest decide: `sign_event` kind 1 over

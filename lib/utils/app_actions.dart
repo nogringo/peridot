@@ -29,6 +29,39 @@ abstract final class AppActions {
     }
   }
 
+  /// Once the user confirms, gives [app] the rules that allow every request,
+  /// see [Bunker.allowEverything], and answers the pending requests they match.
+  static Future<void> allowEverything(BuildContext context, App app) async {
+    final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.allowEverythingConfirmTitle),
+        content: Text(l10n.allowEverythingConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: colorScheme.error,
+              foregroundColor: colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.allowEverything),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    for (final rule in Repository.bunker.allowEverything(app)) {
+      await Repository.to.answerPendingRequests(app, rule);
+    }
+  }
+
   /// Returns whether the user confirmed and the app was deleted.
   static Future<bool> delete(BuildContext context, App app) async {
     final l10n = AppLocalizations.of(context)!;

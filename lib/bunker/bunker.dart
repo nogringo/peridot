@@ -19,6 +19,15 @@ export 'package:peridot/bunker/nip46_request.dart';
 export 'package:peridot/bunker/nostr_connect_url.dart';
 export 'package:peridot/bunker/rule.dart';
 
+final _newAppRules = [
+  for (final command in [
+    Nip46Commands.connect,
+    Nip46Commands.getPublicKey,
+    Nip46Commands.ping,
+  ])
+    Rule(method: command.method),
+];
+
 class Bunker {
   final RelayReqs _relayReqs;
   final RelayPublishes _relayPublishes;
@@ -119,6 +128,18 @@ class Bunker {
         rules.insert(index == -1 ? rules.length : index, rule);
         return current.copyWith(rules: rules);
       });
+
+  /// Gives [app] the [allowEverythingRules] it has no rule with the same
+  /// conditions for, and returns them. Its other rules stay and still win
+  /// where they are narrower. The pending requests they decide wait for
+  /// [answerAsDecided].
+  List<Rule> allowEverything(App app) {
+    final index = _indexOf(app);
+    if (index == -1) return const [];
+    final added = _apps[index].missingRules(allowEverythingRules);
+    _editApp(app, (current) => current.withMissingRules(added));
+    return added;
+  }
 
   /// Removes the rule of [app] that has the conditions of [rule].
   void removeRule({required App app, required Rule rule}) => _editApp(
@@ -619,16 +640,15 @@ class Bunker {
   }
 
   /// Adds the app of [nostrConnect] to [apps] and sends it the connect
-  /// response. The app only gets [rules]: show the
-  /// [NostrConnectUrl.requestedPermissions] to the user and pass the accepted
-  /// ones, see [Rule.fromPermission]. Its requests are answered while the
-  /// bunker is started.
+  /// response. The app gets [rules] and those of every new app, such as
+  /// `ping`: show the [NostrConnectUrl.requestedPermissions] to the user and
+  /// pass the accepted ones, see [Rule.fromPermission]. Its requests are
+  /// answered while the bunker is started.
   Future<App> connectApp({
     required String userPubkey,
     required NostrConnectUrl nostrConnect,
     List<Rule> rules = const [],
     String? appName,
-    AuthorisationMode appAuthorisationMode = AuthorisationMode.alwaysAsk,
     bool enableApp = false,
   }) async {
     _checkAccount(userPubkey);
@@ -644,9 +664,8 @@ class Bunker {
       relays: nostrConnect.relays,
       rules: rules,
       name: appName ?? nostrConnect.name,
-      authorisationMode: appAuthorisationMode,
       isEnabled: enableApp,
-    );
+    ).withMissingRules(_newAppRules);
     _apps.add(app);
     _awaitingPublicKey.add(app.bunkerPubkey);
     // Opened before the connect response, so the first request of the app is not missed
@@ -671,7 +690,6 @@ class Bunker {
   String getBunkerUrl({
     required String userPubkey,
     String? appName,
-    AuthorisationMode appAuthorisationMode = AuthorisationMode.alwaysAsk,
     bool enableApp = false,
     void Function(App app)? onConnected,
   }) {
@@ -715,11 +733,7 @@ class Bunker {
         userPubkey: userPubkey,
         name: appName ?? connectClientName(message.params),
         relays: bunkerUrl.relays,
-        rules: [
-          for (final method in ["connect", "get_public_key", "ping"])
-            Rule(method: method),
-        ],
-        authorisationMode: appAuthorisationMode,
+        rules: _newAppRules,
         isEnabled: enableApp,
       );
       _privateKeys[bunkerPubkey] = bunkerPrivateKey;
@@ -815,7 +829,6 @@ extension on App {
     relays: relays,
     previousRelays: previousRelays,
     rules: rules,
-    authorisationMode: authorisationMode,
     isEnabled: isEnabled,
     removeClientTag: removeClientTag,
     listenOnUserPubkey: listenOnUserPubkey,

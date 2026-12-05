@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:peridot/bunker/nip46_request.dart';
 
 /// What a [Rule] does with the requests it matches. [ask] leaves them to the
-/// user, even when the trust level of the app would run them.
+/// user, even when a broader rule would allow them.
 enum RuleAction { allow, reject, ask }
 
 /// A choice of the user for the requests of an app that meet all its

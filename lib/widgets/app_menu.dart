@@ -4,7 +4,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/app_actions.dart';
 import 'package:peridot/widgets/context_menu.dart';
 
-enum _AppMenuAction { rename, toggleEnabled, delete }
+enum _AppMenuAction { rename, toggleEnabled, allowEverything, delete }
 
 List<PopupMenuEntry<_AppMenuAction>> _menuItems(BuildContext context, App app) {
   final l10n = AppLocalizations.of(context)!;
@@ -16,6 +16,12 @@ List<PopupMenuEntry<_AppMenuAction>> _menuItems(BuildContext context, App app) {
       app.isEnabled ? Icons.block : Icons.check_circle_outline,
       app.isEnabled ? l10n.disableApp : l10n.enableApp,
     ),
+    if (app.missingRules(allowEverythingRules).isNotEmpty)
+      iconMenuItem(
+        _AppMenuAction.allowEverything,
+        Icons.done_all,
+        l10n.allowEverything,
+      ),
     PopupMenuDivider(),
     iconMenuItem(
       _AppMenuAction.delete,
@@ -37,6 +43,8 @@ Future<void> _run(
       await AppActions.rename(context, app);
     case _AppMenuAction.toggleEnabled:
       AppActions.setEnabled(app, !app.isEnabled);
+    case _AppMenuAction.allowEverything:
+      await AppActions.allowEverything(context, app);
     case _AppMenuAction.delete:
       if (await AppActions.delete(context, app)) onDeleted?.call();
     case null:

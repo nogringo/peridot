@@ -72,11 +72,6 @@ class ManageAppController extends Controller {
     update();
   }
 
-  void updateAuthorisationMode(AuthorisationMode value) {
-    Repository.bunker.updateApp(app!.copyWith(authorisationMode: value));
-    update();
-  }
-
   void removeClientTagChange(bool value) {
     Repository.bunker.updateApp(app!.copyWith(removeClientTag: value));
     update();

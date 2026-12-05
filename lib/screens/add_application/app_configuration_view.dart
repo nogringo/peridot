@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
 import 'package:peridot/widgets/rule_switch_tile.dart';
-import 'package:peridot/widgets/trust_level_picker.dart';
 
 class AppConfigurationView extends StatelessWidget {
   final AddApplicationController controller;
@@ -29,8 +29,6 @@ class AppConfigurationView extends StatelessWidget {
               decoration: InputDecoration(hintText: l10n.enterAppName),
             ),
             SizedBox(height: 16),
-            TrustLevelView(controller: controller),
-            SizedBox(height: 16),
             Text(l10n.requestedPermissions, style: textTheme.titleMedium),
             SizedBox(height: 8),
             if (app != null && app.rules.isNotEmpty)
@@ -48,6 +46,18 @@ class AppConfigurationView extends StatelessWidget {
                 l10n.noSpecificPermissionsRequested,
                 style: TextStyle(fontStyle: FontStyle.italic),
               ),
+            if (app != null &&
+                app.missingRules(allowEverythingRules).isNotEmpty) ...[
+              SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => controller.allowEverything(context),
+                  icon: Icon(Icons.done_all),
+                  label: Text(l10n.allowEverything),
+                ),
+              ),
+            ],
             SizedBox(height: 32),
             FilledButton(
               onPressed: () => controller.finish(context),
@@ -56,27 +66,6 @@ class AppConfigurationView extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class TrustLevelView extends StatelessWidget {
-  final AddApplicationController controller;
-
-  const TrustLevelView({super.key, required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.trustLevel, style: Theme.of(context).textTheme.titleMedium),
-        TrustLevelPicker(
-          mode: controller.appAuthorisationMode,
-          onChanged: controller.setAuthorisationMode,
-        ),
-      ],
     );
   }
 }

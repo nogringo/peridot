@@ -12,7 +12,8 @@ enum DecisionReason {
   /// requests answered by then have it, see [RequestDecision.permission].
   permission,
 
-  /// The trust level of the app, see [RequestDecision.authorisationMode].
+  /// The trust level of the app, before rules replaced it. Only the requests
+  /// answered by then have it, see [RequestDecision.authorisationMode].
   authorisationMode,
 
   /// The request only touches the session of the app, such as `logout`.

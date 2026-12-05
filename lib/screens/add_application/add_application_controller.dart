@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/utils/app_actions.dart';
 
 class AddApplicationController extends Controller {
   final nostrConnectFieldController = TextEditingController();
@@ -16,8 +17,6 @@ class AddApplicationController extends Controller {
   App? app;
 
   bool isNostrConnectConnecting = false;
-  AuthorisationMode appAuthorisationMode =
-      AuthorisationMode.allowCommonRequests;
 
   bool get hasNostrConnectURL {
     try {
@@ -84,11 +83,6 @@ class AddApplicationController extends Controller {
     update();
   }
 
-  void setAuthorisationMode(AuthorisationMode mode) {
-    appAuthorisationMode = mode;
-    update();
-  }
-
   void chooseAccountStepDone() {
     bunkerUrl = Repository.bunker.getBunkerUrl(
       userPubkey: selectedPubkey,
@@ -145,14 +139,17 @@ class AddApplicationController extends Controller {
     update();
   }
 
+  Future<void> allowEverything(BuildContext context) async {
+    if (app == null) return;
+    await AppActions.allowEverything(context, app!);
+    _reloadApp();
+    update();
+  }
+
   void finish(BuildContext context) async {
     final newName = appNameFieldController.text;
     Repository.bunker.updateApp(
-      app!.copyWith(
-        isEnabled: true,
-        name: newName.isNotEmpty ? newName : null,
-        authorisationMode: appAuthorisationMode,
-      ),
+      app!.copyWith(isEnabled: true, name: newName.isNotEmpty ? newName : null),
     );
     _reloadApp();
     if (app == null) return;

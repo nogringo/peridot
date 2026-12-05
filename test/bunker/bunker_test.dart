@@ -222,8 +222,8 @@ void main() {
     required String appPubkey,
     required String bunkerPubkey,
     required String userPubkey,
-    List<Rule>? rules,
-    AuthorisationMode authorisationMode = AuthorisationMode.fullyTrust,
+    List<Rule> rules = const [],
+    bool allowEverything = true,
     bool removeClientTag = false,
     bool isEnabled = true,
     List<String>? relays,
@@ -232,11 +232,10 @@ void main() {
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
     relays: relays ?? relayUrls,
-    rules: rules ?? [],
-    authorisationMode: authorisationMode,
+    rules: rules,
     isEnabled: isEnabled,
     removeClientTag: removeClientTag,
-  );
+  ).withMissingRules(allowEverything ? allowEverythingRules : const []);
 
   /// A started bunker with a trusted app, whose bunker key it listens to.
   Future<({Bunker bunker, App app, String appPrivateKey})> startBunkerWithApp({
@@ -364,7 +363,6 @@ void main() {
 
     final bunkerUrl = bunker.getBunkerUrl(
       userPubkey: userKeyPair.publicKey,
-      appAuthorisationMode: AuthorisationMode.fullyTrust,
       enableApp: true,
     );
     await waitForBunkerSubscriptions();
@@ -423,7 +421,7 @@ void main() {
           clientSideGeneratedNostrConnect.nostrConnectURL,
         ),
         userPubkey: userKeyPair.publicKey,
-        appAuthorisationMode: AuthorisationMode.fullyTrust,
+        rules: allowEverythingRules,
         enableApp: true,
       );
     }
@@ -530,7 +528,7 @@ void main() {
           clientSideGeneratedNostrConnect.nostrConnectURL,
         ),
         userPubkey: userKeyPair.publicKey,
-        appAuthorisationMode: AuthorisationMode.fullyTrust,
+        rules: allowEverythingRules,
         enableApp: true,
       );
     }
@@ -636,7 +634,6 @@ void main() {
         ])
           Rule.fromPermission(permission),
       ],
-      authorisationMode: AuthorisationMode.fullyTrust,
       isEnabled: true,
     );
 
@@ -670,8 +667,7 @@ void main() {
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
       relays: relayUrls,
-      rules: [Rule(method: "ping")],
-      authorisationMode: AuthorisationMode.fullyTrust,
+      rules: allowEverythingRules,
       isEnabled: true,
     );
 
@@ -834,7 +830,7 @@ void main() {
             bunkerPubkey: bunkerKeyPair.publicKey,
             userPubkey: userKeyPair.publicKey,
             rules: [Rule(method: "ping", action: RuleAction.reject)],
-            authorisationMode: AuthorisationMode.alwaysAsk,
+            allowEverything: false,
           ),
         ],
         privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
@@ -893,7 +889,7 @@ void main() {
             appPubkey: appKeyPair.publicKey,
             bunkerPubkey: bunkerKeyPair.publicKey,
             userPubkey: userKeyPair.publicKey,
-            authorisationMode: AuthorisationMode.alwaysAsk,
+            allowEverything: false,
             removeClientTag: true,
           ),
         ],
@@ -1045,7 +1041,7 @@ void main() {
         nostrConnect: NostrConnectUrl.fromUrl(
           "nostrconnect://${clientKeyPair.publicKey}?$relayParams&secret=abc",
         ),
-        appAuthorisationMode: AuthorisationMode.fullyTrust,
+        rules: allowEverythingRules,
         enableApp: true,
       );
       expect(bunker.apps, contains(app));
@@ -1221,7 +1217,7 @@ void main() {
         Rule(method: "sign_event"),
         Rule(method: "sign_event", kind: 0, action: RuleAction.reject),
       ],
-      authorisationMode: AuthorisationMode.alwaysAsk,
+      allowEverything: false,
     );
     final bunker = createBunker(apps: [app]);
 
@@ -1243,17 +1239,17 @@ void main() {
     expect(edited.rules, hasLength(3));
   });
 
-  test("An app answers with what decided: disabled, rule, trust", () {
+  test("An app answers with what decided: disabled or a rule", () {
     App appWith({
       List<Rule> rules = const [],
-      AuthorisationMode authorisationMode = AuthorisationMode.alwaysAsk,
+      bool allowEverything = false,
       bool isEnabled = true,
     }) => trustedApp(
       appPubkey: "app",
       bunkerPubkey: "bunker",
       userPubkey: "user",
       rules: rules,
-      authorisationMode: authorisationMode,
+      allowEverything: allowEverything,
       isEnabled: isEnabled,
     );
 
@@ -1272,7 +1268,7 @@ void main() {
     expect(
       appWith(
         rules: [rejectKind1],
-        authorisationMode: AuthorisationMode.fullyTrust,
+        allowEverything: true,
       ).decide(signEventRequest(kind: 1)),
       equals((isAllowed: false, decision: RequestDecision.rule(rejectKind1))),
     );
@@ -1285,21 +1281,16 @@ void main() {
       )),
     );
     expect(
-      appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
-          .decide(request("get_public_key")),
+      appWith(allowEverything: true).decide(request("nip44_decrypt")),
       equals((
         isAllowed: true,
-        decision: const RequestDecision.authorisationMode(
-          AuthorisationMode.allowCommonRequests,
-        ),
+        decision: RequestDecision.rule(Rule(method: "nip44_decrypt")),
       )),
     );
     expect(
-      appWith(authorisationMode: AuthorisationMode.allowCommonRequests)
-          .decide(request("nip44_decrypt")),
+      appWith(rules: [Rule(method: "ping")]).decide(request("nip44_decrypt")),
       isNull,
     );
-    expect(appWith().decide(request("ping")), isNull);
   });
 
   test("A rule can match the tags and the content of the event", () {
@@ -1317,7 +1308,7 @@ void main() {
         ),
         Rule(method: "sign_event", kind: 1, content: "gm"),
       ],
-      authorisationMode: AuthorisationMode.alwaysAsk,
+      allowEverything: false,
     );
 
     bool? allows(
@@ -1366,7 +1357,7 @@ void main() {
       bunkerPubkey: "bunker",
       userPubkey: "user",
       rules: [Rule(method: "nip44_decrypt", pubkey: "friend")],
-      authorisationMode: AuthorisationMode.alwaysAsk,
+      allowEverything: false,
     );
 
     expect(
@@ -1406,7 +1397,7 @@ void main() {
 
     final seen = signEventRequest(kind: 30078, tags: [dTag]);
     expect(app.decidingRule(seen), askSeen);
-    // an ask rule leaves it to the user, even with full trust
+    // an ask rule leaves it to the user, even under a broader allow
     expect(app.decide(seen), isNull);
 
     expect(app.decidingRule(signEventRequest(kind: 30078)), allowAppData);
@@ -1420,8 +1411,11 @@ void main() {
     expect(app.decidingRule(secret), rejectContent);
     expect(app.decide(secret)?.isAllowed, isFalse);
 
-    // without a matching rule, the trust level decides
-    expect(app.decidingRule(signEventRequest(kind: 1)), isNull);
+    // without a narrower rule, the broadest decides
+    expect(
+      app.decidingRule(signEventRequest(kind: 1)),
+      Rule(method: "sign_event"),
+    );
     expect(app.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
   });
 
@@ -1494,6 +1488,77 @@ void main() {
     expect(App.fromJson(resaved).rules, app.rules);
   });
 
+  test("The trust levels saved by an older version become rules", () {
+    Map<String, dynamic> saved(String mode, [List<Rule> rules = const []]) => {
+      "appPubkey": "a" * 64,
+      "bunkerPubkey": "b" * 64,
+      "userPubkey": "c" * 64,
+      "relays": ["wss://relay.example.com"],
+      "rules": [for (final rule in rules) rule.toJson()],
+      "authorisationMode": mode,
+      "isEnabled": true,
+    };
+
+    final rejectDecrypt = Rule(
+      method: "nip44_decrypt",
+      action: RuleAction.reject,
+    );
+    final trusted = App.fromJson(saved("fullyTrust", [rejectDecrypt]));
+    expect(trusted.rules.first, rejectDecrypt);
+    expect(trusted.rules, hasLength(allowEverythingRules.length));
+    expect(trusted.missingRules(allowEverythingRules), isEmpty);
+    expect(
+      trusted.decide(request("nip44_decrypt", params: ["p", "x"]))?.isAllowed,
+      isFalse,
+    );
+    expect(trusted.decide(signEventRequest(kind: 0))?.isAllowed, isTrue);
+
+    expect(App.fromJson(saved("allowCommonRequests")).rules, [
+      Rule(method: "connect"),
+      Rule(method: "get_public_key"),
+    ]);
+    expect(App.fromJson(saved("alwaysAsk")).rules, isEmpty);
+
+    final resaved =
+        jsonDecode(jsonEncode(trusted.toJson())) as Map<String, dynamic>;
+    expect(resaved.containsKey("authorisationMode"), isFalse);
+    expect(App.fromJson(resaved).rules, trusted.rules);
+  });
+
+  test("Allowing everything keeps the rules the app has", () {
+    final rejectDecrypt = Rule(
+      method: "nip44_decrypt",
+      action: RuleAction.reject,
+    );
+    final askProfile = Rule(
+      method: "sign_event",
+      kind: 0,
+      action: RuleAction.ask,
+    );
+    final app = trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      rules: [rejectDecrypt, askProfile],
+      allowEverything: false,
+    );
+    final bunker = createBunker(apps: [app]);
+
+    final added = bunker.allowEverything(app);
+    expect(added, hasLength(allowEverythingRules.length - 1));
+    expect(added, isNot(contains(Rule(method: "nip44_decrypt"))));
+
+    final edited = bunker.apps.single;
+    expect(edited.rules.take(2), [rejectDecrypt, askProfile]);
+    expect(
+      edited.decide(request("nip44_decrypt", params: ["p", "x"]))?.isAllowed,
+      isFalse,
+    );
+    expect(edited.decide(signEventRequest(kind: 0)), isNull);
+    expect(edited.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
+    expect(bunker.allowEverything(edited), isEmpty);
+  });
+
   test("A rule keeps all its conditions when saved", () {
     final rule = Rule(
       method: "sign_event",
@@ -1521,7 +1586,7 @@ void main() {
       appPubkey: appKeyPair.publicKey,
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
-      authorisationMode: AuthorisationMode.alwaysAsk,
+      allowEverything: false,
     );
     final bunker = createBunker(
       apps: [app],
@@ -1786,6 +1851,12 @@ void main() {
       rules: [Rule.fromPermission("sign_event:1")],
       enableApp: true,
     );
+    expect(app.rules, [
+      Rule(method: "sign_event", kind: 1),
+      Rule(method: "connect"),
+      Rule(method: "get_public_key"),
+      Rule(method: "ping"),
+    ]);
     expect(app.decide(signEventRequest(kind: 1))?.isAllowed, isTrue);
     expect(app.decide(signEventRequest(kind: 4)), isNull);
     expect(app.decide(request("nip44_decrypt", params: ["p", "x"])), isNull);
@@ -1802,7 +1873,6 @@ void main() {
       nostrConnect: NostrConnectUrl.fromUrl(
         "nostrconnect://${clientKeyPair.publicKey}?$relayParams&secret=abc",
       ),
-      appAuthorisationMode: AuthorisationMode.fullyTrust,
       enableApp: true,
     );
     expect(bunker.isStarted, isFalse);

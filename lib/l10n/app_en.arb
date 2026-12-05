@@ -1389,39 +1389,27 @@
   },
   "alwaysAskPermission": "Always ask permission",
   "@alwaysAskPermission": {
-    "description": "Trust level option title"
-  },
-  "alwaysAskPermissionDescription": "For each request from the app, you will choose what to do",
-  "@alwaysAskPermissionDescription": {
-    "description": "Trust level option description"
+    "description": "Name of a trust level, which apps had before rules replaced them. Shown on the requests it answered"
   },
   "smartMode": "Smart mode",
   "@smartMode": {
-    "description": "Trust level option title"
-  },
-  "smartModeDescription": "Usual requests are automatically processed, you will be asked to approve unusual ones",
-  "@smartModeDescription": {
-    "description": "Trust level option description"
+    "description": "Name of a trust level, which apps had before rules replaced them. Shown on the requests it answered"
   },
   "fullyTrust": "Fully trust",
   "@fullyTrust": {
-    "description": "Trust level option title"
+    "description": "Name of a trust level, which apps had before rules replaced them. Shown on the requests it answered"
   },
-  "fullyTrustDescription": "Every request is automatically processed",
-  "@fullyTrustDescription": {
-    "description": "Trust level option description"
+  "allowEverything": "Allow everything",
+  "@allowEverything": {
+    "description": "App menu action, button of the add app step and confirm button: gives the app the rules that allow every request"
   },
-  "fullyTrustConfirmTitle": "Fully trust this app?",
-  "@fullyTrustConfirmTitle": {
-    "description": "Title of the dialog confirming the fully trust level"
+  "allowEverythingConfirmTitle": "Fully trust this app?",
+  "@allowEverythingConfirmTitle": {
+    "description": "Title of the dialog confirming allowEverything"
   },
-  "fullyTrustConfirmMessage": "This app will be able to do anything in your name without asking you: read your private messages, change your profile and contacts, publish or delete anything. Only choose this for an app you trust completely.",
-  "@fullyTrustConfirmMessage": {
-    "description": "Body of the dialog confirming the fully trust level"
-  },
-  "showAllTrustLevels": "Show all levels",
-  "@showAllTrustLevels": {
-    "description": "Button that reveals the fully trust level"
+  "allowEverythingConfirmMessage": "This app will be able to do anything in your name without asking you: read your private messages, change your profile and contacts, publish or delete anything. Only choose this for an app you trust completely.",
+  "@allowEverythingConfirmMessage": {
+    "description": "Body of the dialog confirming allowEverything"
   },
   "appDisabled": "Disabled",
   "@appDisabled": {
@@ -1442,10 +1430,6 @@
   "finish": "Finish",
   "@finish": {
     "description": "Finish button text"
-  },
-  "trustLevel": "Trust level",
-  "@trustLevel": {
-    "description": "Trust level section title"
   },
   "deletedApp": "Deleted app",
   "@deletedApp": {
@@ -1521,7 +1505,7 @@
   },
   "decisionTrustLevel": "Trust level: {level}",
   "@decisionTrustLevel": {
-    "description": "Why Peridot answered a request on its own: the trust level of the app",
+    "description": "Why Peridot answered a request on its own: the trust level the app had before rules replaced trust levels",
     "placeholders": {
       "level": {
         "type": "String",
@@ -1817,9 +1801,9 @@
   "@rules": {
     "description": "Title of the rules of an app on its page: choices of the user that answer some requests of the app on their own"
   },
-  "rulesDescription": "They come before the trust level. When several match a request, the most precise one decides; if they disagree, refusing wins.",
+  "rulesDescription": "A request that no rule matches waits for your answer. When several match, the most precise one decides; if they disagree, refusing wins.",
   "@rulesDescription": {
-    "description": "Under the rules title of an app page: how the rules and the trust level decide a request"
+    "description": "Under the rules title of an app page: how the rules decide a request"
   },
   "noRules": "No rules. Create one from a request of the app.",
   "@noRules": {
@@ -1843,7 +1827,7 @@
   },
   "ruleAsk": "Ask",
   "@ruleAsk": {
-    "description": "Action of a rule that leaves the matching requests to the user, even when the trust level would allow them. Next to Allow and Reject"
+    "description": "Action of a rule that leaves the matching requests to the user, even when a broader rule would allow them. Next to Allow and Reject"
   },
   "ruleConditions": "Conditions",
   "@ruleConditions": {

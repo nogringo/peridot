@@ -119,7 +119,7 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
-  testWidgets('deleting a rule lets the trust level decide', (tester) async {
+  testWidgets('deleting the last rule says there are none', (tester) async {
     await pumpPage(tester);
     expect(find.text(l10n.permission_ping), findsOneWidget);
 
@@ -129,6 +129,47 @@ void main() {
     expect(alphaApp().rules, isEmpty);
     expect(find.text(l10n.permission_ping), findsNothing);
     expect(find.text(l10n.noRules), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  Future<void> chooseAllowEverything(WidgetTester tester) async {
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.allowEverything));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.allowEverythingConfirmTitle), findsOneWidget);
+  }
+
+  testWidgets('allowing everything adds a rule for each request', (
+    tester,
+  ) async {
+    // As loadApp does, but from the test body: its fake async zone gets the events.
+    final changes = Repository.bunker.changes.listen(
+      (_) => Repository.to.update(),
+    );
+    addTearDown(changes.cancel);
+    await pumpPage(tester);
+    await chooseAllowEverything(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, l10n.allowEverything));
+    await tester.pumpAndSettle();
+
+    expect(alphaApp().missingRules(allowEverythingRules), isEmpty);
+    expect(alphaApp().rules.first, Rule(method: 'ping'));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.allowEverything), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('allowing everything can be cancelled', (tester) async {
+    await pumpPage(tester);
+    await chooseAllowEverything(tester);
+
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pumpAndSettle();
+
+    expect(alphaApp().rules, [Rule(method: 'ping')]);
     await drainMetadataRequests(tester);
   });
 
