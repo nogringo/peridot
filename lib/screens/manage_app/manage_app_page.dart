@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
-import 'package:peridot/screens/manage_app/widgets/blocked_requests_view.dart';
+import 'package:peridot/screens/manage_app/widgets/activity_view.dart';
+import 'package:peridot/screens/manage_app/widgets/advanced_view.dart';
 import 'package:peridot/screens/manage_app/widgets/connected_account_view.dart';
-import 'package:peridot/screens/manage_app/widgets/enabled_app_view.dart';
+import 'package:peridot/screens/manage_app/widgets/disabled_app_banner.dart';
 import 'package:peridot/screens/manage_app/widgets/pending_requests_view.dart';
 import 'package:peridot/screens/manage_app/widgets/permissions_view.dart';
-import 'package:peridot/screens/manage_app/widgets/processed_requests_view.dart';
 import 'package:peridot/screens/manage_app/widgets/trust_level_view.dart';
+import 'package:peridot/widgets/app_menu.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 
@@ -38,6 +39,10 @@ class _ManageAppPageState extends State<ManageAppPage> {
     super.dispose();
   }
 
+  void _leave() {
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -53,44 +58,29 @@ class _ManageAppPageState extends State<ManageAppPage> {
         }
         return Scaffold(
           appBar: AppBar(
-            title: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    app.name ?? l10n.unnamedApp,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => controller.rename(context),
-                  tooltip: l10n.rename,
-                  icon: Icon(Icons.edit_outlined),
-                ),
-              ],
+            title: Text(
+              app.name ?? l10n.unnamedApp,
+              overflow: TextOverflow.ellipsis,
             ),
             actions: [
-              TextButton.icon(
-                onPressed: () => controller.deleteApp(context),
-                label: Text(l10n.delete),
-                icon: Icon(Icons.delete_outline),
-              ),
-              SizedBox(width: 12),
+              AppMenuButton(app: app, onDeleted: _leave),
+              SizedBox(width: 8),
             ],
           ),
           body: ResponsiveListView(
-            padding: EdgeInsets.symmetric(horizontal: 12),
+            padding: EdgeInsets.fromLTRB(12, 0, 12, 24),
             children: [
-              EnabledAppView(controller: controller),
-              SizedBox(height: 16),
-              ConnectedAccountView(controller: controller),
-              SizedBox(height: 16),
-              TrustLevelView(controller: controller),
-              SizedBox(height: 16),
-              PermissionsView(controller: controller),
+              if (!app.isEnabled)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: DisabledAppBanner(onEnable: controller.enable),
+                ),
               PendingRequestsView(controller: controller),
-              BlockedRequestsView(controller: controller),
-              ProcessedRequestsView(controller: controller),
-              SizedBox(height: kToolbarHeight),
+              ConnectedAccountView(controller: controller),
+              TrustLevelView(controller: controller),
+              PermissionsView(controller: controller),
+              ActivityView(controller: controller),
+              AdvancedView(controller: controller),
             ],
           ),
         );

@@ -20,7 +20,10 @@ import 'package:peridot/utils/toast_utils.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/responsive_list_view.dart'
     show responsiveHorizontalPadding;
+import 'package:peridot/widgets/details_table.dart';
+import 'package:peridot/widgets/folded_area.dart';
 import 'package:peridot/widgets/not_found_page.dart';
+import 'package:peridot/widgets/page_section.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
 class RequestPage extends StatefulWidget {
@@ -133,7 +136,7 @@ class _RequestPageState extends State<RequestPage> {
                         if (c.event != null)
                           _EventView(controller: c)
                         else if (request.params.isNotEmpty)
-                          _Section(
+                          PageSection(
                             title: l10n.params,
                             child: ValuesTable(
                               rows: [
@@ -264,7 +267,7 @@ class _EventView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (content.isNotEmpty)
-          _Section(
+          PageSection(
             title: l10n.content,
             child: contentFields == null
                 ? Box(
@@ -282,7 +285,7 @@ class _EventView extends StatelessWidget {
                   ),
           ),
         if (tags.isNotEmpty)
-          _Section(
+          PageSection(
             title: l10n.tags,
             child: ValuesTable(
               rows: [for (final tag in tags) (tag.first, tag.sublist(1))],
@@ -316,7 +319,6 @@ class _Details extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
     final dateFormat = DateFormat.yMMMMd(l10n.localeName).add_Hms();
     final createdAt = controller.eventCreatedAt;
     final id = controller.eventId;
@@ -328,34 +330,20 @@ class _Details extends StatelessWidget {
         ? int.tryParse(nonce[2])
         : null;
 
-    TableRow row(String label, Widget value) => TableRow(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(right: 16, bottom: 12),
-          child: Text(
-            label,
-            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        ),
-        Padding(padding: const EdgeInsets.only(bottom: 12), child: value),
-      ],
-    );
-
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: BorderAreaView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Table(
-          columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
-          children: [
-            row(
+        padding: const EdgeInsets.all(16),
+        child: DetailsTable(
+          rows: [
+            (
               l10n.receivedAt,
               Text(dateFormat.format(controller.request!.date)),
             ),
             if (createdAt != null)
-              row(l10n.createdAt, Text(dateFormat.format(createdAt))),
+              (l10n.createdAt, Text(dateFormat.format(createdAt))),
             if (id != null)
-              row(
+              (
                 l10n.eventId,
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,28 +356,6 @@ class _Details extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  final String title;
-  final Widget child;
-
-  const _Section({required this.title, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          SizedBox(height: 8),
-          child,
-        ],
       ),
     );
   }
@@ -419,66 +385,30 @@ class _ProofOfWork extends StatelessWidget {
 }
 
 /// The message exactly as the app sent it, folded away.
-class _RawData extends StatefulWidget {
+class _RawData extends StatelessWidget {
   final RequestController controller;
 
   const _RawData({required this.controller});
 
   @override
-  State<_RawData> createState() => _RawDataState();
-}
-
-class _RawDataState extends State<_RawData> {
-  bool _isExpanded = false;
-
-  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final c = widget.controller;
+    final c = controller;
     return Padding(
       padding: const EdgeInsets.only(top: 24),
-      child: BorderAreaView(
-        padding: EdgeInsets.zero,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              expanded: _isExpanded,
-              child: ListTile(
-                title: Text(l10n.rawData),
-                onTap: () => setState(() => _isExpanded = !_isExpanded),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.copyJson,
-                      onPressed: () {
-                        c.copyRaw();
-                        announce(l10n.copied, context);
-                      },
-                      icon: Icon(c.isRawCopied ? Icons.check : Icons.copy),
-                    ),
-                    AnimatedRotation(
-                      turns: _isExpanded ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 200),
-                      child: Icon(Icons.expand_more),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              alignment: Alignment.topCenter,
-              child: _isExpanded
-                  ? Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: CodeLines(lines: c.rawLines!),
-                    )
-                  : const SizedBox(width: double.infinity),
-            ),
-          ],
-        ),
+      child: FoldedArea(
+        title: l10n.rawData,
+        actions: [
+          IconButton(
+            tooltip: l10n.copyJson,
+            onPressed: () {
+              c.copyRaw();
+              announce(l10n.copied, context);
+            },
+            icon: Icon(c.isRawCopied ? Icons.check : Icons.copy),
+          ),
+        ],
+        child: CodeLines(lines: c.rawLines!),
       ),
     );
   }

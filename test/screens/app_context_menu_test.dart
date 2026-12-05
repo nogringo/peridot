@@ -75,6 +75,26 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a right click by the window edge keeps the menu inside', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApplications(tester);
+
+    final tile = tester.getRect(find.text('Alpha'));
+    await tester.tapAt(Offset(370, tile.center.dy), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+
+    final delete = find.ancestor(
+      of: find.text(l10n.delete),
+      matching: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
+    );
+    expect(tester.getRect(delete).right, lessThanOrEqualTo(375 - 8));
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('a long press opens the same actions', (tester) async {
     await pumpApplications(tester);
 

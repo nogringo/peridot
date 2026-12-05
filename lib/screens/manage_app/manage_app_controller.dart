@@ -9,6 +9,17 @@ import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
 
+/// The answered requests that the activity of an app shows.
+enum ActivityFilter {
+  all([BunkerRequestStatus.processed, BunkerRequestStatus.blocked]),
+  allowed([BunkerRequestStatus.processed]),
+  blocked([BunkerRequestStatus.blocked]);
+
+  final List<BunkerRequestStatus> statuses;
+
+  const ActivityFilter(this.statuses);
+}
+
 class ManageAppController extends Controller {
   final String appPubkey;
 
@@ -19,12 +30,25 @@ class ManageAppController extends Controller {
 
   static const requestsPageSize = 20;
 
-  final Map<BunkerRequestStatus, int> _limits = {
-    for (final status in BunkerRequestStatus.values) status: requestsPageSize,
-  };
-  Map<BunkerRequestStatus, List<BunkerRequest>> _requests = {};
-  Map<BunkerRequestStatus, int> _counts = {};
+  int _pendingLimit = requestsPageSize;
+  int _activityLimit = requestsPageSize;
   int _refreshes = 0;
+
+  /// The newest pending requests of the app, see [showMorePending].
+  List<BunkerRequest> pendingRequests = const [];
+  int pendingCount = 0;
+
+  ActivityFilter activityFilter = ActivityFilter.all;
+
+  /// The newest answered requests of [activityFilter], see [showMoreActivity].
+  List<BunkerRequest> activity = const [];
+  int activityCount = 0;
+
+  /// Whether the app has answered requests, whatever [activityFilter] shows.
+  bool hasActivity = false;
+
+  bool get hasMorePending => pendingCount > pendingRequests.length;
+  bool get hasMoreActivity => activityCount > activity.length;
 
   ManageAppController(this.appPubkey) {
     selectedPubkey = app?.userPubkey ?? "";
@@ -49,25 +73,19 @@ class ManageAppController extends Controller {
     update();
   }
 
-  Future<void> rename(BuildContext context) async {
+  void forgetPermission(Permission permission) {
     if (app == null) return;
-    await AppActions.rename(context, app!);
+    Repository.bunker.forgetPermission(command: permission.command, app: app!);
     update();
   }
 
-  void deleteApp(BuildContext context) async {
-    if (app == null) return;
-    final deleted = await AppActions.delete(context, app!);
-    if (deleted && context.mounted) Navigator.pop(context);
+  void enable() {
+    AppActions.setEnabled(app!, true);
+    update();
   }
 
   void updateAuthorisationMode(AuthorisationMode value) {
     Repository.bunker.updateApp(app!.copyWith(authorisationMode: value));
-    update();
-  }
-
-  void appEnableChange(bool value) {
-    AppActions.setEnabled(app!, value);
     update();
   }
 
@@ -115,43 +133,63 @@ class ManageAppController extends Controller {
     context.go(AppRoutes.appRequest(reqObj.appPubkey, reqObj.id));
   }
 
-  Future<void> deleteRequest(String requestId) =>
-      Repository.to.requestLog.delete([requestId]);
-
-  /// Deletes every request of the app with [status], shown or not.
-  Future<void> deleteAllRequests(BunkerRequestStatus status) => Repository
-      .to
-      .requestLog
-      .deleteWhere(RequestQuery(appPubkey: appPubkey, status: status));
-
-  /// The newest requests of the app with [status], see [showMore].
-  List<BunkerRequest> requestsWith(BunkerRequestStatus status) =>
-      _requests[status] ?? const [];
-
-  int countOf(BunkerRequestStatus status) => _counts[status] ?? 0;
-
-  bool hasMore(BunkerRequestStatus status) =>
-      countOf(status) > requestsWith(status).length;
-
-  void showMore(BunkerRequestStatus status) {
-    _limits[status] = _limits[status]! + requestsPageSize;
+  void showMorePending() {
+    _pendingLimit += requestsPageSize;
     _refreshRequests();
   }
+
+  void showMoreActivity() {
+    _activityLimit += requestsPageSize;
+    _refreshRequests();
+  }
+
+  void filterActivity(ActivityFilter filter) {
+    activityFilter = filter;
+    _activityLimit = requestsPageSize;
+    update();
+    _refreshRequests();
+  }
+
+  /// Deletes every request of [activityFilter], shown or not.
+  Future<void> deleteActivity() async {
+    for (final status in activityFilter.statuses) {
+      await Repository.to.requestLog.deleteWhere(_query(status));
+    }
+  }
+
+  RequestQuery _query(BunkerRequestStatus status) =>
+      RequestQuery(appPubkey: appPubkey, status: status);
 
   Future<void> _refreshRequests() async {
     final refresh = ++_refreshes;
     final log = Repository.to.requestLog;
-    final requests = <BunkerRequestStatus, List<BunkerRequest>>{};
-    final counts = <BunkerRequestStatus, int>{};
-    for (final status in BunkerRequestStatus.values) {
-      final query = RequestQuery(appPubkey: appPubkey, status: status);
-      counts[status] = await log.count(query);
-      requests[status] = await log.find(query, limit: _limits[status]);
-    }
+
+    final pendingQuery = _query(BunkerRequestStatus.pending);
+    final pendingCount = await log.count(pendingQuery);
+    final pending = await log.find(pendingQuery, limit: _pendingLimit);
+
+    final filter = activityFilter;
+    final limit = _activityLimit;
+    final answeredCounts = {
+      for (final status in ActivityFilter.all.statuses)
+        status: await log.count(_query(status)),
+    };
+    // The newest of each status, then the newest of them all.
+    final activity = [
+      for (final status in filter.statuses)
+        ...await log.find(_query(status), limit: limit),
+    ]..sort((a, b) => b.date.compareTo(a.date));
     if (refresh != _refreshes) return;
 
-    _requests = requests;
-    _counts = counts;
+    pendingRequests = pending;
+    this.pendingCount = pendingCount;
+    this.activity = activity.take(limit).toList();
+    activityCount = filter.statuses.fold(
+      0,
+      (sum, status) => sum + answeredCounts[status]!,
+    );
+    hasActivity = answeredCounts.values.any((count) => count > 0);
+    if (!hasActivity) activityFilter = ActivityFilter.all;
     update();
   }
 }

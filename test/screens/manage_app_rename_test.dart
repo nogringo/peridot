@@ -18,12 +18,19 @@ String? nameOf(String appPubkey) =>
     Repository.bunker.apps.firstWhere((a) => a.appPubkey == appPubkey).name;
 
 Future<void> pumpManageApp(WidgetTester tester, String appPubkey) async {
+  // As loadApp does, but from the test body: its fake async zone gets the events.
+  final changes = Repository.bunker.changes.listen(
+    (_) => Repository.to.update(),
+  );
+  addTearDown(changes.cancel);
   await tester.pumpWidget(testApp(ManageAppPage(appPubkey: appPubkey)));
   await tester.pump();
 }
 
 Future<void> openRenameDialog(WidgetTester tester) async {
-  await tester.tap(find.byTooltip(l10n.rename));
+  await tester.tap(find.byIcon(Icons.more_vert));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(l10n.rename));
   await tester.pumpAndSettle();
 }
 
@@ -50,7 +57,7 @@ void main() {
     ]);
   });
 
-  testWidgets('renames the app from the title bar', (tester) async {
+  testWidgets('renames the app from the title bar menu', (tester) async {
     await pumpManageApp(tester, named);
     await openRenameDialog(tester);
 

@@ -112,6 +112,19 @@ class Bunker {
   void rejectForever({required String command, required App app}) =>
       _setPermission(app, command, isAllowed: false);
 
+  /// Removes the permission of [command] from [app], so that its
+  /// [App.authorisationMode] decides again.
+  void forgetPermission({required String command, required App app}) =>
+      _editApp(
+        app,
+        (current) => current.copyWith(
+          permissions: [
+            for (final permission in current.permissions)
+              if (permission.command != command) permission,
+          ],
+        ),
+      );
+
   void _setPermission(App app, String command, {required bool isAllowed}) {
     final permission = Permission(command: command, isAllowed: isAllowed);
     _editApp(app, (current) {

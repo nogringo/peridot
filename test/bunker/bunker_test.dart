@@ -723,6 +723,27 @@ void main() {
     },
   );
 
+  test("forgetPermission lets the trust level decide again", () async {
+    final app = App(
+      appPubkey: Bip340.generateKeyPair().publicKey,
+      bunkerPubkey: Bip340.generateKeyPair().publicKey,
+      userPubkey: Bip340.generateKeyPair().publicKey,
+      relays: relayUrls,
+      permissions: [
+        Permission(command: "ping"),
+        Permission(command: "sign_event:1", isAllowed: false),
+      ],
+      isEnabled: true,
+    );
+    final bunker = createBunker(apps: [app]);
+
+    bunker.forgetPermission(command: "sign_event:1", app: app);
+
+    final edited = bunker.apps.single;
+    expect(edited.permissions.map((p) => p.command), ["ping"]);
+    expect(edited.isCommandBlocked("sign_event:1"), isFalse);
+  });
+
   test("Starting twice keeps the bunker started", () async {
     final bunker = createBunker();
 

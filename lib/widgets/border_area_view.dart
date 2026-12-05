@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+/// For a tile in a [BorderAreaView] padded by 8, concentric with its corners.
+const borderAreaTileShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(16)),
+);
+
 class BorderAreaView extends StatelessWidget {
   final Widget child;
   final Color? borderColor;

@@ -1427,14 +1427,6 @@
   "@showAllTrustLevels": {
     "description": "Button that reveals the fully trust level"
   },
-  "enableThisApp": "Enable this app",
-  "@enableThisApp": {
-    "description": "Enable app toggle title"
-  },
-  "enableThisAppDescription": "When disabled, all requests are blocked",
-  "@enableThisAppDescription": {
-    "description": "Enable app toggle description"
-  },
   "appDisabled": "Disabled",
   "@appDisabled": {
     "description": "Shown under an app in the list when the app is disabled"
@@ -1549,27 +1541,7 @@
   "@copyJson": {
     "description": "Tooltip for the button that copies the request JSON"
   },
-  "allowedRequestsCount": "{count} Allowed requests",
-  "@allowedRequestsCount": {
-    "description": "Allowed requests count label",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "description": "Number of allowed requests"
-      }
-    }
-  },
-  "blockedRequestsCount": "{count} Blocked requests",
-  "@blockedRequestsCount": {
-    "description": "Blocked requests count label",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "description": "Number of blocked requests"
-      }
-    }
-  },
-  "deleteAll": "Delete All",
+  "deleteAll": "Delete all",
   "@deleteAll": {
     "description": "Delete all button text"
   },
@@ -1620,7 +1592,7 @@
     }
   },
 
-  "pendingRequestsCount": "{count, plural, =1{1 Pending request} other{{count} Pending requests}}",
+  "pendingRequestsCount": "{count, plural, =1{1 pending request} other{{count} pending requests}}",
   "@pendingRequestsCount": {
     "description": "Count of pending requests",
     "placeholders": {
@@ -1796,5 +1768,63 @@
   "listenOnUserPubkeyUnavailable": "Unavailable for an account whose key stays in a signer: every request would go through the signer.",
   "@listenOnUserPubkeyUnavailable": {
     "description": "Replaces the listenOnUserPubkey description when the account of the app keeps its key in a signer"
+  },
+  "appDisabledTitle": "This app is disabled",
+  "@appDisabledTitle": {
+    "description": "Banner title at the top of the page of a disabled app"
+  },
+  "appDisabledMessage": "Every request it sends is blocked.",
+  "@appDisabledMessage": {
+    "description": "Banner text under appDisabledTitle"
+  },
+  "permissionsDescription": "These choices come before the trust level. Forget one to let the trust level decide again.",
+  "@permissionsDescription": {
+    "description": "Under the permissions title of an app page: what a permission does and what forgetting it does"
+  },
+  "forgetPermission": "Forget this choice",
+  "@forgetPermission": {
+    "description": "Tooltip of the button that removes a permission of an app, so that its trust level decides again"
+  },
+  "activity": "Activity",
+  "@activity": {
+    "description": "Title of the answered requests of an app on its page"
+  },
+  "activityAll": "All",
+  "@activityAll": {
+    "description": "Filter of the app activity that shows the allowed and the blocked requests"
+  },
+  "deleteActivityTitle": "Delete these requests?",
+  "@deleteActivityTitle": {
+    "description": "Title of the dialog that confirms deleting the requests shown in the activity of an app"
+  },
+  "deleteActivityMessage": "{count, plural, =1{1 request will be deleted from the activity of this app.} other{{count} requests will be deleted from the activity of this app.}}",
+  "@deleteActivityMessage": {
+    "description": "Body of the dialog that confirms deleting the activity of an app",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of requests to delete"
+      }
+    }
+  },
+  "advanced": "Advanced",
+  "@advanced": {
+    "description": "Title of the rarely needed options of an app page"
+  },
+  "connectionDetails": "Connection details",
+  "@connectionDetails": {
+    "description": "Folded area of an app page with its key and relays"
+  },
+  "appKey": "App key",
+  "@appKey": {
+    "description": "Label of the public key of an app, as an npub"
+  },
+  "relays": "Relays",
+  "@relays": {
+    "description": "Label of the relays an app uses"
+  },
+  "previousRelays": "Previous relays",
+  "@previousRelays": {
+    "description": "Label of the relays an app used before, where the bunker still listens until the app sends switch_relays"
   }
 }
