@@ -24,9 +24,12 @@ Finder menuItem(String label) => find.ancestor(
   matching: find.byWidgetPredicate((widget) => widget is PopupMenuItem),
 );
 
-Future<void> pumpApplications(WidgetTester tester) async {
-  // As wide as the list gets, so the filter ends the header by the edge.
-  tester.view.physicalSize = const Size(homeTabMaxWidth, 800);
+// As wide as the list gets, so the filter ends the header by the edge.
+Future<void> pumpApplications(
+  WidgetTester tester, {
+  double width = homeTabMaxWidth,
+}) async {
+  tester.view.physicalSize = Size(width, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final controller = HomeController()
@@ -37,7 +40,7 @@ Future<void> pumpApplications(WidgetTester tester) async {
 }
 
 Future<void> openFilter(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.filter_list));
+  await tester.tap(find.byIcon(Icons.arrow_drop_down));
   await tester.pumpAndSettle();
 }
 
@@ -70,6 +73,15 @@ void main() {
 
     final item = tester.getRect(menuItem(menuLabel(second)));
     expect(item.right, lessThanOrEqualTo(homeTabMaxWidth - 8));
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('the filter stays in view on a narrow window', (tester) async {
+    await pumpApplications(tester, width: 360);
+
+    final button = tester.getRect(find.byType(TextButton).last);
+    expect(button.right, lessThanOrEqualTo(360 - 8));
+    expect(find.text(l10n.allAccounts), findsNothing);
     await drainMetadataRequests(tester);
   });
 

@@ -68,64 +68,46 @@ class ApplicationsView extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isNarrow = constraints.maxWidth < 400;
-
-          if (isNarrow) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildSortButton(
-                    context: context,
-                    label: l10n.sortByName,
-                    option: AppSortOption.name,
-                    currentOption: c.sortOption,
-                    currentOrder: c.sortOrder,
-                    onTap: () => c.toggleSort(AppSortOption.name),
-                  ),
-                  SizedBox(width: 8),
-                  _buildSortButton(
-                    context: context,
-                    label: l10n.sortByLastUsed,
-                    option: AppSortOption.lastUsed,
-                    currentOption: c.sortOption,
-                    currentOrder: c.sortOrder,
-                    onTap: () => c.toggleSort(AppSortOption.lastUsed),
-                  ),
-                  if (hasMultipleAccounts) ...[
+        builder: (context, constraints) => Row(
+          children: [
+            // Only the sort buttons scroll, so the filter never leaves the view.
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _buildSortButton(
+                      context: context,
+                      label: l10n.sortByName,
+                      option: AppSortOption.name,
+                      currentOption: c.sortOption,
+                      currentOrder: c.sortOrder,
+                      onTap: () => c.toggleSort(AppSortOption.name),
+                    ),
                     SizedBox(width: 8),
-                    _buildAccountFilter(context, c, l10n),
+                    _buildSortButton(
+                      context: context,
+                      label: l10n.sortByLastUsed,
+                      option: AppSortOption.lastUsed,
+                      currentOption: c.sortOption,
+                      currentOrder: c.sortOrder,
+                      onTap: () => c.toggleSort(AppSortOption.lastUsed),
+                    ),
                   ],
-                ],
+                ),
               ),
-            );
-          }
-
-          return Row(
-            children: [
-              _buildSortButton(
-                context: context,
-                label: l10n.sortByName,
-                option: AppSortOption.name,
-                currentOption: c.sortOption,
-                currentOrder: c.sortOrder,
-                onTap: () => c.toggleSort(AppSortOption.name),
-              ),
+            ),
+            if (hasMultipleAccounts) ...[
               SizedBox(width: 8),
-              _buildSortButton(
-                context: context,
-                label: l10n.sortByLastUsed,
-                option: AppSortOption.lastUsed,
-                currentOption: c.sortOption,
-                currentOrder: c.sortOrder,
-                onTap: () => c.toggleSort(AppSortOption.lastUsed),
+              _buildAccountFilter(
+                context,
+                c,
+                l10n,
+                compact: constraints.maxWidth < 400,
               ),
-              Spacer(),
-              if (hasMultipleAccounts) _buildAccountFilter(context, c, l10n),
             ],
-          );
-        },
+          ],
+        ),
       ),
     );
   }
@@ -182,25 +164,33 @@ class ApplicationsView extends StatelessWidget {
   Widget _buildAccountFilter(
     BuildContext context,
     HomeController c,
-    AppLocalizations l10n,
-  ) {
-    return Builder(
-      builder: (buttonContext) => TextButton.icon(
+    AppLocalizations l10n, {
+    required bool compact,
+  }) {
+    final account = c.filterByAccount;
+    final button = Builder(
+      builder: (buttonContext) => TextButton(
         onPressed: () => _openAccountFilter(buttonContext, c, l10n),
-        icon: Icon(Icons.filter_list, size: 20),
-        label: Row(
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              c.filterByAccount == null
-                  ? l10n.allAccounts
-                  : _shortenPubkey(c.filterByAccount!),
-            ),
+            account == null
+                ? Icon(Icons.filter_list, size: 20)
+                : ProfilePicture(pubkey: account, radius: 10),
+            if (!compact) ...[
+              SizedBox(width: 8),
+              Text(
+                account == null ? l10n.allAccounts : _shortenPubkey(account),
+              ),
+            ],
             Icon(Icons.arrow_drop_down, size: 20),
           ],
         ),
       ),
     );
+    return compact
+        ? Tooltip(message: l10n.filterByAccount, child: button)
+        : button;
   }
 
   /// Opens under the button a popup menu, which, unlike a MenuAnchor menu,
