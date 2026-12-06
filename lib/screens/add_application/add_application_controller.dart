@@ -5,6 +5,7 @@ import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/screens/add_application/scan_nostr_connect_page.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
 import 'package:peridot/utils/rule_risk.dart';
@@ -20,14 +21,8 @@ class AddApplicationController extends Controller {
 
   bool isNostrConnectConnecting = false;
 
-  bool get hasNostrConnectURL {
-    try {
-      NostrConnectUrl.fromUrl(nostrConnectFieldController.text.trim());
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
+  bool get hasNostrConnectURL =>
+      NostrConnectUrl.tryParse(nostrConnectFieldController.text.trim()) != null;
 
   bool get canContinue {
     if (currentStep == 0) return true;
@@ -118,6 +113,14 @@ class AddApplicationController extends Controller {
 
     update();
     repository.update();
+  }
+
+  Future<void> scanNostrConnect(BuildContext context) async {
+    final url = await ScanNostrConnectPage.open(context);
+    // An app may have connected with the bunker url meanwhile.
+    if (url == null || !context.mounted || isConnected) return;
+    nostrConnectFieldController.text = url;
+    connectWithNostrConnect();
   }
 
   void onNostrConnectFieldChanged(String value) {

@@ -2543,5 +2543,25 @@
   "later": "Later",
   "@later": {
     "description": "Button that skips the backup of an account that was just created"
+  },
+  "scanQrCode": "Scan a QR code",
+  "@scanQrCode": {
+    "description": "Button that opens the camera to read the QR code of an app, and title of that page"
+  },
+  "scanQrCodeHint": "Point the camera at the Nostr Connect QR code the app shows.",
+  "@scanQrCodeHint": {
+    "description": "Under the camera view that reads the QR code of an app to connect"
+  },
+  "notNostrConnectQrCode": "This is not a Nostr Connect QR code.",
+  "@notNostrConnectQrCode": {
+    "description": "Under the camera view, when the QR code it read has no nostrconnect:// link"
+  },
+  "cameraPermissionDenied": "Peridot needs the camera to scan a QR code. Allow it in the system settings.",
+  "@cameraPermissionDenied": {
+    "description": "Instead of the camera view, when the user did not allow the camera"
+  },
+  "cameraUnavailable": "The camera is not available.",
+  "@cameraUnavailable": {
+    "description": "Instead of the camera view, when the camera does not start"
   }
 }

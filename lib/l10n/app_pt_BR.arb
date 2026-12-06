@@ -560,5 +560,10 @@
   "outdatedEventWarningMessage": "Este evento não tem data posterior à versão atual da conta ({date}), então os relays vão ignorá-lo.",
   "copyEventId": "Copiar ID",
   "newAccountBackupMessage": "Sua conta foi criada. Faça o backup da chave agora: sem backup, se você perder este dispositivo, perde a conta.",
-  "later": "Mais tarde"
+  "later": "Mais tarde",
+  "scanQrCode": "Escanear um QR code",
+  "scanQrCodeHint": "Aponte a câmera para o QR code Nostr Connect que o aplicativo mostra.",
+  "notNostrConnectQrCode": "Este não é um QR code Nostr Connect.",
+  "cameraPermissionDenied": "O Peridot precisa da câmera para escanear um QR code. Permita o acesso nas configurações do sistema.",
+  "cameraUnavailable": "A câmera não está disponível."
 }

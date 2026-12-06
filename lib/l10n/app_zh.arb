@@ -561,5 +561,10 @@
   "outdatedEventWarningMessage": "此事件的日期不晚于账户当前版本（{date}），因此中继将忽略它。",
   "copyEventId": "复制 ID",
   "newAccountBackupMessage": "账户已创建。请立即备份密钥：如果没有备份，丢失此设备就会丢失账户。",
-  "later": "稍后"
+  "later": "稍后",
+  "scanQrCode": "扫描二维码",
+  "scanQrCodeHint": "将相机对准应用显示的 Nostr Connect 二维码。",
+  "notNostrConnectQrCode": "这不是 Nostr Connect 二维码。",
+  "cameraPermissionDenied": "Peridot 需要使用相机扫描二维码。请在系统设置中允许。",
+  "cameraUnavailable": "相机不可用。"
 }

@@ -560,5 +560,10 @@
   "outdatedEventWarningMessage": "Tätä tapahtumaa ei ole päivätty tilin nykyisen version ({date}) jälkeen, joten releet ohittavat sen.",
   "copyEventId": "Kopioi ID",
   "newAccountBackupMessage": "Tilisi on luotu. Varmuuskopioi sen avain nyt: ilman varmuuskopiota menetät tilin, jos menetät tämän laitteen.",
-  "later": "Myöhemmin"
+  "later": "Myöhemmin",
+  "scanQrCode": "Skannaa QR-koodi",
+  "scanQrCodeHint": "Kohdista kamera sovelluksen näyttämään Nostr Connect -QR-koodiin.",
+  "notNostrConnectQrCode": "Tämä ei ole Nostr Connect -QR-koodi.",
+  "cameraPermissionDenied": "Peridot tarvitsee kameran QR-koodin skannaamiseen. Salli se järjestelmän asetuksissa.",
+  "cameraUnavailable": "Kamera ei ole käytettävissä."
 }

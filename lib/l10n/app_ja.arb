@@ -560,5 +560,10 @@
   "outdatedEventWarningMessage": "このイベントはアカウントの現在のバージョン（{date}）より後の日付ではないため、リレーに無視されます。",
   "copyEventId": "IDをコピー",
   "newAccountBackupMessage": "アカウントを作成しました。今すぐ鍵をバックアップしてください。バックアップがないと、この端末を失ったときにアカウントも失われます。",
-  "later": "後で"
+  "later": "後で",
+  "scanQrCode": "QRコードをスキャン",
+  "scanQrCodeHint": "アプリに表示されたNostr ConnectのQRコードにカメラを向けてください。",
+  "notNostrConnectQrCode": "これはNostr ConnectのQRコードではありません。",
+  "cameraPermissionDenied": "QRコードのスキャンにはカメラが必要です。システム設定で許可してください。",
+  "cameraUnavailable": "カメラを利用できません。"
 }

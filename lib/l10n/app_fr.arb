@@ -560,5 +560,10 @@
   "outdatedEventWarningMessage": "Cet événement n'est pas daté après la version actuelle du compte ({date}), les relais l'ignoreront donc.",
   "copyEventId": "Copier l'ID",
   "newAccountBackupMessage": "Votre compte est créé. Sauvegardez sa clé maintenant : sans sauvegarde, perdre cet appareil, c'est perdre le compte.",
-  "later": "Plus tard"
+  "later": "Plus tard",
+  "scanQrCode": "Scanner un QR code",
+  "scanQrCodeHint": "Visez le QR code Nostr Connect affiché par l'application.",
+  "notNostrConnectQrCode": "Ce n'est pas un QR code Nostr Connect.",
+  "cameraPermissionDenied": "Peridot a besoin de l'appareil photo pour scanner un QR code. Autorisez-le dans les paramètres du système.",
+  "cameraUnavailable": "L'appareil photo n'est pas disponible."
 }

@@ -28,6 +28,7 @@ dependencies:
   go_router: ^18.1.0
   intl: ^0.20.3
   material_ui: ^1.11.1
+  mobile_scanner: ^7.5.0
   nativeapi: ^0.6.2
   path: ^1.9.1
   path_provider: ^2.1.6

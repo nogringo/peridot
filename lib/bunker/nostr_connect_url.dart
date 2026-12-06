@@ -22,6 +22,14 @@ class NostrConnectUrl {
     this.image,
   });
 
+  static NostrConnectUrl? tryParse(String url) {
+    try {
+      return NostrConnectUrl.fromUrl(url);
+    } catch (_) {
+      return null;
+    }
+  }
+
   factory NostrConnectUrl.fromUrl(String url) {
     // Parse nostrconnect URL according to NIP-46
     // Format: nostrconnect://<client-pubkey>?relay=<relay>&secret=<secret>&perms=<perms>&name=<name>&url=<url>&image=<image>
