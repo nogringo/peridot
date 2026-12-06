@@ -82,6 +82,9 @@ class AdvancedView extends StatelessWidget {
                         SelectableText(previousRelays.join('\n')),
                       ),
                   ],
+                Nip55Connection(:final package) => [
+                  (l10n.androidPackage, SelectableText(package)),
+                ],
               },
             ),
           ),

@@ -516,6 +516,7 @@
   "advanced": "Avanzado",
   "connectionDetails": "Detalles de conexión",
   "appKey": "Clave de la aplicación",
+  "androidPackage": "Paquete de Android",
   "relays": "Relés",
   "previousRelays": "Relés anteriores",
   "today": "Hoy",

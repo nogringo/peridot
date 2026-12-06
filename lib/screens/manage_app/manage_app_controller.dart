@@ -91,6 +91,7 @@ class ManageAppController extends Controller {
     bool value,
   ) => switch (connection) {
     Nip46Connection() => connection.copyWith(listenOnUserPubkey: value),
+    Nip55Connection() => connection,
   };
 
   void openSwitchAccountDialog(BuildContext context) {

@@ -517,6 +517,7 @@
   "advanced": "Дополнительно",
   "connectionDetails": "Сведения о подключении",
   "appKey": "Ключ приложения",
+  "androidPackage": "Пакет Android",
   "relays": "Реле",
   "previousRelays": "Предыдущие реле",
   "today": "Сегодня",

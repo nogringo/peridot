@@ -516,6 +516,7 @@
   "advanced": "Lisäasetukset",
   "connectionDetails": "Yhteyden tiedot",
   "appKey": "Sovelluksen avain",
+  "androidPackage": "Android-paketti",
   "relays": "Releet",
   "previousRelays": "Aiemmat releet",
   "today": "Tänään",

@@ -47,6 +47,7 @@ App? appOf(Iterable<App> apps, String appPubkey, String bunkerPubkey) => apps
               (connection.bunkerPubkey == bunkerPubkey ||
                   (connection.listenOnUserPubkey &&
                       app.userPubkey == bunkerPubkey)),
+        Nip55Connection() => false,
       },
     )
     .firstOrNull;
@@ -56,8 +57,8 @@ App? appOf(Iterable<App> apps, String appPubkey, String bunkerPubkey) => apps
 class App {
   final AppConnection connection;
 
-  /// Tells apps apart, see [AppConnection.id].
-  String get id => connection.id;
+  /// Tells apps apart, see [AppConnection.appId].
+  String get id => connection.appId(userPubkey);
 
   final String userPubkey;
   final String? name;
@@ -85,7 +86,8 @@ class App {
   }) : rules = List.unmodifiable(rules);
 
   /// A new [connection] keeps the [id], since the bunker tells its apps apart
-  /// by it. [userPubkey] moves the app to another account.
+  /// by it. [userPubkey] moves the app to another account, which only a
+  /// [Nip46Connection] allows.
   App copyWith({
     AppConnection? connection,
     String? userPubkey,

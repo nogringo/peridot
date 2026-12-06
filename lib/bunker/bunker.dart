@@ -9,6 +9,7 @@ import 'package:peridot/bunker/app_request.dart';
 import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_transport.dart';
+import 'package:peridot/bunker/nip55_transport.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
 import 'package:peridot/bunker/rule.dart';
 
@@ -17,6 +18,7 @@ export 'package:peridot/bunker/app_connection.dart';
 export 'package:peridot/bunker/app_request.dart';
 export 'package:peridot/bunker/bunker_url.dart';
 export 'package:peridot/bunker/decision.dart';
+export 'package:peridot/bunker/nip55_transport.dart';
 export 'package:peridot/bunker/nostr_connect_url.dart';
 export 'package:peridot/bunker/rule.dart';
 
@@ -41,6 +43,9 @@ class Bunker {
 
   late final Nip46Transport _nip46;
 
+  /// Takes the requests of the apps of [connectAndroidApp].
+  late final Nip55Transport nip55;
+
   // the id of the connected apps that get the user pubkey once, even before being enabled, so their login completes
   final Set<String> _awaitingPublicKey = {};
 
@@ -62,6 +67,7 @@ class Bunker {
       StreamController<AnsweredRequest>.broadcast();
   final _processedRequestsController =
       StreamController<AnsweredRequest>.broadcast();
+  final _abandonedRequestsController = StreamController<AppRequest>.broadcast();
   final _changesController = StreamController<void>.broadcast();
 
   /// Each request of an app as it comes, before its app decides it.
@@ -80,6 +86,11 @@ class Bunker {
   /// Trigger on new processed request
   Stream<AnsweredRequest> get processedRequestsStream =>
       _processedRequestsController.stream;
+
+  /// Trigger on a request that can no longer get an answer, pending or not:
+  /// its Android app stopped waiting, or the request failed.
+  Stream<AppRequest> get abandonedRequestsStream =>
+      _abandonedRequestsController.stream;
 
   /// Trigger when [apps] or [privateKeys] changed, so they can be saved.
   Stream<void> get changes => _changesController.stream;
@@ -119,6 +130,12 @@ class Bunker {
       apps: this.apps,
       signers: UnmodifiableMapView(_signers),
       onRequest: _receive,
+    );
+    nip55 = Nip55Transport(
+      apps: this.apps,
+      onRequest: _receive,
+      onSilentRequest: _receiveSilently,
+      onAbandoned: _abandon,
     );
     _apps.addAll(apps);
     this.defaultBunkerRelays.addAll(defaultBunkerRelays);
@@ -263,6 +280,7 @@ class Bunker {
         (final Nip46Connection from, final Nip46Connection to) => app.copyWith(
           connection: to.replacing(from),
         ),
+        _ => app,
       },
     );
   }
@@ -287,6 +305,7 @@ class Bunker {
     }
 
     _nip46.refresh();
+    nip55.refresh();
     _changed();
   }
 
@@ -295,6 +314,7 @@ class Bunker {
         app.userPubkey == pubkey ||
         switch (app.connection) {
           Nip46Connection(:final bunkerPubkey) => bunkerPubkey == pubkey,
+          Nip55Connection() => false,
         },
   );
 
@@ -330,6 +350,22 @@ class Bunker {
       _emit(_pendingRequestsController, request);
     }
   }
+
+  /// Answers [request] if the settings of [app] decide it, without bothering
+  /// the user: not even for a signer of [addSigner], which may ask them.
+  /// Returns whether it did.
+  Future<bool> _receiveSilently(AppRequest request, App app) async {
+    final decided = _decide(request, app);
+    if (decided == null) return false;
+    if (decided.isAllowed && _externalSigners.contains(app.userPubkey)) {
+      return false;
+    }
+    _emit(_receivedRequestsController, request);
+    return _answerAsDecided(request, app);
+  }
+
+  void _abandon(AppRequest request) =>
+      _emit(_abandonedRequestsController, request);
 
   /// Answers [request], a pending one, if the settings of its app decide it
   /// now, such as with a rule given since. Returns whether they did.
@@ -465,6 +501,8 @@ class Bunker {
   }) async {
     final app = getApp(request);
     if (app == null) return;
+    // signs nothing that nobody gets
+    if (request.origin is Nip55Origin && !nip55.isWaiting(request)) return;
 
     final userSigner = _signers[app.userPubkey];
     var ran = request;
@@ -483,7 +521,10 @@ class Bunker {
     }
 
     await _respond(request, app, result: result, error: error);
-    if (error != null) return;
+    if (error != null) {
+      if (request.origin is Nip55Origin) _abandon(request);
+      return;
+    }
 
     if (request.command == Nip46Commands.logout) {
       // NIP-46 acks a logout before the session goes
@@ -499,16 +540,22 @@ class Bunker {
     App app, {
     String? result,
     String? error,
-  }) => switch ((request.origin, app.connection)) {
-    (final Nip46Origin origin, final Nip46Connection connection) =>
-      _nip46.respond(
-        request.id,
-        origin,
-        connection,
-        result: result,
-        error: error,
-      ),
-  };
+  }) async {
+    switch (request.origin) {
+      case final Nip46Origin origin:
+        if (app.connection case final Nip46Connection connection) {
+          await _nip46.respond(
+            request.id,
+            origin,
+            connection,
+            result: result,
+            error: error,
+          );
+        }
+      case Nip55Origin():
+        nip55.respond(request, result: result);
+    }
+  }
 
   /// [answered], as it was when its `switch_relays` got its relays, is now on
   /// them, whatever changed since.
@@ -522,6 +569,7 @@ class Bunker {
           final Nip46Connection connection => current.copyWith(
             connection: connection.withAppMovedTo(relays),
           ),
+          Nip55Connection() => current,
         },
       );
     }
@@ -588,6 +636,7 @@ class Bunker {
         // a list even when nothing changed, where NIP-46 allows null, keeps the result a string
         return jsonEncode(switch (app.connection) {
           Nip46Connection(:final relays) => relays,
+          Nip55Connection() => const <String>[],
         });
       case Nip46Commands.getPublicKey:
         return userSigner.publicKey;
@@ -665,6 +714,30 @@ class Bunker {
     await _nip46.sendConnectSecret(connection, nostrConnect.secret);
 
     return app;
+  }
+
+  /// Connects the Android app of [connection] to the account [userPubkey],
+  /// enabled, with [rules], such as the [nip55Permissions] the user accepted.
+  /// An app that logs in again keeps its name and its other rules.
+  App connectAndroidApp({
+    required Nip55Connection connection,
+    required String userPubkey,
+    String? name,
+    List<Rule> rules = const [],
+  }) {
+    _checkAccount(userPubkey);
+
+    App connect(App app) => rules
+        .fold(app, (app, rule) => app.copyWith(rules: app.rulesWith(rule)))
+        .copyWith(isEnabled: true);
+
+    final app = App(connection: connection, userPubkey: userPubkey, name: name);
+    if (_indexOf(app) == -1) {
+      addApp(connect(app));
+    } else {
+      _editApp(app, connect);
+    }
+    return appWithId(app.id)!;
   }
 
   /// Returns a bunker url for [userPubkey]. The first app that connects with
@@ -755,8 +828,10 @@ class Bunker {
     _pendingRequestsController.close();
     _blockedRequestsController.close();
     _processedRequestsController.close();
+    _abandonedRequestsController.close();
     _changesController.close();
 
+    nip55.dispose();
     await _nip46.dispose();
 
     await Future.wait([

@@ -85,23 +85,7 @@ AppRequest toAppRequest(Nip46Message message, {required String appId}) {
     throw FormatException('unsupported method ${message.method}');
   }
 
-  switch (command) {
-    case Nip46Commands.signEvent:
-      _checkUnsignedEvent(message.params.firstOrNull);
-    case Nip46Commands.nip04Encrypt ||
-        Nip46Commands.nip04Decrypt ||
-        Nip46Commands.nip44Encrypt ||
-        Nip46Commands.nip44Decrypt:
-      if (message.params.length < 2) {
-        throw FormatException('${message.method} expects a pubkey and a text');
-      }
-    case Nip46Commands.connect ||
-        Nip46Commands.ping ||
-        Nip46Commands.getPublicKey ||
-        Nip46Commands.switchRelays ||
-        Nip46Commands.logout:
-      break;
-  }
+  checkParams(command, message.params);
 
   return AppRequest(
     id: message.id,
@@ -111,6 +95,27 @@ AppRequest toAppRequest(Nip46Message message, {required String appId}) {
     params: message.params,
     raw: message.raw,
   );
+}
+
+/// Throws a [FormatException] when [command] cannot run with [params].
+void checkParams(Nip46Commands command, List<String> params) {
+  switch (command) {
+    case Nip46Commands.signEvent:
+      _checkUnsignedEvent(params.firstOrNull);
+    case Nip46Commands.nip04Encrypt ||
+        Nip46Commands.nip04Decrypt ||
+        Nip46Commands.nip44Encrypt ||
+        Nip46Commands.nip44Decrypt:
+      if (params.length < 2) {
+        throw FormatException('${command.method} expects a pubkey and a text');
+      }
+    case Nip46Commands.connect ||
+        Nip46Commands.ping ||
+        Nip46Commands.getPublicKey ||
+        Nip46Commands.switchRelays ||
+        Nip46Commands.logout:
+      break;
+  }
 }
 
 /// The client metadata, the fourth param of a `connect`.

@@ -517,6 +517,7 @@
   "advanced": "高级",
   "connectionDetails": "连接详情",
   "appKey": "应用密钥",
+  "androidPackage": "Android 软件包",
   "relays": "中继",
   "previousRelays": "之前的中继",
   "today": "今天",

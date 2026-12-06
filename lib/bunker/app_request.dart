@@ -28,8 +28,10 @@ sealed class RequestOrigin {
   const RequestOrigin();
 
   /// Reads the origin in the [json] of a request.
-  factory RequestOrigin.fromJson(Map<String, dynamic> json) =
-      Nip46Origin.fromJson;
+  factory RequestOrigin.fromJson(Map<String, dynamic> json) =>
+      json['origin'] == Nip55Origin.type
+      ? const Nip55Origin()
+      : Nip46Origin.fromJson(json);
 
   /// What the json of the request holds of it.
   Map<String, dynamic> toJson();
@@ -66,8 +68,19 @@ final class Nip46Origin extends RequestOrigin {
   };
 }
 
+/// A request of an app of this Android device (NIP-55), which waits for the
+/// answer: once it stops, nobody can get it anymore.
+final class Nip55Origin extends RequestOrigin {
+  static const type = 'nip55';
+
+  const Nip55Origin();
+
+  @override
+  Map<String, dynamic> toJson() => const {'origin': type};
+}
+
 class AppRequest {
-  /// The app picks it, so two apps can send the same one.
+  /// The app picks it over NIP-46, so two apps can send the same one.
   final String id;
 
   /// The `App.id` of the app it came to, which may since be deleted.
@@ -126,8 +139,8 @@ class AppRequest {
     raw: raw,
   );
 
-  /// Without [appId], which the json does not hold, the request came to the
-  /// app with the key it was sent to.
+  /// Without [appId], which the json does not hold, a NIP-46 request came to
+  /// the app with the key it was sent to.
   factory AppRequest.fromJson(Map<String, dynamic> json, {String? appId}) {
     final origin = RequestOrigin.fromJson(json);
     final params = json['params'] as List?;
@@ -138,6 +151,7 @@ class AppRequest {
           switch (origin) {
             Nip46Origin(:final appPubkey, :final bunkerPubkey) =>
               Nip46Connection.idOf(appPubkey, bunkerPubkey),
+            Nip55Origin() => throw FormatException('a request without app'),
           },
       origin: origin,
       command: Nip46Commands.fromMethod(json['command'])!,

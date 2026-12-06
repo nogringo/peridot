@@ -516,6 +516,7 @@
   "advanced": "詳細設定",
   "connectionDetails": "接続の詳細",
   "appKey": "アプリの鍵",
+  "androidPackage": "Androidパッケージ",
   "relays": "リレー",
   "previousRelays": "以前のリレー",
   "today": "今日",

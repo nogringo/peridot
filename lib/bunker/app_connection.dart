@@ -5,11 +5,13 @@ sealed class AppConnection {
   const AppConnection();
 
   /// Reads the connection in the [json] of an app.
-  factory AppConnection.fromJson(Map<String, dynamic> json) =
-      Nip46Connection.fromJson;
+  factory AppConnection.fromJson(Map<String, dynamic> json) =>
+      json.containsKey('package')
+      ? Nip55Connection.fromJson(json)
+      : Nip46Connection.fromJson(json);
 
-  /// See `App.id`.
-  String get id;
+  /// The `App.id` of the app that signs with [userPubkey].
+  String appId(String userPubkey);
 
   /// What the json of the app holds of it.
   Map<String, dynamic> toJson();
@@ -60,15 +62,16 @@ final class Nip46Connection extends AppConnection {
     'listenOnUserPubkey': listenOnUserPubkey,
   };
 
-  /// [appPubkey] alone does not tell apps apart: a client can connect twice
-  /// with the same key.
+  /// The same for any account, so the app can move to another one. [appPubkey]
+  /// alone does not tell apps apart: a client can connect twice with the same
+  /// key.
   @override
-  String get id => idOf(appPubkey, bunkerPubkey);
+  String appId(String userPubkey) => idOf(appPubkey, bunkerPubkey);
 
   static String idOf(String appPubkey, String bunkerPubkey) =>
       '$appPubkey-$bunkerPubkey';
 
-  /// The keys stay, since they make the [id]. The bunker sets
+  /// The keys stay, since they make the [appId]. The bunker sets
   /// [previousRelays] itself.
   Nip46Connection copyWith({List<String>? relays, bool? listenOnUserPubkey}) =>
       Nip46Connection(
@@ -100,6 +103,33 @@ final class Nip46Connection extends AppConnection {
       listenOnUserPubkey: listenOnUserPubkey,
     );
   }
+}
+
+/// An app of this Android device, which asks Peridot directly (NIP-55).
+final class Nip55Connection extends AppConnection {
+  /// Such as `com.example.app`.
+  final String package;
+
+  /// The SHA-256 of the certificate that signs [package], in hex. Another app
+  /// can take the same package once this one is uninstalled, but not its
+  /// certificate.
+  final String certificate;
+
+  const Nip55Connection({required this.package, required this.certificate});
+
+  Nip55Connection.fromJson(Map<String, dynamic> json)
+    : this(package: json['package'], certificate: json['certificate']);
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'package': package,
+    'certificate': certificate,
+  };
+
+  /// One for each account: the app says which one it asks for, and expects its
+  /// signature.
+  @override
+  String appId(String userPubkey) => '$package-$certificate-$userPubkey';
 }
 
 /// Those of [urls] that are relay urls, normalized.

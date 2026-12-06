@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -22,6 +25,8 @@ class AppAvatar extends StatelessWidget {
           placeholder: PubkeyPlaceholder(
             pubkey: switch (app.connection) {
               Nip46Connection(:final appPubkey) => appPubkey,
+              Nip55Connection(:final package) =>
+                sha256.convert(utf8.encode(package)).toString(),
             },
             name: app.name,
           ),

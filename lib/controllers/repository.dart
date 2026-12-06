@@ -77,6 +77,7 @@ class Repository extends Controller {
   StreamSubscription<AppRequest>? pendingRequestsSub;
   StreamSubscription<AnsweredRequest>? blockedRequestsSub;
   StreamSubscription<AnsweredRequest>? processedRequestsSub;
+  StreamSubscription<AppRequest>? abandonedRequestsSub;
 
   final _newPendingRequests = StreamController<BunkerRequest>.broadcast();
 
@@ -118,7 +119,8 @@ class Repository extends Controller {
       final logged = requestLog.put(pending);
 
       final context = AppRoutes.navigatorKey.currentContext;
-      if (context != null && context.mounted) {
+      // an Android app already opened Peridot for its request
+      if (req.origin is! Nip55Origin && context != null && context.mounted) {
         final l10n = AppLocalizations.of(context)!;
         final appName = app?.name ?? l10n.deletedApp;
         NotificationService.to.showNotification(
@@ -136,6 +138,10 @@ class Repository extends Controller {
       await requestLog.putAnswer(answered, BunkerRequestStatus.blocked);
       _replacedVersions.logged(answered.request.key);
     });
+
+    abandonedRequestsSub = bunker.abandonedRequestsStream.listen(
+      (request) => requestLog.delete([request.key]),
+    );
 
     processedRequestsSub = bunker.processedRequestsStream.listen((
       answered,
@@ -190,11 +196,23 @@ class Repository extends Controller {
       };
     }
     await _restoreRuleUses();
+    await _forgetAbandonedRequests();
   }
 
+  /// Deletes the pending requests of the Android apps, which stopped waiting
+  /// when Peridot did.
+  Future<void> _forgetAbandonedRequests() => Future.wait([
+    for (final app in bunker.apps)
+      if (app.connection is Nip55Connection)
+        requestLog.deleteWhere(
+          RequestQuery(appId: app.id, status: BunkerRequestStatus.pending),
+        ),
+  ]);
+
   /// What [appLastUsed] was saved by before apps had an id.
-  static String _idBeforeAppIds(App app) => switch (app.connection) {
+  static String? _idBeforeAppIds(App app) => switch (app.connection) {
     Nip46Connection(:final appPubkey) => appPubkey,
+    Nip55Connection() => null,
   };
 
   /// Gives the bunker the requests that the rules with a quota allowed in

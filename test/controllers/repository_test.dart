@@ -484,4 +484,42 @@ void main() {
       expect(restarted.bunker.ruleUses(app, rule), 2);
     });
   });
+
+  test('the pending requests of Android apps go when Peridot stops', () async {
+    final user = Bip340.generateKeyPair();
+    repository.bunker.addPrivateKey(user.privateKey);
+    final android = repository.bunker.connectAndroidApp(
+      connection: const Nip55Connection(
+        package: 'com.example.app',
+        certificate: 'c0ffee',
+      ),
+      userPubkey: user.publicKey,
+    );
+    AppRequest ask(String id) => AppRequest(
+      id: id,
+      appId: android.id,
+      origin: const Nip55Origin(),
+      command: Nip46Commands.signEvent,
+      params: const ['{"kind":1}'],
+    );
+    final log = repository.requestLog;
+    await log.put(BunkerRequest(originalRequest: ask('pending')));
+    await log.put(
+      BunkerRequest(
+        originalRequest: ask('answered'),
+        status: BunkerRequestStatus.processed,
+      ),
+    );
+    await log.put(bunkerRequest(id: 'nip46'));
+    await repository.saveApps();
+
+    final restarted = testRepository(relayManager: relayManager);
+    await restarted.open(storage);
+
+    final kept = await restarted.requestLog.find(const RequestQuery());
+    expect(
+      {for (final request in kept) request.originalRequest.id},
+      {'answered', 'nip46'},
+    );
+  });
 }

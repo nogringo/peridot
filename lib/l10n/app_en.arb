@@ -2343,6 +2343,10 @@
   "@appKey": {
     "description": "Label of the public key of an app, as an npub"
   },
+  "androidPackage": "Android package",
+  "@androidPackage": {
+    "description": "Label of the package of an Android app, such as com.example.app"
+  },
   "relays": "Relays",
   "@relays": {
     "description": "Label of the relays an app uses"

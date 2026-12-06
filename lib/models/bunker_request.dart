@@ -19,6 +19,7 @@ extension RequestKey on AppRequest {
               bunkerPubkey,
               id,
             ],
+            Nip55Origin() => [appId, id],
           }),
         ),
       )
