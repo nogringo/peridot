@@ -51,6 +51,11 @@ class NotificationService {
             >()
       : null;
 
+  AndroidFlutterLocalNotificationsPlugin? get _androidPlugin => _notifications
+      .resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin
+      >();
+
   // Browsers require an explicit grant, requested from a user gesture.
   bool get _hasPermission =>
       !kIsWeb ||
@@ -59,7 +64,9 @@ class NotificationService {
   Future<NotificationService> init() async {
     // Load saved notification preference
     final savedPref = await secureStorage.read(key: 'notifications_enabled');
-    isNotificationEnabled.value = savedPref != 'false' && _hasPermission;
+    final hasPermission =
+        await _androidPlugin?.areNotificationsEnabled() ?? _hasPermission;
+    isNotificationEnabled.value = savedPref != 'false' && hasPermission;
 
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
@@ -104,6 +111,15 @@ class NotificationService {
     await secureStorage.write(key: 'notifications_enabled', value: '$enabled');
   }
 
+  /// Asks for what Android 13 needs to show the requests of NIP-46 apps,
+  /// unless the user turned the notifications off.
+  Future<void> requestAndroidPermission() async {
+    if (_androidPlugin == null || isNotificationEnabled.value) return;
+    final savedPref = await secureStorage.read(key: 'notifications_enabled');
+    if (savedPref == 'false') return;
+    isNotificationEnabled.value = await requestPermissions();
+  }
+
   void _onNotificationTapped(NotificationResponse response) {
     if (response.notificationResponseType ==
         NotificationResponseType.selectedNotification) {
@@ -134,12 +150,7 @@ class NotificationService {
       return await _webPlugin?.requestNotificationsPermission() ?? false;
     }
 
-    final androidPlugin = _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-
-    if (androidPlugin != null) {
+    if (_androidPlugin case final androidPlugin?) {
       final granted = await androidPlugin.requestNotificationsPermission();
       return granted ?? false;
     }

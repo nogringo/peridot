@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/screens/add_application/scan_nostr_connect_page.dart';
+import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/utils/app_actions.dart';
 import 'package:peridot/utils/rule_risk.dart';
@@ -168,6 +169,7 @@ class AddApplicationController extends Controller {
     }
 
     repository.update();
+    NotificationService.to.requestAndroidPermission().ignore();
 
     if (context.mounted) Navigator.pop(context);
   }
