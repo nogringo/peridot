@@ -11,6 +11,23 @@ bool isReplaceableKind(int kind) =>
 
 bool isAddressableKind(int kind) => kind >= 30000 && kind < 40000;
 
+/// NIP-01 names '' an addressable event without a `d` tag.
+String dTagOf(List<List<String>> tags) {
+  for (final tag in tags) {
+    if (tag case ['d', final name, ...]) return name;
+  }
+  return '';
+}
+
+/// The `created_at` before which a version of a replaceable event is older
+/// than [event], an event to sign, which then replaces it. Without a date,
+/// [event] is dated when signed, after it came at [receivedAt].
+int replacedBefore(Map event, DateTime receivedAt) =>
+    switch (event['created_at']) {
+      final int createdAt => createdAt,
+      _ => receivedAt.millisecondsSinceEpoch ~/ 1000,
+    };
+
 /// Nostr event kinds mapping to translation keys
 class NostrKinds {
   /// Get localized description for a given kind number

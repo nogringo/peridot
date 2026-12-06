@@ -2472,11 +2472,11 @@
   },
   "comparedWithReplacedVersion": "Compared with the version of the account it replaced",
   "@comparedWithReplacedVersion": {
-    "description": "Under the content or the tags of a signed replaceable event, such as a profile or a follow list, which show what it changed in the version the request page found while it waited"
+    "description": "Under the content or the tags of a signed replaceable event, such as a profile or a follow list, which show what it changed in the version the relays held before it"
   },
   "noReplacedVersion": "No relay had a version: signing created the first one",
   "@noReplacedVersion": {
-    "description": "Under the content or the tags of a signed replaceable event, when the relays answered, while it waited, that the account had no version of it yet"
+    "description": "Under the content or the tags of a signed replaceable event, when the relays answered, before it was published, that the account had no version of it yet"
   },
   "erasedWhenSigned": "Erased when signed",
   "@erasedWhenSigned": {

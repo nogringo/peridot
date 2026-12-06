@@ -4,6 +4,7 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/controllers/event_lookup.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/services/remote_signers.dart';
@@ -40,7 +41,8 @@ Repository testRepository({
         metadataFetcher ?? MetadataFetcher(reqs: relayReqs, relays: const []),
     lookUpCurrentEvent:
         lookUpCurrentEvent ??
-        (kind, pubkey, {dTag}) async => const EventUnavailable('no relay'),
+        (kind, pubkey, {dTag, before}) async =>
+            const EventUnavailable('no relay'),
     downloadAppImage: downloadAppImage ?? (_) async => null,
   );
 }

@@ -230,19 +230,29 @@ class RequestController extends Controller {
     if (comparesWithCurrent && isRequestPending) await _lookUpCurrent();
   }
 
-  /// Also keeps the version found with the request, unless relays keep it
-  /// over the event to sign, which then replaces nothing.
+  /// Also keeps the version found with the request, in place of one found
+  /// before, when the event to sign replaces it.
   Future<void> _lookUpCurrent() async {
     final kind = eventKind!;
     final lookup = await repository.lookUpCurrentEvent(
       kind,
       app!.userPubkey,
-      dTag: isAddressableKind(kind) ? _dTagOf(eventTags) : null,
+      dTag: isAddressableKind(kind) ? dTagOf(eventTags) : null,
     );
     await _setCurrent(lookup);
     update();
-    if (lookup is! EventUnavailable && keptVersionDate == null) {
-      await repository.requestLog.keepReplaced(request!.key, lookup);
+    final isReplaced = switch (lookup) {
+      EventFound(event: final version) =>
+        version.createdAt < replacedBefore(event!, request!.date),
+      EventNotFound() => true,
+      EventUnavailable() => false,
+    };
+    if (isReplaced) {
+      await repository.requestLog.keepReplaced(
+        request!.key,
+        lookup,
+        overwrite: true,
+      );
     }
   }
 
@@ -268,14 +278,6 @@ class RequestController extends Controller {
     } catch (_) {
       return null;
     }
-  }
-
-  /// NIP-01 names '' an addressable event without a `d` tag.
-  static String _dTagOf(List<List<String>> tags) {
-    for (final tag in tags) {
-      if (tag case ['d', final name, ...]) return name;
-    }
-    return '';
   }
 
   Future<void> _previewDecryption() async {

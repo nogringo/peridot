@@ -32,9 +32,9 @@ class BunkerRequest {
   DateTime? answeredAt;
 
   /// The version of the account that the replaceable event to sign replaces,
-  /// as the request page last found it while the request waited: an
-  /// [EventFound], or an [EventNotFound] when the account had none. Only a
-  /// signed request keeps it.
+  /// as the relays gave it when the request came, or when its page last
+  /// opened while it waited: an [EventFound], or an [EventNotFound] when the
+  /// account had none. A refused request keeps none.
   EventLookup? replaced;
 
   /// Without [appId], the request came to the app with the key it was sent

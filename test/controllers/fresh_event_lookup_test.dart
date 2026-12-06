@@ -2,13 +2,16 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/controllers/event_lookup.dart';
 
 import '../bunker/mocks/mock_relay.dart';
 
 void main() {
   late MockRelay relay;
   late RelayManager relayManager;
+  late CurrentEventLookup lookUp;
+  late NostrSigner signer;
+  late Future<void> Function(String url, int createdAt) publishRelayList;
 
   setUp(() async {
     relay = MockRelay();
@@ -16,17 +19,8 @@ void main() {
     relayManager = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
     );
-  });
-
-  tearDown(() async {
-    await relayManager.dispose();
-    await relay.stopServer();
-  });
-
-  test('each lookup asks the relays again, and sees a version signed since '
-      'the last one', () async {
     final relays = [RelayUrl.parse(relay.url)];
-    final lookUp = freshEventLookup(
+    lookUp = freshEventLookup(
       RelayReqs(
         relayManager: relayManager,
         eventVerifier: Bip340EventVerifier(),
@@ -34,9 +28,8 @@ void main() {
       relays: relays,
     );
     final publishes = RelayPublishes(relayManager: relayManager);
-    final signer = const Bip340SignerFactory().createWithNewKeyPair();
-
-    Future<void> publishRelayList(String url, int createdAt) async {
+    signer = const Bip340SignerFactory().createWithNewKeyPair();
+    publishRelayList = (url, createdAt) async {
       final event = await signer.sign(
         Nip01Event(
           pubkey: signer.publicKey,
@@ -49,8 +42,16 @@ void main() {
         ),
       );
       await publishes.publish(event, relays: relays).done;
-    }
+    };
+  });
 
+  tearDown(() async {
+    await relayManager.dispose();
+    await relay.stopServer();
+  });
+
+  test('each lookup asks the relays again, and sees a version signed since '
+      'the last one', () async {
     Future<List<List<String>>?> currentTags() async =>
         switch (await lookUp(10002, signer.publicKey)) {
           EventFound(:final event) => event.tags,
@@ -66,5 +67,18 @@ void main() {
     expect(await currentTags(), [
       ['r', 'wss://b.example.com'],
     ]);
+  });
+
+  test('a lookup with a date gives only a version dated before it', () async {
+    await publishRelayList('wss://a.example.com', 1700000000);
+
+    final older = await lookUp(10002, signer.publicKey, before: 1700000001);
+    expect((older as EventFound).event.createdAt, 1700000000);
+
+    final newer = await lookUp(10002, signer.publicKey, before: 1700000000);
+    expect(newer, isA<EventUnavailable>());
+
+    final other = await lookUp(10000, signer.publicKey, before: 1700000000);
+    expect(other, isA<EventNotFound>());
   });
 }

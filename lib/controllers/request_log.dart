@@ -54,15 +54,23 @@ class RequestLog extends Controller {
     update();
   }
 
-  /// Keeps with the request of [key], while it waits, the version its event
-  /// replaces, see [BunkerRequest.replaced].
-  Future<void> keepReplaced(String key, EventLookup replaced) async {
-    await _storage.updateRequest(
-      key,
-      (request) => request?.status == BunkerRequestStatus.pending
-          ? (request!..replaced = replaced)
-          : null,
-    );
+  /// Keeps with the request of [key] [replaced], a version older than its
+  /// event, see [BunkerRequest.replaced]. While the request waits, it takes
+  /// the place of the version kept before when [overwrite]. Once signed, the
+  /// request keeps the first one. Once refused, none.
+  Future<void> keepReplaced(
+    String key,
+    EventLookup replaced, {
+    bool overwrite = false,
+  }) async {
+    await _storage.updateRequest(key, (request) {
+      final keeps = switch (request?.status) {
+        BunkerRequestStatus.pending => overwrite || request!.replaced == null,
+        BunkerRequestStatus.processed => request!.replaced == null,
+        BunkerRequestStatus.blocked || null => false,
+      };
+      return keeps ? (request!..replaced = replaced) : null;
+    });
     update();
   }
 

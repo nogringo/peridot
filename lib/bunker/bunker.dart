@@ -80,12 +80,18 @@ class Bunker {
   // a browser fires a timeout beyond 24.8 days at once
   static const _maxTimerDelay = Duration(days: 1);
 
+  final _receivedRequestsController =
+      StreamController<Nip46Request>.broadcast();
   final _pendingRequestsController = StreamController<Nip46Request>.broadcast();
   final _blockedRequestsController =
       StreamController<AnsweredRequest>.broadcast();
   final _processedRequestsController =
       StreamController<AnsweredRequest>.broadcast();
   final _changesController = StreamController<void>.broadcast();
+
+  /// Each request of an app as it comes, before its app decides it.
+  Stream<Nip46Request> get receivedRequestsStream =>
+      _receivedRequestsController.stream;
 
   /// Trigger on new unprocessed request, to run with [processRequest] or to
   /// refuse with [rejectRequest]
@@ -469,6 +475,7 @@ class Bunker {
       );
       return;
     }
+    _emit(_receivedRequestsController, request);
 
     if (_skipsPermissions(request, app)) {
       await processRequest(
@@ -978,6 +985,7 @@ class Bunker {
     _disposed = true;
     _expiryTimer?.cancel();
 
+    _receivedRequestsController.close();
     _pendingRequestsController.close();
     _blockedRequestsController.close();
     _processedRequestsController.close();

@@ -998,6 +998,43 @@ void main() {
     },
   );
 
+  test("A request is received before a rule of its app answers it", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+    final bunker = createBunker(
+      apps: [
+        trustedApp(
+          appPubkey: appKeyPair.publicKey,
+          bunkerPubkey: bunkerKeyPair.publicKey,
+          userPubkey: userKeyPair.publicKey,
+        ),
+      ],
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+    );
+    final steps = <String>[];
+    bunker.receivedRequestsStream.listen((r) => steps.add("received ${r.id}"));
+    final processed = bunker.processedRequestsStream.first.then(
+      (answered) => steps.add("processed ${answered.request.id}"),
+    );
+
+    bunker.start();
+    await waitForBunkerSubscriptions();
+    await sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      method: "sign_event",
+      params: [
+        jsonEncode({"kind": 3, "content": "", "tags": []}),
+      ],
+    );
+    await processed;
+
+    expect(steps, hasLength(2));
+    expect(steps.first, startsWith("received"));
+    expect(steps.last, steps.first.replaceFirst("received", "processed"));
+  });
+
   test(
     "The client tag goes when the event is signed, as the app is set then",
     () async {

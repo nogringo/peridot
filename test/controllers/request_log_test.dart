@@ -75,7 +75,7 @@ void main() {
       expect((await log.get(pending.key))!.replaced, isNull);
     });
 
-    test('is not kept for an answered request', () async {
+    test('of a signed request is the first one found', () async {
       final log = RequestLog(SqliteAppStorage.inMemory());
       final signed = request(
         'req1',
@@ -85,10 +85,48 @@ void main() {
       await log.put(signed);
 
       await log.keepReplaced(signed.key, version);
+      await log.keepReplaced(
+        signed.key,
+        const EventNotFound(),
+        overwrite: true,
+      );
 
       final kept = await log.get(signed.key);
       expect(kept!.status, BunkerRequestStatus.processed);
-      expect(kept.replaced, isNull);
+      expect((kept.replaced as EventFound).event.id, version.event.id);
+    });
+
+    test('of a waiting request changes only to overwrite it', () async {
+      final log = RequestLog(SqliteAppStorage.inMemory());
+      final pending = request('req1', kind: 3);
+      await log.put(pending);
+      Future<EventLookup?> kept() async =>
+          (await log.get(pending.key))!.replaced;
+
+      await log.keepReplaced(pending.key, version);
+      await log.keepReplaced(pending.key, const EventNotFound());
+      expect(await kept(), isA<EventFound>());
+
+      await log.keepReplaced(
+        pending.key,
+        const EventNotFound(),
+        overwrite: true,
+      );
+      expect(await kept(), isA<EventNotFound>());
+    });
+
+    test('is not kept for a refused request', () async {
+      final log = RequestLog(SqliteAppStorage.inMemory());
+      final refused = request(
+        'req1',
+        kind: 3,
+        status: BunkerRequestStatus.blocked,
+      );
+      await log.put(refused);
+
+      await log.keepReplaced(refused.key, version);
+
+      expect((await log.get(refused.key))!.replaced, isNull);
     });
 
     test(

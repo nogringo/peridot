@@ -12,6 +12,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/controller.dart';
+import 'package:peridot/controllers/event_lookup.dart';
+import 'package:peridot/controllers/replaced_versions.dart';
 import 'package:peridot/controllers/request_log.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -29,29 +31,6 @@ import 'package:peridot/utils/app_image.dart' as app_image;
 // TODO show a diferent request screeen for know kinds like 0, 5
 // TODO import export apps
 // TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
-
-/// How the lookup of the newest [kind] event of [pubkey], named [dTag] if
-/// addressable, ended.
-typedef CurrentEventLookup = Future<EventLookup> Function(
-  int kind,
-  String pubkey, {
-  String? dTag,
-});
-
-/// Asks the relays at each lookup, with a new fetcher: one kept reuses for
-/// minutes what it found, and misses a version signed since.
-CurrentEventLookup freshEventLookup(
-  RelayReqs reqs, {
-  Nip65Fetcher? nip65Fetcher,
-  List<RelayUrl>? relays,
-}) =>
-    (kind, pubkey, {dTag}) => OutboxFetcher(
-      reqs: reqs,
-      kind: kind,
-      dTag: dTag,
-      nip65Fetcher: nip65Fetcher,
-      relays: relays,
-    ).lookup(pubkey);
 
 class Repository extends Controller {
   final Bunker bunker;
@@ -94,6 +73,7 @@ class Repository extends Controller {
   final _triedAppImages = <String>{};
 
   StreamSubscription<void>? bunkerChangesSub;
+  StreamSubscription<Nip46Request>? receivedRequestsSub;
   StreamSubscription<Nip46Request>? pendingRequestsSub;
   StreamSubscription<AnsweredRequest>? blockedRequestsSub;
   StreamSubscription<AnsweredRequest>? processedRequestsSub;
@@ -105,6 +85,7 @@ class Repository extends Controller {
 
   late AppStorage storage;
   late RequestLog requestLog;
+  late ReplacedVersions _replacedVersions;
 
   Future<void> loadApp() async {
     if (isAppLoaded) return;
@@ -123,6 +104,10 @@ class Repository extends Controller {
     });
     unawaited(syncAppImages());
     bunker.start();
+
+    receivedRequestsSub = bunker.receivedRequestsStream.listen(
+      (request) => _replacedVersions.received(request).ignore(),
+    );
 
     pendingRequestsSub = bunker.pendingRequestsStream.listen((req) async {
       final app = bunker.getApp(req);
@@ -144,16 +129,18 @@ class Repository extends Controller {
       }
       update();
       await logged;
+      _replacedVersions.logged(pending.key);
       _newPendingRequests.add(pending);
     });
 
-    blockedRequestsSub = bunker.blockedRequestsStream.listen(
-      (answered) => requestLog.putAnswer(
+    blockedRequestsSub = bunker.blockedRequestsStream.listen((answered) async {
+      await requestLog.putAnswer(
         answered,
         BunkerRequestStatus.blocked,
         appId: bunker.getApp(answered.request)?.id,
-      ),
-    );
+      );
+      _replacedVersions.logged(answered.request.key);
+    });
 
     processedRequestsSub = bunker.processedRequestsStream.listen((
       answered,
@@ -165,6 +152,7 @@ class Repository extends Controller {
         BunkerRequestStatus.processed,
         appId: app?.id,
       );
+      _replacedVersions.logged(answered.request.key);
       if (app == null) return;
 
       appLastUsed[app.id] = DateTime.now().millisecondsSinceEpoch;
@@ -177,6 +165,11 @@ class Repository extends Controller {
   Future<void> open(AppStorage storage) async {
     this.storage = storage;
     requestLog = RequestLog(storage);
+    _replacedVersions = ReplacedVersions(
+      bunker,
+      requestLog,
+      lookUpCurrentEvent,
+    );
     final settings = await storage.readSettings();
 
     if (settings[SettingKeys.apps] case final List apps) {

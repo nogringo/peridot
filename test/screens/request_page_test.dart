@@ -232,7 +232,7 @@ void main() {
     lookedUp = [];
     repository = testRepository(
       metadataFetcher: metadata,
-      lookUpCurrentEvent: (kind, pubkey, {dTag}) async {
+      lookUpCurrentEvent: (kind, pubkey, {dTag, before}) async {
         lookedUp.add((kind, dTag));
         return switch (currentVersions[(kind, dTag)]) {
           final lookup? when pubkey == user => lookup,
