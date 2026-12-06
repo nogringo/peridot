@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
@@ -25,18 +25,26 @@ class ScanNostrConnectPage extends StatefulWidget {
 }
 
 class _ScanNostrConnectPageState extends State<ScanNostrConnectPage> {
+  final _scannerController = ScannerController(
+    formats: {BarcodeFormat.qrCode},
+    // Unlike ReaderOptions.camera(), reads the light on dark codes of dark themes.
+    options: const ReaderOptions(),
+    scanWindow: const ScanWindow.full(),
+    maxBarcodes: null,
+  );
   bool _isDone = false;
   bool _readAnotherCode = false;
 
+  @override
+  void dispose() {
+    _scannerController.dispose();
+    super.dispose();
+  }
+
   void _onDetect(BarcodeCapture capture) {
     if (_isDone || !mounted) return;
-    final values = [
-      for (final barcode in capture.barcodes)
-        if (barcode.format == BarcodeFormat.qrCode) ?barcode.rawValue?.trim(),
-    ];
-    if (values.isEmpty) return;
-
-    final url = values
+    final url = capture.barcodes
+        .map((barcode) => barcode.text.trim())
         .where((value) => NostrConnectUrl.tryParse(value) != null)
         .firstOrNull;
     if (url == null) {
@@ -55,13 +63,16 @@ class _ScanNostrConnectPageState extends State<ScanNostrConnectPage> {
       body: Column(
         children: [
           Expanded(
-            child: MobileScanner(
+            child: BarcodeScanner(
+              controller: _scannerController,
               onDetect: _onDetect,
+              overlayBuilder: (_, _) => const SizedBox.shrink(),
+              placeholderBuilder: (_) => const ColoredBox(color: Colors.black),
               errorBuilder: (context, error) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    error.errorCode == MobileScannerErrorCode.permissionDenied
+                    error is CameraPermissionException
                         ? l10n.cameraPermissionDenied
                         : l10n.cameraUnavailable,
                     textAlign: TextAlign.center,

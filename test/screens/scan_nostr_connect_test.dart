@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
@@ -16,40 +19,6 @@ final l10n = AppLocalizationsEn();
 final nostrConnectUrl =
     'nostrconnect://${'a' * 64}?relay=wss://relay.example.com&secret=abc';
 
-class FakeScannerPlatform extends MobileScannerPlatform {
-  MobileScannerErrorCode? startError;
-
-  @override
-  Stream<BarcodeCapture?> get barcodesStream => const Stream.empty();
-
-  @override
-  Stream<TorchState> get torchStateStream => const Stream.empty();
-
-  @override
-  Stream<double> get zoomScaleStateStream => const Stream.empty();
-
-  @override
-  Widget buildCameraView() => const SizedBox();
-
-  @override
-  Future<MobileScannerViewAttributes> start(StartOptions startOptions) async {
-    if (startError case final errorCode?) {
-      throw MobileScannerException(errorCode: errorCode);
-    }
-    return const MobileScannerViewAttributes(
-      cameraDirection: CameraFacing.back,
-      currentTorchMode: TorchState.off,
-      size: Size(1080, 1920),
-    );
-  }
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
 class FakeAddApplicationController extends AddApplicationController {
   FakeAddApplicationController(super.repository);
 
@@ -61,21 +30,38 @@ class FakeAddApplicationController extends AddApplicationController {
 }
 
 void main() {
-  late FakeScannerPlatform scanner;
+  late String cameraErrorCode;
   late Repository repository;
 
   setUp(() async {
-    MobileScannerPlatform.instance = scanner = FakeScannerPlatform();
+    cameraErrorCode = 'cameraNotFound';
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/camera'),
+          (_) => throw PlatformException(code: cameraErrorCode),
+        );
     repository = testRepository();
     await repository.open(SqliteAppStorage.inMemory());
   });
 
-  void read(WidgetTester tester, String value, {BarcodeFormat? format}) =>
-      tester.widget<MobileScanner>(find.byType(MobileScanner)).onDetect!(
+  void read(WidgetTester tester, String value) =>
+      tester.widget<BarcodeScanner>(find.byType(BarcodeScanner)).onDetect!(
         BarcodeCapture(
           barcodes: [
-            Barcode(rawValue: value, format: format ?? BarcodeFormat.qrCode),
+            Barcode(
+              format: BarcodeFormat.qrCode,
+              text: value,
+              bytes: utf8.encode(value),
+              position: const BarcodePosition(
+                topLeft: Offset.zero,
+                topRight: Offset(100, 0),
+                bottomRight: Offset(100, 100),
+                bottomLeft: Offset(0, 100),
+              ),
+            ),
           ],
+          imageSize: const Size(720, 1280),
+          time: DateTime(2026),
         ),
       );
 
@@ -112,8 +98,6 @@ void main() {
   testWidgets('keeps scanning after another QR code', (tester) async {
     final results = await openScanner(tester);
 
-    read(tester, '3017620422003', format: BarcodeFormat.ean13);
-    await tester.pump();
     expect(find.text(l10n.scanQrCodeHint), findsOneWidget);
 
     read(tester, 'https://example.com/%zz');
@@ -127,10 +111,16 @@ void main() {
   });
 
   testWidgets('says when the camera is not allowed', (tester) async {
-    scanner.startError = MobileScannerErrorCode.permissionDenied;
+    cameraErrorCode = 'CameraAccessDenied';
     await openScanner(tester);
 
     expect(find.text(l10n.cameraPermissionDenied), findsOneWidget);
+  });
+
+  testWidgets('says when there is no camera', (tester) async {
+    await openScanner(tester);
+
+    expect(find.text(l10n.cameraUnavailable), findsOneWidget);
   });
 
   Future<FakeAddApplicationController> pumpNostrConnectView(
