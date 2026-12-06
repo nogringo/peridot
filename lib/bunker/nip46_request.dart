@@ -61,34 +61,68 @@ class Nip46Request {
     ];
     if (kept.length == tags.length) return this;
     event['tags'] = kept;
-    return Nip46Request(
-      id: id,
-      command: command,
-      params: [jsonEncode(event), ...params.skip(1)],
-      appPubkey: appPubkey,
-      bunkerPubkey: bunkerPubkey,
-      useNip44: useNip44,
-      raw: raw,
-    );
+    return _withParams([jsonEncode(event), ...params.skip(1)]);
   }
 
+  /// This request with the params of [raw], or as it is when [raw] was not
+  /// kept. Throws when [raw] cannot be read.
+  Nip46Request asSent() => switch (raw) {
+    final raw? => _withParams(paramsOfMessage(jsonDecode(raw) as Map)),
+    null => this,
+  };
+
+  Nip46Request _withParams(List<String> params) => Nip46Request(
+    id: id,
+    command: command,
+    params: params,
+    appPubkey: appPubkey,
+    bunkerPubkey: bunkerPubkey,
+    useNip44: useNip44,
+    raw: raw,
+  );
+
   factory Nip46Request.fromJson(Map<String, dynamic> json) {
-    return Nip46Request(
+    final params = json['params'] as List?;
+    final request = Nip46Request(
       id: json['id'],
       command: Nip46Commands.fromMethod(json['command'])!,
-      params: List<String>.from(json['params']),
+      params: List<String>.from(params ?? const []),
       appPubkey: json['appPubkey'],
       bunkerPubkey: json['bunkerPubkey'],
       useNip44: json['useNip44'],
       raw: json['raw'],
     );
+    if (params != null) return request;
+    final sent = request.asSent();
+    return json['withoutClientTag'] == true ? sent.withoutClientTag() : sent;
+  }
+
+  /// How [toJson] keeps [params]: an event can be large, and [raw] already
+  /// holds it.
+  Map<String, Object> _paramsToJson() {
+    bool hasParamsOf(Nip46Request other) =>
+        params.length == other.params.length &&
+        params.indexed.every((param) => param.$2 == other.params[param.$1]);
+
+    if (raw != null) {
+      try {
+        final sent = asSent();
+        if (hasParamsOf(sent)) return const {};
+        if (hasParamsOf(sent.withoutClientTag())) {
+          return const {'withoutClientTag': true};
+        }
+      } catch (_) {
+        // raw does not give them back
+      }
+    }
+    return {'params': params};
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
       'command': command.method,
-      'params': params,
+      ..._paramsToJson(),
       'appPubkey': appPubkey,
       'bunkerPubkey': bunkerPubkey,
       'useNip44': useNip44,
@@ -96,6 +130,15 @@ class Nip46Request {
     };
   }
 }
+
+/// The params of a decrypted NIP-46 [message]. An app can send one as a JSON
+/// object instead of a string, such as the event to sign.
+List<String> paramsOfMessage(Map message) => switch (message['params']) {
+  final List params => [
+    for (final param in params) param is String ? param : jsonEncode(param),
+  ],
+  _ => [],
+};
 
 /// The NIP-89 tag that names the app an event was made with.
 bool isClientTag(List tag) => tag.firstOrNull == 'client';

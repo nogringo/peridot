@@ -304,6 +304,26 @@ void main() {
     },
   );
 
+  testWidgets('an event sent as an object shows too', (tester) async {
+    await pumpRequest(
+      tester,
+      bunkerRequest(
+        id: 'req1',
+        appPubkey: alpha,
+        command: Nip46Commands.signEvent,
+        params: [jsonEncode(sentEvent)],
+        raw: jsonEncode({
+          'id': 'req1',
+          'method': 'sign_event',
+          'params': [sentEvent],
+        }),
+      ),
+    );
+
+    expect(find.text('hello'), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets(
     'a processed request shows the client tag it was signed without',
     (tester) async {

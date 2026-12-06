@@ -65,14 +65,10 @@ Future<Nip46Message?> decryptNip46Message({
     final method = request['method'];
     if (id is! String || method is! String) return null;
 
-    final params = request['params'];
-
     return Nip46Message(
       id: id,
       method: method,
-      params: params is List
-          ? [...params.map((e) => e is String ? e : jsonEncode(e))]
-          : [],
+      params: paramsOfMessage(request),
       appPubkey: event.pubkey,
       bunkerPubkey: targetPubkey,
       useNip44: usedNip44,

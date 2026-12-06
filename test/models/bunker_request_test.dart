@@ -53,6 +53,61 @@ void main() {
       );
     });
 
+    group('keeps its params once, in the raw message', () {
+      final event = jsonEncode({
+        'kind': 1,
+        'content': 'hello',
+        'tags': [
+          ['t', 'nostr'],
+          ['client', 'Some client'],
+        ],
+      });
+      Nip46Request sign(Object sent, {String? signed}) => nip46Request(
+        id: 'r1',
+        command: Nip46Commands.signEvent,
+        params: [signed ?? (sent is String ? sent : jsonEncode(sent))],
+        raw: jsonEncode({
+          'id': 'r1',
+          'method': 'sign_event',
+          'params': [sent],
+        }),
+      );
+      final sent = sign(event);
+      final requests = {
+        'as sent': sent,
+        'sent as an object': sign(jsonDecode(event) as Object),
+        'without its client tag': sent.withoutClientTag(),
+        'without params': nip46Request(id: 'r1', raw: '{"method":"ping"}'),
+      };
+
+      for (final MapEntry(key: name, value: request) in requests.entries) {
+        test(name, () {
+          final json = jsonDecode(jsonEncode(request.toJson()));
+          expect(json, isNot(contains('params')));
+
+          final decoded = Nip46Request.fromJson(json);
+          expect(decoded.params, request.params);
+          expect(decoded.raw, request.raw);
+        });
+      }
+
+      test('but not when that message does not hold them', () {
+        for (final request in [
+          sign(event, signed: '{"kind":1,"content":"other"}'),
+          nip46Request(id: 'r1', params: const ['a'], raw: 'unreadable'),
+          nip46Request(id: 'r1', params: const ['a']),
+        ]) {
+          final json = jsonDecode(jsonEncode(request.toJson()));
+          expect(Nip46Request.fromJson(json).params, request.params);
+        }
+      });
+
+      test('and reads those saved along with it', () {
+        final json = sent.toJson()..['params'] = sent.params;
+        expect(Nip46Request.fromJson(json).params, sent.params);
+      });
+    });
+
     test('keeps the app it came to', () {
       final original = BunkerRequest(
         originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),

@@ -292,11 +292,8 @@ class RequestController extends Controller {
   }) {
     if (request?.command != Nip46Commands.signEvent) return null;
     try {
-      final params = switch (asSent ? request!.raw : null) {
-        final raw? => (jsonDecode(raw) as Map)['params'] as List,
-        null => request!.params,
-      };
-      return jsonDecode(params.first as String) as Map<String, dynamic>;
+      final read = asSent ? request!.asSent() : request!;
+      return jsonDecode(read.params.first) as Map<String, dynamic>;
     } catch (_) {
       return null;
     }
