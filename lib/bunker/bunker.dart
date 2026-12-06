@@ -499,13 +499,15 @@ class Bunker {
     App app, {
     String? result,
     String? error,
-  }) => switch (app.connection) {
-    final Nip46Connection connection => _nip46.respond(
-      request,
-      connection,
-      result: result,
-      error: error,
-    ),
+  }) => switch ((request.origin, app.connection)) {
+    (final Nip46Origin origin, final Nip46Connection connection) =>
+      _nip46.respond(
+        request.id,
+        origin,
+        connection,
+        result: result,
+        error: error,
+      ),
   };
 
   /// [answered], as it was when its `switch_relays` got its relays, is now on
@@ -717,14 +719,10 @@ class Bunker {
     if (bunkerPubkey != null) _forgetKey(bunkerPubkey);
   }
 
-  App? getApp(AppRequest request) =>
-      _findApp(request.appPubkey, request.bunkerPubkey);
+  App? getApp(AppRequest request) => appWithId(request.appId);
 
   /// The app of [App.id].
   App? appWithId(String id) => _apps.where((app) => app.id == id).firstOrNull;
-
-  App? _findApp(String appPubkey, String bunkerPubkey) =>
-      appOf(_apps, appPubkey, bunkerPubkey);
 
   void _checkAccount(String userPubkey) {
     if (!_privateKeys.containsKey(userPubkey) &&

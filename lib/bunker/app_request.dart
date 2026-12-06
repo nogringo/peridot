@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dostr_core/dostr_core.dart';
+import 'package:peridot/bunker/app_connection.dart';
 
 enum Nip46Commands {
   connect('connect'),
@@ -22,13 +23,59 @@ enum Nip46Commands {
       values.where((command) => command.method == method).firstOrNull;
 }
 
+/// How a request came to the bunker, which answers it the same way.
+sealed class RequestOrigin {
+  const RequestOrigin();
+
+  /// Reads the origin in the [json] of a request.
+  factory RequestOrigin.fromJson(Map<String, dynamic> json) =
+      Nip46Origin.fromJson;
+
+  /// What the json of the request holds of it.
+  Map<String, dynamic> toJson();
+}
+
+/// A request that came over relays (NIP-46).
+final class Nip46Origin extends RequestOrigin {
+  final String appPubkey;
+
+  /// The key the app sent the request to, which answers it. Its account when
+  /// it addressed the wrong one, see [Nip46Connection.listenOnUserPubkey].
+  final String bunkerPubkey;
+
+  final bool useNip44;
+
+  const Nip46Origin({
+    required this.appPubkey,
+    required this.bunkerPubkey,
+    required this.useNip44,
+  });
+
+  Nip46Origin.fromJson(Map<String, dynamic> json)
+    : this(
+        appPubkey: json['appPubkey'],
+        bunkerPubkey: json['bunkerPubkey'],
+        useNip44: json['useNip44'],
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'appPubkey': appPubkey,
+    'bunkerPubkey': bunkerPubkey,
+    'useNip44': useNip44,
+  };
+}
+
 class AppRequest {
+  /// The app picks it, so two apps can send the same one.
   final String id;
+
+  /// The `App.id` of the app it came to, which may since be deleted.
+  final String appId;
+
+  final RequestOrigin origin;
   final Nip46Commands command;
   final List<String> params;
-  final String appPubkey;
-  final String bunkerPubkey;
-  final bool useNip44;
 
   /// The message as the app sent it, before the bunker changes its [params],
   /// such as to remove a client tag. Null for a request saved before it was kept.
@@ -41,11 +88,10 @@ class AppRequest {
 
   AppRequest({
     required this.id,
+    required this.appId,
+    required this.origin,
     required this.command,
     required this.params,
-    required this.appPubkey,
-    required this.bunkerPubkey,
-    required this.useNip44,
     this.raw,
   });
 
@@ -73,23 +119,29 @@ class AppRequest {
 
   AppRequest _withParams(List<String> params) => AppRequest(
     id: id,
+    appId: appId,
+    origin: origin,
     command: command,
     params: params,
-    appPubkey: appPubkey,
-    bunkerPubkey: bunkerPubkey,
-    useNip44: useNip44,
     raw: raw,
   );
 
-  factory AppRequest.fromJson(Map<String, dynamic> json) {
+  /// Without [appId], which the json does not hold, the request came to the
+  /// app with the key it was sent to.
+  factory AppRequest.fromJson(Map<String, dynamic> json, {String? appId}) {
+    final origin = RequestOrigin.fromJson(json);
     final params = json['params'] as List?;
     final request = AppRequest(
       id: json['id'],
+      appId:
+          appId ??
+          switch (origin) {
+            Nip46Origin(:final appPubkey, :final bunkerPubkey) =>
+              Nip46Connection.idOf(appPubkey, bunkerPubkey),
+          },
+      origin: origin,
       command: Nip46Commands.fromMethod(json['command'])!,
       params: List<String>.from(params ?? const []),
-      appPubkey: json['appPubkey'],
-      bunkerPubkey: json['bunkerPubkey'],
-      useNip44: json['useNip44'],
       raw: json['raw'],
     );
     if (params != null) return request;
@@ -123,9 +175,7 @@ class AppRequest {
       'id': id,
       'command': command.method,
       ..._paramsToJson(),
-      'appPubkey': appPubkey,
-      'bunkerPubkey': bunkerPubkey,
-      'useNip44': useNip44,
+      ...origin.toJson(),
       if (raw != null) 'raw': raw,
     };
   }

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,9 +44,9 @@ void main() {
       expect(decoded.originalRequest.id, 'r1');
       expect(decoded.originalRequest.command, Nip46Commands.signEvent);
       expect(decoded.originalRequest.params, ['{"kind":1,"content":"hello"}']);
-      expect(decoded.originalRequest.appPubkey, 'app1');
-      expect(decoded.originalRequest.bunkerPubkey, 'bunker1');
-      expect(decoded.originalRequest.useNip44, isFalse);
+      expect(decoded.originalRequest.nip46.appPubkey, 'app1');
+      expect(decoded.originalRequest.nip46.bunkerPubkey, 'bunker1');
+      expect(decoded.originalRequest.nip46.useNip44, isFalse);
       expect(decoded.originalRequest.commandString, 'sign_event:1');
       expect(
         decoded.originalRequest.raw,
@@ -108,10 +109,37 @@ void main() {
       });
     });
 
+    test('is saved as it was before it had an origin', () {
+      final saved = {
+        'originalRequest': {
+          'id': 'r1',
+          'command': 'ping',
+          'params': <String>[],
+          'appPubkey': 'app1',
+          'bunkerPubkey': 'user1',
+          'useNip44': false,
+        },
+        'appId': 'app1-bunker1',
+        'date': '2026-10-17T12:30:45.123',
+        'status': 'pending',
+      };
+
+      final request = BunkerRequest.fromJson(saved);
+
+      expect(request.toJson(), saved);
+      expect(
+        request.key,
+        sha256.convert(utf8.encode('["app1","user1","r1"]')).toString(),
+      );
+    });
+
     test('keeps the app it came to', () {
       final original = BunkerRequest(
-        originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),
-        appId: Nip46Connection.idOf('app', 'bunker1'),
+        originalRequest: nip46Request(
+          id: 'r1',
+          bunkerPubkey: 'user1',
+          appId: Nip46Connection.idOf('app', 'bunker1'),
+        ),
       );
 
       final decoded = BunkerRequest.fromJson(

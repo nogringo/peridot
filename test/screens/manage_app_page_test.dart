@@ -103,7 +103,7 @@ void main() {
     expect(controller.app!.nip46.bunkerPubkey, 'other');
     expect(controller.pendingCount, 1);
     expect(
-      controller.pendingRequests.single.originalRequest.bunkerPubkey,
+      controller.pendingRequests.single.originalRequest.nip46.bunkerPubkey,
       'other',
     );
   });

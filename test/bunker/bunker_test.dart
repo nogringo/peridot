@@ -1423,6 +1423,47 @@ void main() {
     expect((await pingUserPubkey())?["result"], equals("pong"));
   });
 
+  test("A pending request sent to the user pubkey keeps its app", () async {
+    final users = [Bip340.generateKeyPair(), Bip340.generateKeyPair()];
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+    final app = trustedApp(
+      appPubkey: appKeyPair.publicKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      userPubkey: users[0].publicKey,
+      allowEverything: false,
+    ).withNip46(listenOnUserPubkey: true);
+
+    final bunker = createBunker(
+      apps: [app],
+      privateKeys: [
+        for (final user in users) user.privateKey,
+        bunkerKeyPair.privateKey,
+      ],
+    );
+    bunker.start();
+    await waitForListening(users[0].publicKey);
+
+    final pending = bunker.pendingRequestsStream.first;
+    final response = sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: users[0].publicKey,
+      method: "ping",
+      params: [],
+    );
+    final request = await pending;
+
+    bunker.updateApp(
+      app
+          .withNip46(listenOnUserPubkey: false)
+          .copyWith(userPubkey: users[1].publicKey),
+    );
+
+    expect(bunker.getApp(request)?.id, app.id);
+    await bunker.processRequest(request, decision: RequestDecision.user);
+    expect((await response)?["result"], equals("pong"));
+  });
+
   test("A rule without kind applies to the kinds without one", () {
     final app = trustedApp(
       appPubkey: Bip340.generateKeyPair().publicKey,
@@ -2239,13 +2280,11 @@ void main() {
     Future<String> encryptFor(String pubkey) =>
         friend.encryptNip44(plaintext: "hello", recipientPubkey: pubkey);
     AppRequest decrypt(String ciphertext, {String appPubkey = "app"}) =>
-        AppRequest(
+        nip46Request(
           id: generateSecret(),
           command: Nip46Commands.nip44Decrypt,
           params: [friend.publicKey, ciphertext],
           appPubkey: appPubkey,
-          bunkerPubkey: "bunker",
-          useNip44: true,
         );
 
     final ciphertext = await encryptFor(userKeyPair.publicKey);
@@ -2603,13 +2642,10 @@ void main() {
 
 /// A request of [method] that the bunker did not answer yet.
 AppRequest request(String method, {List<String> params = const []}) =>
-    AppRequest(
+    nip46Request(
       id: generateSecret(),
       command: Nip46Commands.fromMethod(method)!,
       params: params,
-      appPubkey: "app",
-      bunkerPubkey: "bunker",
-      useNip44: true,
     );
 
 AppRequest signEventRequest({

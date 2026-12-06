@@ -113,7 +113,6 @@ class Repository extends Controller {
       final app = bunker.getApp(req);
       final pending = BunkerRequest(
         originalRequest: req,
-        appId: app?.id,
         status: BunkerRequestStatus.pending,
       );
       final logged = requestLog.put(pending);
@@ -134,11 +133,7 @@ class Repository extends Controller {
     });
 
     blockedRequestsSub = bunker.blockedRequestsStream.listen((answered) async {
-      await requestLog.putAnswer(
-        answered,
-        BunkerRequestStatus.blocked,
-        appId: bunker.getApp(answered.request)?.id,
-      );
+      await requestLog.putAnswer(answered, BunkerRequestStatus.blocked);
       _replacedVersions.logged(answered.request.key);
     });
 
@@ -150,7 +145,6 @@ class Repository extends Controller {
       await requestLog.putAnswer(
         answered,
         BunkerRequestStatus.processed,
-        appId: app?.id,
         userPubkey: app?.userPubkey,
       );
       _replacedVersions.logged(answered.request.key);

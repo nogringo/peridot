@@ -8,6 +8,24 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 
+AppRequest _original(
+  String id, {
+  required String appPubkey,
+  String bunkerPubkey = 'bunker',
+  required Nip46Commands command,
+  required List<String> params,
+}) => AppRequest(
+  id: id,
+  appId: Nip46Connection.idOf(appPubkey, bunkerPubkey),
+  origin: Nip46Origin(
+    appPubkey: appPubkey,
+    bunkerPubkey: bunkerPubkey,
+    useNip44: true,
+  ),
+  command: command,
+  params: params,
+);
+
 BunkerRequest request(
   String id, {
   String appPubkey = 'app1',
@@ -16,17 +34,19 @@ BunkerRequest request(
   int minute = 0,
   int? kind,
 }) => BunkerRequest(
-  originalRequest: AppRequest(
-    id: id,
-    command: kind == null ? Nip46Commands.ping : Nip46Commands.signEvent,
-    params: [if (kind != null) '{"kind":$kind}'],
+  originalRequest: _original(
+    id,
     appPubkey: appPubkey,
     bunkerPubkey: bunkerPubkey,
-    useNip44: true,
+    command: kind == null ? Nip46Commands.ping : Nip46Commands.signEvent,
+    params: [if (kind != null) '{"kind":$kind}'],
   ),
   status: status,
   date: DateTime(2026, 1, 1, 0, minute),
 );
+
+String appPubkeyOf(BunkerRequest request) =>
+    (request.originalRequest.origin as Nip46Origin).appPubkey;
 
 String appIdOf(String appPubkey) => Nip46Connection.idOf(appPubkey, 'bunker');
 
@@ -46,8 +66,9 @@ BunkerRequest signedList(
   String appPubkey = 'app1',
   BunkerRequest? replacing,
 }) {
-  final original = AppRequest(
-    id: id,
+  final original = _original(
+    id,
+    appPubkey: appPubkey,
     command: Nip46Commands.signEvent,
     params: [
       jsonEncode({
@@ -59,9 +80,6 @@ BunkerRequest signedList(
         'created_at': 1700000000,
       }),
     ],
-    appPubkey: appPubkey,
-    bunkerPubkey: 'bunker',
-    useNip44: true,
   );
   return BunkerRequest(
     originalRequest: original,
@@ -236,14 +254,8 @@ void appStorageContract(Future<AppStorage> Function() open) {
     await storage.putRequest(second);
 
     expect(await storage.countRequests(const RequestQuery()), 2);
-    expect(
-      (await storage.getRequest(first.key))!.originalRequest.appPubkey,
-      'app1',
-    );
-    expect(
-      (await storage.getRequest(second.key))!.originalRequest.appPubkey,
-      'app2',
-    );
+    expect(appPubkeyOf((await storage.getRequest(first.key))!), 'app1');
+    expect(appPubkeyOf((await storage.getRequest(second.key))!), 'app2');
   });
 
   test('two apps can share a client key', () async {
@@ -252,10 +264,8 @@ void appStorageContract(Future<AppStorage> Function() open) {
 
     final other = RequestQuery(appId: Nip46Connection.idOf('app1', 'other'));
     expect(await storage.countRequests(other), 1);
-    expect(
-      (await storage.findRequests(other)).single.originalRequest.bunkerPubkey,
-      'other',
-    );
+    final found = (await storage.findRequests(other)).single;
+    expect((found.originalRequest.origin as Nip46Origin).bunkerPubkey, 'other');
   });
 
   test('app pictures come back as put, until deleted', () async {

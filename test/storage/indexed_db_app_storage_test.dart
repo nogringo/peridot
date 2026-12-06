@@ -176,7 +176,7 @@ Future<void> _createVersion1(String name, List<BunkerRequest> requests) async {
     store.createIndex('by_status', ['status', 'date'].jsify()!);
     for (final request in requests) {
       final row = JSObject()
-        ..['appPubkey'] = request.originalRequest.appPubkey.toJS
+        ..['appPubkey'] = appPubkeyOf(request).toJS
         ..['status'] = request.status.name.toJS
         ..['command'] = commandOf(request).toJS
         ..['date'] = request.date.microsecondsSinceEpoch.toJS

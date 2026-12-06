@@ -8,10 +8,20 @@ import 'package:peridot/bunker/bunker.dart';
 enum BunkerRequestStatus { pending, blocked, processed }
 
 extension RequestKey on AppRequest {
-  /// Tells the requests apart in the log. Each app picks its own ids, so two
-  /// apps can send the same [AppRequest.id].
+  /// Tells the requests apart in the log, which [AppRequest.id] alone does
+  /// not.
   String get key => sha256
-      .convert(utf8.encode(jsonEncode([appPubkey, bunkerPubkey, id])))
+      .convert(
+        utf8.encode(
+          jsonEncode(switch (origin) {
+            Nip46Origin(:final appPubkey, :final bunkerPubkey) => [
+              appPubkey,
+              bunkerPubkey,
+              id,
+            ],
+          }),
+        ),
+      )
       .toString();
 }
 
@@ -20,8 +30,8 @@ class BunkerRequest {
 
   String get key => originalRequest.key;
 
-  /// The [App.id] of the app it came to, which may since be deleted.
-  String appId;
+  /// See [AppRequest.appId].
+  String get appId => originalRequest.appId;
 
   /// When the request came.
   DateTime date;
@@ -41,40 +51,29 @@ class BunkerRequest {
   /// answered before it was kept.
   String? signedId;
 
-  /// Without [appId], the request came to the app with the key it was sent
-  /// to.
   BunkerRequest({
     required this.originalRequest,
-    String? appId,
     DateTime? date,
     this.status = BunkerRequestStatus.pending,
     this.decision,
     this.answeredAt,
     this.replaced,
     this.signedId,
-  }) : appId =
-           appId ??
-           Nip46Connection.idOf(
-             originalRequest.appPubkey,
-             originalRequest.bunkerPubkey,
-           ),
-       date = date ?? DateTime.now();
+  }) : date = date ?? DateTime.now();
 
   /// [apps] find the app of a request saved before the log kept it.
   factory BunkerRequest.fromJson(
     Map<String, dynamic> json, {
     Iterable<App> apps = const [],
   }) {
-    final originalRequest = AppRequest.fromJson(json['originalRequest']);
+    final original = json['originalRequest'] as Map<String, dynamic>;
     return BunkerRequest(
-      originalRequest: originalRequest,
-      appId:
-          json['appId'] ??
-          appOf(
-            apps,
-            originalRequest.appPubkey,
-            originalRequest.bunkerPubkey,
-          )?.id,
+      originalRequest: AppRequest.fromJson(
+        original,
+        appId:
+            json['appId'] ??
+            appOf(apps, original['appPubkey'], original['bunkerPubkey'])?.id,
+      ),
       date: DateTime.parse(json['date']),
       status: BunkerRequestStatus.values.byName(json['status']),
       decision: switch (json['decision']) {

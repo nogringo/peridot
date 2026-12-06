@@ -185,61 +185,45 @@ class Nip46Transport {
     final message = await decryptNip46Message(signers: _signers, event: event);
     if (message == null) return;
 
-    final app = appOf(_apps, message.appPubkey, message.bunkerPubkey);
+    final Nip46Message(:origin) = message;
+    final app = appOf(_apps, origin.appPubkey, origin.bunkerPubkey);
     final connection = app?.connection;
     if (app == null || connection is! Nip46Connection) return;
 
     final AppRequest request;
     try {
-      request = toAppRequest(message);
+      request = toAppRequest(message, appId: app.id);
     } on FormatException catch (e) {
-      await _send(
-        connection,
-        bunkerPubkey: message.bunkerPubkey,
-        requestId: message.id,
-        useNip44: message.useNip44,
-        error: e.message,
-      );
+      await respond(message.id, origin, connection, error: e.message);
       return;
     }
     await _onRequest(request, app);
   }
 
-  /// Answers [request] of the app of [connection], with a [result] or an
-  /// [error].
-  Future<void> respond(
-    AppRequest request,
-    Nip46Connection connection, {
-    String? result,
-    String? error,
-  }) => _send(
-    connection,
-    bunkerPubkey: request.bunkerPubkey,
-    requestId: request.id,
-    useNip44: request.useNip44,
-    result: result,
-    error: error,
-  );
-
   /// Tells the app of [connection] that it is connected, with the [secret] of
   /// its `nostrconnect://` link.
   Future<void> sendConnectSecret(Nip46Connection connection, String secret) =>
-      _send(
+      respond(
+        generateSecret(),
+        Nip46Origin(
+          appPubkey: connection.appPubkey,
+          bunkerPubkey: connection.bunkerPubkey,
+          useNip44: true,
+        ),
         connection,
-        bunkerPubkey: connection.bunkerPubkey,
-        requestId: generateSecret(),
-        useNip44: true,
         result: secret,
       );
 
-  Future<void> _send(
+  /// Answers the request [requestId] that came from [origin], on the relays of
+  /// [connection], with a [result] or an [error].
+  Future<void> respond(
+    String requestId,
+    Nip46Origin origin,
     Nip46Connection connection, {
-    required String bunkerPubkey,
-    required String requestId,
-    required bool useNip44,
     String? result,
     String? error,
   }) async {
+    final Nip46Origin(:appPubkey, :bunkerPubkey, :useNip44) = origin;
     final bunkerSigner = _signers[bunkerPubkey];
     if (bunkerSigner == null || _disposed) return;
 
@@ -253,13 +237,13 @@ class Nip46Transport {
     if (useNip44) {
       content = await bunkerSigner.encryptNip44(
         plaintext: response,
-        recipientPubkey: connection.appPubkey,
+        recipientPubkey: appPubkey,
       );
     } else {
       // ignore: deprecated_member_use
       content = await bunkerSigner.encryptNip04(
         plaintext: response,
-        recipientPubkey: connection.appPubkey,
+        recipientPubkey: appPubkey,
       );
     }
 
@@ -268,7 +252,7 @@ class Nip46Transport {
         pubkey: bunkerPubkey,
         kind: 24133,
         tags: [
-          ["p", connection.appPubkey],
+          ["p", appPubkey],
         ],
         content: content,
       ),
@@ -317,18 +301,12 @@ class Nip46Transport {
       unawaited(req.close());
 
       final connection = Nip46Connection(
-        appPubkey: message.appPubkey,
+        appPubkey: message.origin.appPubkey,
         bunkerPubkey: bunkerPubkey,
         relays: bunkerUrl.relays,
       );
       final app = addApp(connection, connectClientMetadata(message.params));
-      _send(
-        connection,
-        bunkerPubkey: bunkerPubkey,
-        requestId: message.id,
-        useNip44: message.useNip44,
-        result: 'ack',
-      ).ignore();
+      respond(message.id, message.origin, connection, result: 'ack').ignore();
 
       // Not after the response, which can wait for a slow relay until it times out
       onConnected?.call(app);

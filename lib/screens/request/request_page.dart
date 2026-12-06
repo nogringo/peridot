@@ -131,7 +131,7 @@ class _RequestPageState extends State<RequestPage> {
                             : 24 + MediaQuery.paddingOf(context).bottom,
                       ),
                       children: [
-                        if (!request.useNip44)
+                        if (request.origin case Nip46Origin(useNip44: false))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 16),
                             child: WarningBannerView(
@@ -139,7 +139,8 @@ class _RequestPageState extends State<RequestPage> {
                               subtitle: l10n.deprecatedEncryptionWarningMessage,
                             ),
                           ),
-                        if (request.bunkerPubkey == app?.userPubkey)
+                        if (request.origin case Nip46Origin(:final bunkerPubkey)
+                            when bunkerPubkey == app?.userPubkey)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 16),
                             child: WarningBannerView(

@@ -184,7 +184,7 @@ void _createVersion1(String path, List<BunkerRequest> requests) {
   for (final request in requests) {
     insert.execute([
       request.originalRequest.id,
-      request.originalRequest.appPubkey,
+      appPubkeyOf(request),
       request.status.name,
       commandOf(request),
       request.date.microsecondsSinceEpoch,

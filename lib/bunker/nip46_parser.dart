@@ -8,9 +8,7 @@ class Nip46Message {
   final String id;
   final String method;
   final List<String> params;
-  final String appPubkey;
-  final String bunkerPubkey;
-  final bool useNip44;
+  final Nip46Origin origin;
 
   /// The decrypted content, as the app sent it.
   final String raw;
@@ -19,9 +17,7 @@ class Nip46Message {
     required this.id,
     required this.method,
     required this.params,
-    required this.appPubkey,
-    required this.bunkerPubkey,
-    required this.useNip44,
+    required this.origin,
     required this.raw,
   });
 }
@@ -69,9 +65,11 @@ Future<Nip46Message?> decryptNip46Message({
       id: id,
       method: method,
       params: paramsOfMessage(request),
-      appPubkey: event.pubkey,
-      bunkerPubkey: targetPubkey,
-      useNip44: usedNip44,
+      origin: Nip46Origin(
+        appPubkey: event.pubkey,
+        bunkerPubkey: targetPubkey,
+        useNip44: usedNip44,
+      ),
       raw: decryptedContent,
     );
   } on FormatException {
@@ -79,8 +77,9 @@ Future<Nip46Message?> decryptNip46Message({
   }
 }
 
-/// Throws a [FormatException] when the bunker cannot run [message].
-AppRequest toAppRequest(Nip46Message message) {
+/// The request of [message] to the app of [appId]. Throws a [FormatException]
+/// when the bunker cannot run it.
+AppRequest toAppRequest(Nip46Message message, {required String appId}) {
   final command = Nip46Commands.fromMethod(message.method);
   if (command == null) {
     throw FormatException('unsupported method ${message.method}');
@@ -106,11 +105,10 @@ AppRequest toAppRequest(Nip46Message message) {
 
   return AppRequest(
     id: message.id,
+    appId: appId,
+    origin: message.origin,
     command: command,
     params: message.params,
-    appPubkey: message.appPubkey,
-    bunkerPubkey: message.bunkerPubkey,
-    useNip44: message.useNip44,
     raw: message.raw,
   );
 }

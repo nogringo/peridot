@@ -28,14 +28,12 @@ class RequestLog extends Controller {
     update();
   }
 
-  /// Saves the answer to a request, which keeps the date it came and its app
-  /// if it was pending, and once signed the version it replaced. Otherwise
-  /// it came to the app of [appId], see [BunkerRequest.appId]. [userPubkey]
-  /// is the account that signed, see [BunkerRequest.signedId].
+  /// Saves the answer to a request, which keeps the date it came if it was
+  /// pending, and once signed the version it replaced. [userPubkey] is the
+  /// account that signed, see [BunkerRequest.signedId].
   Future<void> putAnswer(
     AnsweredRequest answered,
     BunkerRequestStatus status, {
-    String? appId,
     String? userPubkey,
   }) async {
     final (:request, :decision) = answered;
@@ -47,7 +45,6 @@ class RequestLog extends Controller {
           : null;
       return BunkerRequest(
         originalRequest: request,
-        appId: pending?.appId ?? appId,
         date: pending?.date,
         status: status,
         decision: decision,

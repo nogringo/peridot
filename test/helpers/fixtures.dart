@@ -63,14 +63,18 @@ AppRequest nip46Request({
   List<String> params = const [],
   bool useNip44 = true,
   String? raw,
+  String? appId,
 }) {
   return AppRequest(
     id: id,
+    appId: appId ?? Nip46Connection.idOf(appPubkey, bunkerPubkey),
+    origin: Nip46Origin(
+      appPubkey: appPubkey,
+      bunkerPubkey: bunkerPubkey,
+      useNip44: useNip44,
+    ),
     command: command,
     params: params,
-    appPubkey: appPubkey,
-    bunkerPubkey: bunkerPubkey,
-    useNip44: useNip44,
     raw: raw,
   );
 }
@@ -147,6 +151,10 @@ App nip46App({
   isEnabled: isEnabled,
   removeClientTag: removeClientTag,
 );
+
+extension Nip46AppRequest on AppRequest {
+  Nip46Origin get nip46 => origin as Nip46Origin;
+}
 
 extension Nip46App on App {
   Nip46Connection get nip46 => connection as Nip46Connection;
