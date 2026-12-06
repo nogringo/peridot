@@ -8,9 +8,9 @@ import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_parser.dart';
 import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/nip46_transport.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
 import 'package:peridot/bunker/rule.dart';
-import 'package:peridot/utils/generate_secret.dart';
 
 export 'package:peridot/bunker/app.dart';
 export 'package:peridot/bunker/bunker_url.dart';
@@ -29,8 +29,6 @@ final _newAppRules = [
 ];
 
 class Bunker {
-  final RelayReqs _relayReqs;
-  final RelayPublishes _relayPublishes;
   final LocalSignerFactory _signerFactory;
   final DateTime Function() _clock;
   final List<App> _apps = [];
@@ -40,33 +38,10 @@ class Bunker {
   /// bunker, such as [addApp], [updateApp] and [removeApp].
   late final List<App> apps = UnmodifiableListView(_apps);
 
-  bool _started = false;
-
-  /// The REQ of each relay, for the pubkeys it listens to there
-  final Map<RelayUrl, ({RelayReq req, Set<String> pubkeys})> _relayListeners =
-      {};
-
-  /// The relays that stopped serving their REQ, until they get a new one
-  final Map<RelayUrl, Timer> _relayRetries = {};
-
-  /// How long a relay that stopped serving its REQ waits for a new one, such
-  /// as a relay that dostr_core gave up reconnecting to. Keep it above the
-  /// `unreachableRelayRetryAfter` of the [RelayManager], which ends at once a
-  /// REQ to a relay it just failed to reach.
-  final Duration _relayRetryDelay;
-
-  /// bunker url -> the REQ and the key waiting for its app
-  final Map<String, ({RelayReq req, String bunkerPubkey})> _pendingBunkerUrls =
-      {};
+  late final Nip46Transport _nip46;
 
   // connected apps get the user pubkey once, even before being enabled, so their login completes
   final Set<String> _awaitingPublicKey = {};
-
-  static const _maxSeenRequests = 1000;
-  final _seenRequestIds = <String>{};
-
-  // kind 24133 is ephemeral but some relays keep it: older requests are skipped, with room for skewed clocks
-  static const _maxRequestAge = Duration(minutes: 5);
 
   bool _disposed = false;
 
@@ -120,13 +95,13 @@ class Bunker {
   /// The keys to save: the accounts and the keys of the connected apps.
   List<String> get privateKeys => _privateKeys.values.toList();
 
-  bool get isStarted => _started;
+  bool get isStarted => _nip46.isStarted;
 
   Bunker({
-    required this._relayReqs,
-    required this._relayPublishes,
+    required RelayReqs relayReqs,
+    required RelayPublishes relayPublishes,
     required this._signerFactory,
-    this._relayRetryDelay = const Duration(minutes: 1),
+    Duration relayRetryDelay = const Duration(minutes: 1),
     this._clock = DateTime.now,
     List<String> privateKeys = const <String>[],
     List<NostrSigner> signers = const <NostrSigner>[],
@@ -137,6 +112,14 @@ class Bunker {
       "wss://relay.primal.net",
     ],
   }) {
+    _nip46 = Nip46Transport(
+      relayReqs: relayReqs,
+      relayPublishes: relayPublishes,
+      relayRetryDelay: relayRetryDelay,
+      apps: this.apps,
+      signers: UnmodifiableMapView(_signers),
+      onRequest: _receive,
+    );
     _apps.addAll(apps);
     this.defaultBunkerRelays.addAll(defaultBunkerRelays);
 
@@ -260,7 +243,7 @@ class Bunker {
       );
     }
     _apps.add(app);
-    _refreshSigningRequests();
+    _nip46.refresh();
     _changed();
   }
 
@@ -310,7 +293,7 @@ class Bunker {
         );
     if (!keyStillUsed) _forgetKey(app.bunkerPubkey);
 
-    _refreshSigningRequests();
+    _nip46.refresh();
     _changed();
   }
 
@@ -323,158 +306,25 @@ class Bunker {
     if (index == -1) return;
 
     _apps[index] = edit(_apps[index]);
-    _refreshSigningRequests();
+    _nip46.refresh();
     _changed();
   }
 
   /// Listens to the requests of [apps], or listens again if already started.
-  void start() {
-    _started = true;
-    _listenSigningRequests(everywhere: true);
-  }
+  void start() => _nip46.start();
 
   /// Stops answering the requests of [apps], until [start].
-  Future<void> stop() async {
-    _started = false;
-    await Future.wait([
-      for (final relay in [..._relayListeners.keys]) _stopListening(relay),
-    ]);
-  }
-
-  void _refreshSigningRequests() {
-    if (_started) _listenSigningRequests();
-  }
-
-  /// Opens a REQ on each relay whose pubkeys changed, or on every relay with
-  /// [everywhere], and closes the REQs of the relays no app uses anymore.
-  void _listenSigningRequests({bool everywhere = false}) {
-    final wanted = _signingPubkeysByRelay();
-    for (final relay in [..._relayListeners.keys]) {
-      if (!wanted.containsKey(relay)) unawaited(_stopListening(relay));
-    }
-    for (final MapEntry(key: relay, value: pubkeys) in wanted.entries) {
-      final listened = _relayListeners[relay]?.pubkeys;
-      if (everywhere ||
-          listened == null ||
-          listened.length != pubkeys.length ||
-          !listened.containsAll(pubkeys)) {
-        _listen(relay, pubkeys);
-      }
-    }
-  }
-
-  void _listen(RelayUrl relay, Set<String> pubkeys) {
-    _relayRetries.remove(relay)?.cancel();
-    final previous = _relayListeners[relay]?.req;
-
-    final req = _relayReqs.req(
-      relays: {
-        relay: [_requestsFilter(pubkeys)],
-      },
-      closeOnEose: false,
-    );
-    _relayListeners[relay] = (req: req, pubkeys: pubkeys);
-
-    // A failed response must not stop the bunker: the app only times out
-    _newEvents(req).listen((event) => _handleRequestEvent(event).ignore());
-    req.outcomesStream.listen((outcomes) {
-      if (_isDropped(outcomes[relay])) _retryLater(relay, req);
-    });
-
-    // Closed once the new REQ is open, so no request is missed in between
-    unawaited(previous?.close());
-  }
-
-  // dostr_core never sends a REQ again on a relay that ended it, such as one it gave up reconnecting to after an hour
-  static bool _isDropped(RelayRequestOutcome? outcome) =>
-      switch (outcome?.status) {
-        null || RelayRequestStatus.pending || RelayRequestStatus.eose => false,
-        _ => true,
-      };
-
-  void _retryLater(RelayUrl relay, RelayReq req) {
-    if (!identical(_relayListeners[relay]?.req, req)) return;
-    _relayRetries[relay] ??= Timer(_relayRetryDelay, () {
-      if (_relayListeners[relay] case (:final pubkeys, req: _)) {
-        _listen(relay, pubkeys);
-      }
-    });
-  }
-
-  Future<void> _stopListening(RelayUrl relay) async {
-    _relayRetries.remove(relay)?.cancel();
-    await _relayListeners.remove(relay)?.req.close();
-  }
-
-  static Filter _requestsFilter(Iterable<String> pubkeys) => Filter(
-    kinds: [24133],
-    pTags: pubkeys.toList(),
-    since:
-        DateTime.now().subtract(_maxRequestAge).millisecondsSinceEpoch ~/ 1000,
-  );
-
-  // Each relay only learns the pubkeys of the apps that use it
-  Map<RelayUrl, Set<String>> _signingPubkeysByRelay() {
-    final pubkeysByRelay = <RelayUrl, Set<String>>{};
-    for (final app in _apps) {
-      for (final relay in _appRelays(app)) {
-        final pubkeys = pubkeysByRelay.putIfAbsent(relay, () => {});
-        pubkeys.add(app.bunkerPubkey);
-        if (app.listenOnUserPubkey) pubkeys.add(app.userPubkey);
-      }
-    }
-    return pubkeysByRelay;
-  }
-
-  static Iterable<RelayUrl> _relayUrls(Iterable<String> urls) =>
-      urls.map(RelayUrl.tryParse).nonNulls;
-
-  static Set<RelayUrl> _appRelays(App app) =>
-      _relayUrls([...app.relays, ...app.previousRelays]).toSet();
+  Future<void> stop() => _nip46.stop();
 
   static List<String> _relaysLeft(List<String> from, List<String> to) {
-    final kept = _relayUrls(to).toSet();
+    final kept = relayUrls(to).toSet();
     return [
-      for (final relay in _relayUrls(from).toSet())
+      for (final relay in relayUrls(from).toSet())
         if (!kept.contains(relay)) relay,
     ];
   }
 
-  // dostr_core does not deduplicate: a request sent to several relays arrives once per relay
-  Stream<Nip01Event> _newEvents(RelayReq req) =>
-      req.events.map((received) => received.event).where(_isFirstSighting);
-
-  bool _isFirstSighting(Nip01Event event) {
-    if (!_seenRequestIds.add(event.id)) return false;
-    if (_seenRequestIds.length > _maxSeenRequests) {
-      _seenRequestIds.remove(_seenRequestIds.first);
-    }
-    return true;
-  }
-
-  Future<void> _handleRequestEvent(Nip01Event event) async {
-    // Decrypting costs an ECDH, which the events of unknown apps do not get
-    if (_findApp(event.pubkey, event.getFirstTag('p') ?? '') == null) return;
-
-    final message = await decryptNip46Message(signers: _signers, event: event);
-    if (message == null) return;
-
-    final app = _findApp(message.appPubkey, message.bunkerPubkey);
-    if (app == null) return;
-
-    final Nip46Request request;
-    try {
-      request = toNip46Request(message);
-    } on FormatException catch (e) {
-      await _respond(
-        app: app,
-        bunkerPubkey: message.bunkerPubkey,
-        requestId: message.id,
-        useNip44: message.useNip44,
-        error: e.message,
-      );
-      return;
-    }
+  Future<void> _receive(Nip46Request request, App app) async {
     _emit(_receivedRequestsController, request);
 
     if (_skipsPermissions(request, app)) {
@@ -643,14 +493,7 @@ class Bunker {
       }
     }
 
-    await _respond(
-      app: app,
-      bunkerPubkey: request.bunkerPubkey,
-      requestId: request.id,
-      useNip44: request.useNip44,
-      result: result,
-      error: error,
-    );
+    await _nip46.respond(request, app: app, result: result, error: error);
     if (error != null) return;
 
     if (request.command == Nip46Commands.logout) {
@@ -680,13 +523,7 @@ class Bunker {
     if (app == null) return;
 
     _emit(_blockedRequestsController, (request: request, decision: decision));
-    await _respond(
-      app: app,
-      bunkerPubkey: request.bunkerPubkey,
-      requestId: request.id,
-      useNip44: request.useNip44,
-      error: error,
-    );
+    await _nip46.respond(request, app: app, error: error);
   }
 
   /// The text the decryption [request] gives the app, without answering it.
@@ -770,53 +607,6 @@ class Bunker {
     return jsonEncode(signedEvent.toJson());
   }
 
-  Future<void> _respond({
-    required App app,
-    required String bunkerPubkey,
-    required String requestId,
-    required bool useNip44,
-    String? result,
-    String? error,
-  }) async {
-    final bunkerSigner = _signers[bunkerPubkey];
-    if (bunkerSigner == null || _disposed) return;
-
-    final response = jsonEncode({
-      'id': requestId,
-      'result': ?result,
-      'error': ?error,
-    });
-
-    final String content;
-    if (useNip44) {
-      content = await bunkerSigner.encryptNip44(
-        plaintext: response,
-        recipientPubkey: app.appPubkey,
-      );
-    } else {
-      // ignore: deprecated_member_use
-      content = await bunkerSigner.encryptNip04(
-        plaintext: response,
-        recipientPubkey: app.appPubkey,
-      );
-    }
-
-    final responseEvent = await bunkerSigner.sign(
-      Nip01Event(
-        pubkey: bunkerPubkey,
-        kind: 24133,
-        tags: [
-          ["p", app.appPubkey],
-        ],
-        content: content,
-      ),
-    );
-
-    if (_disposed) return;
-    // Not awaited: the slowest relay would hold the request pending up to the publish timeout.
-    _relayPublishes.publish(responseEvent, relays: _appRelays(app));
-  }
-
   /// Adds the app of [nostrConnect] to [apps] and sends it the connect
   /// response. The app gets [rules] and those of every new app, such as
   /// `ping`: show the [NostrConnectUrl.requestedPermissions] to the user and
@@ -849,16 +639,10 @@ class Bunker {
     _apps.add(app);
     _awaitingPublicKey.add(app.bunkerPubkey);
     // Opened before the connect response, so the first request of the app is not missed
-    _refreshSigningRequests();
+    _nip46.refresh();
     _changed();
 
-    await _respond(
-      app: app,
-      bunkerPubkey: app.bunkerPubkey,
-      requestId: generateSecret(),
-      useNip44: true,
-      result: nostrConnect.secret,
-    );
+    await _nip46.sendConnectSecret(app, nostrConnect.secret);
 
     return app;
   }
@@ -883,70 +667,39 @@ class Bunker {
       pubkey: bunkerPubkey,
       relays: [...defaultBunkerRelays],
     );
-    final url = bunkerUrl.url;
-
-    final req = _relayReqs.req(
-      relays: {
-        for (final relay in _relayUrls(bunkerUrl.relays))
-          relay: [
-            _requestsFilter([bunkerPubkey]),
-          ],
+    _nip46.awaitApp(
+      bunkerUrl,
+      bunkerSigner: bunkerSigner,
+      addApp: (connect) {
+        final metadata = connectClientMetadata(connect.params);
+        final app = App(
+          appPubkey: connect.appPubkey,
+          bunkerPubkey: bunkerPubkey,
+          userPubkey: userPubkey,
+          name: appName ?? metadata.name,
+          url: metadata.url,
+          image: metadata.image,
+          relays: bunkerUrl.relays,
+          rules: _newAppRules,
+          isEnabled: enableApp,
+        );
+        _privateKeys[bunkerPubkey] = bunkerPrivateKey;
+        _apps.add(app);
+        _awaitingPublicKey.add(bunkerPubkey);
+        _nip46.refresh();
+        _changed();
+        return app;
       },
-      closeOnEose: false,
+      onConnected: onConnected,
     );
-    _pendingBunkerUrls[url] = (req: req, bunkerPubkey: bunkerPubkey);
 
-    _newEvents(req).listen((event) async {
-      final message = await decryptNip46Message(
-        signers: {bunkerPubkey: bunkerSigner},
-        event: event,
-      );
-
-      if (message == null || message.method != 'connect') return;
-      if (message.params.elementAtOrNull(1) != bunkerUrl.secret) return;
-      if (_pendingBunkerUrls.remove(url) == null) return;
-      unawaited(req.close());
-
-      final metadata = connectClientMetadata(message.params);
-      final app = App(
-        appPubkey: message.appPubkey,
-        bunkerPubkey: bunkerPubkey,
-        userPubkey: userPubkey,
-        name: appName ?? metadata.name,
-        url: metadata.url,
-        image: metadata.image,
-        relays: bunkerUrl.relays,
-        rules: _newAppRules,
-        isEnabled: enableApp,
-      );
-      _privateKeys[bunkerPubkey] = bunkerPrivateKey;
-      _apps.add(app);
-      _awaitingPublicKey.add(bunkerPubkey);
-      _refreshSigningRequests();
-      _changed();
-
-      _respond(
-        app: app,
-        bunkerPubkey: bunkerPubkey,
-        requestId: message.id,
-        useNip44: message.useNip44,
-        result: 'ack',
-      ).ignore();
-
-      // Not after the response, which can wait for a slow relay until it times out
-      onConnected?.call(app);
-    });
-
-    return url;
+    return bunkerUrl.url;
   }
 
   /// Revokes [bunkerUrl], a url of [getBunkerUrl] that no app used yet.
   void cancelBunkerUrl(String bunkerUrl) {
-    final pending = _pendingBunkerUrls.remove(bunkerUrl);
-    if (pending == null) return;
-
-    unawaited(pending.req.close());
-    _forgetKey(pending.bunkerPubkey);
+    final bunkerPubkey = _nip46.cancelBunkerUrl(bunkerUrl);
+    if (bunkerPubkey != null) _forgetKey(bunkerPubkey);
   }
 
   App? getApp(Nip46Request request) =>
@@ -991,12 +744,7 @@ class Bunker {
     _processedRequestsController.close();
     _changesController.close();
 
-    final pendingUrls = [..._pendingBunkerUrls.values];
-    _pendingBunkerUrls.clear();
-    await Future.wait([
-      stop(),
-      for (final pending in pendingUrls) pending.req.close(),
-    ]);
+    await _nip46.dispose();
 
     await Future.wait([
       for (final MapEntry(key: pubkey, value: signer) in _signers.entries)
