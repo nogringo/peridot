@@ -53,9 +53,16 @@ void main() {
     List<NostrSigner> signers = const <NostrSigner>[],
     List<App> apps = const <App>[],
     LocalSignerFactory signerFactory = const Bip340SignerFactory(),
+    // gives up a relay as soon as it drops, rather than after an hour
+    bool givesUpRelays = false,
+    Duration relayRetryDelay = const Duration(minutes: 1),
   }) {
     final relayManager = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
+      allowReconnect: !givesUpRelays,
+      unreachableRelayRetryAfter: givesUpRelays
+          ? Duration.zero
+          : defaultUnreachableRelayRetryAfter,
     );
     final bunker = Bunker(
       relayReqs: RelayReqs(
@@ -64,6 +71,7 @@ void main() {
       ),
       relayPublishes: RelayPublishes(relayManager: relayManager),
       signerFactory: signerFactory,
+      relayRetryDelay: relayRetryDelay,
       privateKeys: privateKeys,
       signers: signers,
       apps: apps,
@@ -774,6 +782,78 @@ void main() {
 
     await bunker.stop();
     expect(bunker.isStarted, isFalse);
+  });
+
+  test("A relay that ended the REQ is listened to again", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+    final bunker = createBunker(
+      apps: [
+        trustedApp(
+          appPubkey: appKeyPair.publicKey,
+          bunkerPubkey: bunkerKeyPair.publicKey,
+          userPubkey: userKeyPair.publicKey,
+        ),
+      ],
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+      givesUpRelays: true,
+      relayRetryDelay: const Duration(milliseconds: 100),
+    );
+    bunker.start();
+    await waitForListening(bunkerKeyPair.publicKey);
+
+    for (final relay in mockRelays) {
+      await relay.stopServer();
+    }
+    // the retries meanwhile find no relay
+    await Future.delayed(const Duration(milliseconds: 500));
+    for (final relay in mockRelays) {
+      await relay.startServer();
+    }
+    await waitForListening(bunkerKeyPair.publicKey);
+
+    final response = await sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      method: "ping",
+      params: [],
+    );
+    expect(response?["result"], equals("pong"));
+  });
+
+  test("A stopped bunker does not listen again on a relay", () async {
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunker = createBunker(
+      apps: [
+        trustedApp(
+          appPubkey: Bip340.generateKeyPair().publicKey,
+          bunkerPubkey: bunkerKeyPair.publicKey,
+          userPubkey: userKeyPair.publicKey,
+        ),
+      ],
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+      givesUpRelays: true,
+      relayRetryDelay: const Duration(milliseconds: 100),
+    );
+    bunker.start();
+    await waitForListening(bunkerKeyPair.publicKey);
+
+    for (final relay in mockRelays) {
+      await relay.stopServer();
+    }
+    await Future.delayed(const Duration(milliseconds: 50));
+    await bunker.stop();
+    for (final relay in mockRelays) {
+      await relay.startServer();
+    }
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    expect(
+      mockRelays.map((relay) => relay.activeSubscriptionCount),
+      everyElement(0),
+    );
   });
 
   test("Requests the bunker cannot run get an error", () async {

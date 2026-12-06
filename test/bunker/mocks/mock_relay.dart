@@ -14,10 +14,11 @@ class MockRelay {
   bool sendsOk = true;
 
   HttpServer? _server;
+  int? _port;
   final _subscriptions = <WebSocket, Map<String, List<Filter>>>{};
   final _events = <String, Nip01Event>{};
 
-  String get url => "ws://localhost:${_server!.port}";
+  String get url => "ws://localhost:$_port";
 
   int get activeSubscriptionCount => _subscriptions.values.fold(
     0,
@@ -29,9 +30,14 @@ class MockRelay {
       for (final filters in subscriptions.values) ...filters,
   ];
 
+  /// Starts again on the same port after [stopServer].
   Future<void> startServer() async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final server = await HttpServer.bind(
+      InternetAddress.loopbackIPv4,
+      _port ?? 0,
+    );
     _server = server;
+    _port = server.port;
     server
         .transform(WebSocketTransformer())
         .listen(_serve, onError: (Object _) {});

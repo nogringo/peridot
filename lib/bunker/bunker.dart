@@ -39,8 +39,20 @@ class Bunker {
   /// bunker, such as [addApp], [updateApp] and [removeApp].
   late final List<App> apps = UnmodifiableListView(_apps);
 
-  RelayReq? _signingRequests;
-  Map<RelayUrl, Set<String>> _listenedPubkeys = {};
+  bool _started = false;
+
+  /// The REQ of each relay, for the pubkeys it listens to there
+  final Map<RelayUrl, ({RelayReq req, Set<String> pubkeys})> _relayListeners =
+      {};
+
+  /// The relays that stopped serving their REQ, until they get a new one
+  final Map<RelayUrl, Timer> _relayRetries = {};
+
+  /// How long a relay that stopped serving its REQ waits for a new one, such
+  /// as a relay that dostr_core gave up reconnecting to. Keep it above the
+  /// `unreachableRelayRetryAfter` of the [RelayManager], which ends at once a
+  /// REQ to a relay it just failed to reach.
+  final Duration _relayRetryDelay;
 
   /// bunker url -> the REQ and the key waiting for its app
   final Map<String, ({RelayReq req, String bunkerPubkey})> _pendingBunkerUrls =
@@ -91,12 +103,13 @@ class Bunker {
   /// The keys to save: the accounts and the keys of the connected apps.
   List<String> get privateKeys => _privateKeys.values.toList();
 
-  bool get isStarted => _signingRequests != null;
+  bool get isStarted => _started;
 
   Bunker({
     required this._relayReqs,
     required this._relayPublishes,
     required this._signerFactory,
+    this._relayRetryDelay = const Duration(minutes: 1),
     List<String> privateKeys = const <String>[],
     List<NostrSigner> signers = const <NostrSigner>[],
     List<App> apps = const <App>[],
@@ -292,42 +305,81 @@ class Bunker {
 
   /// Listens to the requests of [apps], or listens again if already started.
   void start() {
-    _listenSigningRequests();
+    _started = true;
+    _listenSigningRequests(everywhere: true);
   }
 
   /// Stops answering the requests of [apps], until [start].
   Future<void> stop() async {
-    final req = _signingRequests;
-    _signingRequests = null;
-    await req?.close();
+    _started = false;
+    await Future.wait([
+      for (final relay in [..._relayListeners.keys]) _stopListening(relay),
+    ]);
   }
 
-  void _listenSigningRequests() {
-    final previous = _signingRequests;
-    _listenedPubkeys = _signingPubkeysByRelay();
+  void _refreshSigningRequests() {
+    if (_started) _listenSigningRequests();
+  }
+
+  /// Opens a REQ on each relay whose pubkeys changed, or on every relay with
+  /// [everywhere], and closes the REQs of the relays no app uses anymore.
+  void _listenSigningRequests({bool everywhere = false}) {
+    final wanted = _signingPubkeysByRelay();
+    for (final relay in [..._relayListeners.keys]) {
+      if (!wanted.containsKey(relay)) unawaited(_stopListening(relay));
+    }
+    for (final MapEntry(key: relay, value: pubkeys) in wanted.entries) {
+      final listened = _relayListeners[relay]?.pubkeys;
+      if (everywhere ||
+          listened == null ||
+          listened.length != pubkeys.length ||
+          !listened.containsAll(pubkeys)) {
+        _listen(relay, pubkeys);
+      }
+    }
+  }
+
+  void _listen(RelayUrl relay, Set<String> pubkeys) {
+    _relayRetries.remove(relay)?.cancel();
+    final previous = _relayListeners[relay]?.req;
 
     final req = _relayReqs.req(
       relays: {
-        for (final MapEntry(key: relay, value: pubkeys)
-            in _listenedPubkeys.entries)
-          relay: [_requestsFilter(pubkeys)],
+        relay: [_requestsFilter(pubkeys)],
       },
       closeOnEose: false,
     );
-    _signingRequests = req;
+    _relayListeners[relay] = (req: req, pubkeys: pubkeys);
 
     // A failed response must not stop the bunker: the app only times out
     _newEvents(req).listen((event) => _handleRequestEvent(event).ignore());
+    req.outcomesStream.listen((outcomes) {
+      if (_isDropped(outcomes[relay])) _retryLater(relay, req);
+    });
 
     // Closed once the new REQ is open, so no request is missed in between
     unawaited(previous?.close());
   }
 
-  void _refreshSigningRequests() {
-    if (isStarted &&
-        !_sameSubscription(_signingPubkeysByRelay(), _listenedPubkeys)) {
-      _listenSigningRequests();
-    }
+  // dostr_core never sends a REQ again on a relay that ended it, such as one it gave up reconnecting to after an hour
+  static bool _isDropped(RelayRequestOutcome? outcome) =>
+      switch (outcome?.status) {
+        null || RelayRequestStatus.pending || RelayRequestStatus.eose => false,
+        _ => true,
+      };
+
+  void _retryLater(RelayUrl relay, RelayReq req) {
+    if (!identical(_relayListeners[relay]?.req, req)) return;
+    _relayRetries[relay] ??= Timer(_relayRetryDelay, () {
+      if (_relayListeners[relay] case (:final pubkeys, req: _)) {
+        _listen(relay, pubkeys);
+      }
+    });
+  }
+
+  Future<void> _stopListening(RelayUrl relay) async {
+    _relayRetries.remove(relay)?.cancel();
+    await _relayListeners.remove(relay)?.req.close();
   }
 
   static Filter _requestsFilter(Iterable<String> pubkeys) => Filter(
@@ -349,18 +401,6 @@ class Bunker {
     }
     return pubkeysByRelay;
   }
-
-  static bool _sameSubscription(
-    Map<RelayUrl, Set<String>> a,
-    Map<RelayUrl, Set<String>> b,
-  ) =>
-      a.length == b.length &&
-      a.entries.every((entry) {
-        final pubkeys = b[entry.key];
-        return pubkeys != null &&
-            pubkeys.length == entry.value.length &&
-            pubkeys.containsAll(entry.value);
-      });
 
   static Iterable<RelayUrl> _relayUrls(Iterable<String> urls) =>
       urls.map(RelayUrl.tryParse).nonNulls;
