@@ -277,8 +277,8 @@ class _Summary extends StatelessWidget {
     );
   }
 
-  /// Such as `Nmail wants to encrypt this text for you`, or else what the
-  /// permission the request needs lets an app do.
+  /// Such as `Nmail wants to encrypt this text so only you can read it`, or
+  /// else what the permission the request needs lets an app do.
   Widget? _description(BuildContext context, TextStyle? style) {
     final l10n = AppLocalizations.of(context)!;
     final app = controller.app;

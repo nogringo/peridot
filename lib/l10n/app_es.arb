@@ -372,7 +372,7 @@
   "encryptedText": "Texto cifrado",
   "decryptedText": "Texto descifrado",
   "cannotDecryptText": "La clave de esta cuenta no puede descifrar este texto",
-  "requestEncryptForYourself": "{appName} quiere cifrar este texto para ti",
+  "requestEncryptForYourself": "{appName} quiere cifrar este texto para que solo tú puedas leerlo",
   "requestEncryptFor": "{appName} quiere cifrar este texto para {name}",
   "requestDecryptForYourself": "{appName} quiere leer un texto que cifraste para ti",
   "requestDecryptWith": "{appName} quiere leer un texto intercambiado con {name}",

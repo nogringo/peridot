@@ -373,7 +373,7 @@
   "encryptedText": "加密文本",
   "decryptedText": "解密后的文本",
   "cannotDecryptText": "此账户的密钥无法解密此文本",
-  "requestEncryptForYourself": "{appName} 想为你加密此文本",
+  "requestEncryptForYourself": "{appName} 想加密此文本，让只有你能读取",
   "requestEncryptFor": "{appName} 想为 {name} 加密此文本",
   "requestDecryptForYourself": "{appName} 想读取你为自己加密的文本",
   "requestDecryptWith": "{appName} 想读取与 {name} 往来的文本",

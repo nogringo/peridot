@@ -1487,7 +1487,7 @@
   "@cannotDecryptText": {
     "description": "Shown in place of the decrypted text when the key of the account cannot decrypt the text an app asks to decrypt"
   },
-  "requestEncryptForYourself": "{appName} wants to encrypt this text for you",
+  "requestEncryptForYourself": "{appName} wants to encrypt this text so only you can read it",
   "@requestEncryptForYourself": {
     "description": "What an app asks when it encrypts a text for the account itself",
     "placeholders": {

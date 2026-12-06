@@ -372,7 +372,7 @@
   "encryptedText": "Salattu teksti",
   "decryptedText": "Purettu teksti",
   "cannotDecryptText": "Tämän tilin avaimella ei voi purkaa tämän tekstin salausta",
-  "requestEncryptForYourself": "{appName} haluaa salata tämän tekstin sinulle",
+  "requestEncryptForYourself": "{appName} haluaa salata tämän tekstin niin, että vain sinä voit lukea sen",
   "requestEncryptFor": "{appName} haluaa salata tämän tekstin vastaanottajalle {name}",
   "requestDecryptForYourself": "{appName} haluaa lukea tekstin, jonka salasit itsellesi",
   "requestDecryptWith": "{appName} haluaa lukea tekstin, joka on vaihdettu osapuolen {name} kanssa",

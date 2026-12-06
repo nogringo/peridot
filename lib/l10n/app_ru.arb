@@ -373,7 +373,7 @@
   "encryptedText": "Зашифрованный текст",
   "decryptedText": "Расшифрованный текст",
   "cannotDecryptText": "Ключ этой учетной записи не может расшифровать этот текст",
-  "requestEncryptForYourself": "{appName} хочет зашифровать этот текст для вас",
+  "requestEncryptForYourself": "{appName} хочет зашифровать этот текст так, чтобы прочитать его могли только вы",
   "requestEncryptFor": "{appName} хочет зашифровать этот текст для {name}",
   "requestDecryptForYourself": "{appName} хочет прочитать текст, который вы зашифровали для себя",
   "requestDecryptWith": "{appName} хочет прочитать текст из переписки с {name}",
