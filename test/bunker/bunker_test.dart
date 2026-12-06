@@ -2238,8 +2238,8 @@ void main() {
 
     Future<String> encryptFor(String pubkey) =>
         friend.encryptNip44(plaintext: "hello", recipientPubkey: pubkey);
-    Nip46Request decrypt(String ciphertext, {String appPubkey = "app"}) =>
-        Nip46Request(
+    AppRequest decrypt(String ciphertext, {String appPubkey = "app"}) =>
+        AppRequest(
           id: generateSecret(),
           command: Nip46Commands.nip44Decrypt,
           params: [friend.publicKey, ciphertext],
@@ -2602,8 +2602,8 @@ void main() {
 }
 
 /// A request of [method] that the bunker did not answer yet.
-Nip46Request request(String method, {List<String> params = const []}) =>
-    Nip46Request(
+AppRequest request(String method, {List<String> params = const []}) =>
+    AppRequest(
       id: generateSecret(),
       command: Nip46Commands.fromMethod(method)!,
       params: params,
@@ -2612,7 +2612,7 @@ Nip46Request request(String method, {List<String> params = const []}) =>
       useNip44: true,
     );
 
-Nip46Request signEventRequest({
+AppRequest signEventRequest({
   required int kind,
   List<List<String>> tags = const [],
   String? content,

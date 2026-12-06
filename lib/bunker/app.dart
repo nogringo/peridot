@@ -1,6 +1,6 @@
 import 'package:peridot/bunker/app_connection.dart';
+import 'package:peridot/bunker/app_request.dart';
 import 'package:peridot/bunker/decision.dart';
-import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/rule.dart';
 
 /// The rules that allow every request of an app, see [Bunker.allowEverything].
@@ -156,7 +156,7 @@ class App {
   /// matches it. See [decidingRule]. The quotas of the rules are left to the
   /// bunker, see `Bunker.decide`.
   ({bool isAllowed, RequestDecision decision})? decide(
-    Nip46Request request, {
+    AppRequest request, {
     DateTime? time,
   }) {
     if (!isEnabled) {
@@ -237,7 +237,7 @@ class App {
   /// none matches it. Among the rules that match, the narrowest decide:
   /// `sign_event` kind 1 over `sign_event`. When they disagree, refusing wins
   /// over asking, which wins over allowing.
-  Rule? decidingRule(Nip46Request request, {DateTime? time}) =>
+  Rule? decidingRule(AppRequest request, {DateTime? time}) =>
       decidingRuleFor(Rule.forRequest(request), time: time);
 
   /// The rule that decides the requests that have all the conditions of

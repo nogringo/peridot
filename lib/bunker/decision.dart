@@ -1,5 +1,5 @@
 import 'package:peridot/bunker/app.dart';
-import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/app_request.dart';
 import 'package:peridot/bunker/rule.dart';
 
 enum DecisionReason {
@@ -95,4 +95,4 @@ class RequestDecision {
 }
 
 /// A request the bunker answered, and who decided the answer.
-typedef AnsweredRequest = ({Nip46Request request, RequestDecision decision});
+typedef AnsweredRequest = ({AppRequest request, RequestDecision decision});

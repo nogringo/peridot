@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:dostr_core/dostr_core.dart';
-import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/app_request.dart';
 
 /// A request the bunker could decrypt, before its method and params are checked.
 class Nip46Message {
@@ -80,7 +80,7 @@ Future<Nip46Message?> decryptNip46Message({
 }
 
 /// Throws a [FormatException] when the bunker cannot run [message].
-Nip46Request toNip46Request(Nip46Message message) {
+AppRequest toAppRequest(Nip46Message message) {
   final command = Nip46Commands.fromMethod(message.method);
   if (command == null) {
     throw FormatException('unsupported method ${message.method}');
@@ -104,7 +104,7 @@ Nip46Request toNip46Request(Nip46Message message) {
       break;
   }
 
-  return Nip46Request(
+  return AppRequest(
     id: message.id,
     command: command,
     params: message.params,

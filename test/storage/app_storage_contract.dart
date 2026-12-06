@@ -16,7 +16,7 @@ BunkerRequest request(
   int minute = 0,
   int? kind,
 }) => BunkerRequest(
-  originalRequest: Nip46Request(
+  originalRequest: AppRequest(
     id: id,
     command: kind == null ? Nip46Commands.ping : Nip46Commands.signEvent,
     params: [if (kind != null) '{"kind":$kind}'],
@@ -46,7 +46,7 @@ BunkerRequest signedList(
   String appPubkey = 'app1',
   BunkerRequest? replacing,
 }) {
-  final original = Nip46Request(
+  final original = AppRequest(
     id: id,
     command: Nip46Commands.signEvent,
     params: [

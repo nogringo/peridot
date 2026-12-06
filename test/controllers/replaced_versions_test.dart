@@ -24,20 +24,20 @@ void main() {
   late List<({int kind, String? dTag, int? before})> asked;
   late Completer<EventLookup> answer;
 
-  Nip46Request signRequest(Map<String, Object?> event) => nip46Request(
+  AppRequest signRequest(Map<String, Object?> event) => nip46Request(
     id: 'req1',
     appPubkey: 'app1',
     command: Nip46Commands.signEvent,
     params: [jsonEncode(event)],
   );
 
-  Future<void> logAnswer(Nip46Request request, BunkerRequestStatus status) =>
+  Future<void> logAnswer(AppRequest request, BunkerRequestStatus status) =>
       repository.requestLog.putAnswer((
         request: request,
         decision: RequestDecision.user,
       ), status);
 
-  Future<EventLookup?> replacedOf(Nip46Request request) async =>
+  Future<EventLookup?> replacedOf(AppRequest request) async =>
       (await repository.requestLog.get(request.key))?.replaced;
 
   void setRule(RuleAction action) {

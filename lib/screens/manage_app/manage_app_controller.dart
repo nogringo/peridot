@@ -126,7 +126,7 @@ class ManageAppController extends Controller {
     Navigator.pop(context);
   }
 
-  void openReqScreen(BuildContext context, Nip46Request reqObj) {
+  void openReqScreen(BuildContext context, AppRequest reqObj) {
     context.go(AppRoutes.appRequest(appId, reqObj.key));
   }
 

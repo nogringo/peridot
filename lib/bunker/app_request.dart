@@ -22,7 +22,7 @@ enum Nip46Commands {
       values.where((command) => command.method == method).firstOrNull;
 }
 
-class Nip46Request {
+class AppRequest {
   final String id;
   final Nip46Commands command;
   final List<String> params;
@@ -39,7 +39,7 @@ class Nip46Request {
       ? '${command.method}:${jsonDecode(params.first)['kind']}'
       : command.method;
 
-  Nip46Request({
+  AppRequest({
     required this.id,
     required this.command,
     required this.params,
@@ -51,7 +51,7 @@ class Nip46Request {
 
   /// This request without the client tags of its event to sign, see
   /// `App.removeClientTag`. It keeps [raw], the message as the app sent it.
-  Nip46Request withoutClientTag() {
+  AppRequest withoutClientTag() {
     if (command != Nip46Commands.signEvent) return this;
     final event = jsonDecode(params.first) as Map;
     final tags = event['tags'] as List? ?? const [];
@@ -66,12 +66,12 @@ class Nip46Request {
 
   /// This request with the params of [raw], or as it is when [raw] was not
   /// kept. Throws when [raw] cannot be read.
-  Nip46Request asSent() => switch (raw) {
+  AppRequest asSent() => switch (raw) {
     final raw? => _withParams(paramsOfMessage(jsonDecode(raw) as Map)),
     null => this,
   };
 
-  Nip46Request _withParams(List<String> params) => Nip46Request(
+  AppRequest _withParams(List<String> params) => AppRequest(
     id: id,
     command: command,
     params: params,
@@ -81,9 +81,9 @@ class Nip46Request {
     raw: raw,
   );
 
-  factory Nip46Request.fromJson(Map<String, dynamic> json) {
+  factory AppRequest.fromJson(Map<String, dynamic> json) {
     final params = json['params'] as List?;
-    final request = Nip46Request(
+    final request = AppRequest(
       id: json['id'],
       command: Nip46Commands.fromMethod(json['command'])!,
       params: List<String>.from(params ?? const []),
@@ -100,7 +100,7 @@ class Nip46Request {
   /// How [toJson] keeps [params]: an event can be large, and [raw] already
   /// holds it.
   Map<String, Object> _paramsToJson() {
-    bool hasParamsOf(Nip46Request other) =>
+    bool hasParamsOf(AppRequest other) =>
         params.length == other.params.length &&
         params.indexed.every((param) => param.$2 == other.params[param.$1]);
 
@@ -145,7 +145,7 @@ bool isClientTag(List tag) => tag.firstOrNull == 'client';
 
 /// The id of the event that [request] asks [pubkey] to sign. Null for another
 /// command, and for an event without a date, which gets it when signed.
-String? eventIdOf(Nip46Request request, {required String pubkey}) {
+String? eventIdOf(AppRequest request, {required String pubkey}) {
   if (request.command != Nip46Commands.signEvent) return null;
   try {
     final json = request.params.first;

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:peridot/bunker/nip46_request.dart';
+import 'package:peridot/bunker/app_request.dart';
 
 /// What a [Rule] does with the requests it matches. [ask] leaves them to the
 /// user, even when a broader rule would allow them.
@@ -95,7 +95,7 @@ class Rule {
   /// The narrowest rule for [request]: every condition it can have, set to the
   /// values of the request.
   factory Rule.forRequest(
-    Nip46Request request, {
+    AppRequest request, {
     RuleAction action = RuleAction.allow,
   }) {
     final method = request.command.method;
@@ -205,7 +205,7 @@ class Rule {
     null => false,
   };
 
-  bool matches(Nip46Request request) => covers(Rule.forRequest(request));
+  bool matches(AppRequest request) => covers(Rule.forRequest(request));
 
   /// Whether this rule matches every request that [other] matches, that is
   /// whether [other] has all its conditions.

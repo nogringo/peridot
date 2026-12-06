@@ -181,7 +181,7 @@ class RequestController extends Controller {
 
   /// The other party of an encryption or a decryption, see [Rule.pubkey].
   String? get otherParty => switch (request!.originalRequest) {
-    Nip46Request(
+    AppRequest(
       command: Nip46Commands.nip04Encrypt ||
           Nip46Commands.nip04Decrypt ||
           Nip46Commands.nip44Encrypt ||
@@ -287,7 +287,7 @@ class RequestController extends Controller {
   /// The event to sign that [request] holds, or with [asSent] the one in the
   /// message the app sent, when it was kept.
   static Map<String, dynamic>? _decodeEvent(
-    Nip46Request? request, {
+    AppRequest? request, {
     bool asSent = false,
   }) {
     if (request?.command != Nip46Commands.signEvent) return null;

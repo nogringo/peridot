@@ -24,7 +24,7 @@ class ReplacedVersions {
   ReplacedVersions(this._bunker, this._requestLog, this._lookUp);
 
   /// [request] came, its app deciding it now.
-  Future<void> received(Nip46Request request) async {
+  Future<void> received(AppRequest request) async {
     final app = _bunker.getApp(request);
     if (request.command != Nip46Commands.signEvent || app == null) return;
     // a refused event replaces nothing

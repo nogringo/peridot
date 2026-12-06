@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/bunker/app.dart';
 import 'package:peridot/bunker/app_connection.dart';
+import 'package:peridot/bunker/app_request.dart';
 import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/nip46_parser.dart';
-import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/utils/generate_secret.dart';
 
 /// Carries the requests of the apps to the bunker, and its answers back, over
@@ -28,7 +28,7 @@ class Nip46Transport {
   final Map<String, NostrSigner> _signers;
 
   /// Gets each request the bunker can run, with its app.
-  final Future<void> Function(Nip46Request request, App app) _onRequest;
+  final Future<void> Function(AppRequest request, App app) _onRequest;
 
   bool _started = false;
   bool _disposed = false;
@@ -189,9 +189,9 @@ class Nip46Transport {
     final connection = app?.connection;
     if (app == null || connection is! Nip46Connection) return;
 
-    final Nip46Request request;
+    final AppRequest request;
     try {
-      request = toNip46Request(message);
+      request = toAppRequest(message);
     } on FormatException catch (e) {
       await _send(
         connection,
@@ -208,7 +208,7 @@ class Nip46Transport {
   /// Answers [request] of the app of [connection], with a [result] or an
   /// [error].
   Future<void> respond(
-    Nip46Request request,
+    AppRequest request,
     Nip46Connection connection, {
     String? result,
     String? error,

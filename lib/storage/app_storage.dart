@@ -69,7 +69,7 @@ class RequestQuery {
   final String? appId;
   final BunkerRequestStatus? status;
 
-  /// Such as `sign_event:1`, see [Nip46Request.commandString].
+  /// Such as `sign_event:1`, see [AppRequest.commandString].
   final String? command;
 
   const RequestQuery({this.appId, this.status, this.command});
@@ -132,7 +132,7 @@ BunkerRequest followLink(Map<String, dynamic> json, BunkerRequest signer) {
   return BunkerRequest.fromJson(json);
 }
 
-/// [Nip46Request.commandString], or the bare method when the event to sign
+/// [AppRequest.commandString], or the bare method when the event to sign
 /// cannot be read, which only an imported request can hold.
 String commandOf(BunkerRequest request) {
   final original = request.originalRequest;

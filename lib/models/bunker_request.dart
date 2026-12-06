@@ -7,16 +7,16 @@ import 'package:peridot/bunker/bunker.dart';
 
 enum BunkerRequestStatus { pending, blocked, processed }
 
-extension RequestKey on Nip46Request {
+extension RequestKey on AppRequest {
   /// Tells the requests apart in the log. Each app picks its own ids, so two
-  /// apps can send the same [Nip46Request.id].
+  /// apps can send the same [AppRequest.id].
   String get key => sha256
       .convert(utf8.encode(jsonEncode([appPubkey, bunkerPubkey, id])))
       .toString();
 }
 
 class BunkerRequest {
-  Nip46Request originalRequest;
+  AppRequest originalRequest;
 
   String get key => originalRequest.key;
 
@@ -65,7 +65,7 @@ class BunkerRequest {
     Map<String, dynamic> json, {
     Iterable<App> apps = const [],
   }) {
-    final originalRequest = Nip46Request.fromJson(json['originalRequest']);
+    final originalRequest = AppRequest.fromJson(json['originalRequest']);
     return BunkerRequest(
       originalRequest: originalRequest,
       appId:

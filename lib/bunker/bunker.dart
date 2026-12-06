@@ -5,18 +5,18 @@ import 'dart:convert';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/bunker/app.dart';
 import 'package:peridot/bunker/app_connection.dart';
+import 'package:peridot/bunker/app_request.dart';
 import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/decision.dart';
-import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/nip46_transport.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
 import 'package:peridot/bunker/rule.dart';
 
 export 'package:peridot/bunker/app.dart';
 export 'package:peridot/bunker/app_connection.dart';
+export 'package:peridot/bunker/app_request.dart';
 export 'package:peridot/bunker/bunker_url.dart';
 export 'package:peridot/bunker/decision.dart';
-export 'package:peridot/bunker/nip46_request.dart';
 export 'package:peridot/bunker/nostr_connect_url.dart';
 export 'package:peridot/bunker/rule.dart';
 
@@ -56,9 +56,8 @@ class Bunker {
   // a browser fires a timeout beyond 24.8 days at once
   static const _maxTimerDelay = Duration(days: 1);
 
-  final _receivedRequestsController =
-      StreamController<Nip46Request>.broadcast();
-  final _pendingRequestsController = StreamController<Nip46Request>.broadcast();
+  final _receivedRequestsController = StreamController<AppRequest>.broadcast();
+  final _pendingRequestsController = StreamController<AppRequest>.broadcast();
   final _blockedRequestsController =
       StreamController<AnsweredRequest>.broadcast();
   final _processedRequestsController =
@@ -66,12 +65,12 @@ class Bunker {
   final _changesController = StreamController<void>.broadcast();
 
   /// Each request of an app as it comes, before its app decides it.
-  Stream<Nip46Request> get receivedRequestsStream =>
+  Stream<AppRequest> get receivedRequestsStream =>
       _receivedRequestsController.stream;
 
   /// Trigger on new unprocessed request, to run with [processRequest] or to
   /// refuse with [rejectRequest]
-  Stream<Nip46Request> get pendingRequestsStream =>
+  Stream<AppRequest> get pendingRequestsStream =>
       _pendingRequestsController.stream;
 
   /// Trigger on a refused request, as it is answered with an error
@@ -316,7 +315,7 @@ class Bunker {
   /// Stops answering the requests of [apps], until [start].
   Future<void> stop() => _nip46.stop();
 
-  Future<void> _receive(Nip46Request request, App app) async {
+  Future<void> _receive(AppRequest request, App app) async {
     _emit(_receivedRequestsController, request);
 
     if (_skipsPermissions(request, app)) {
@@ -334,7 +333,7 @@ class Bunker {
 
   /// Answers [request], a pending one, if the settings of its app decide it
   /// now, such as with a rule given since. Returns whether they did.
-  Future<bool> answerAsDecided(Nip46Request request) async {
+  Future<bool> answerAsDecided(AppRequest request) async {
     final app = getApp(request);
     // a disabled app refuses everything: its pending requests wait for it
     if (app == null || !app.isEnabled) return false;
@@ -344,13 +343,13 @@ class Bunker {
   /// The answer the settings of the app of [request] give it now, without
   /// answering it, as [App.decide]. Null also when the rule that would allow
   /// it reached its quota.
-  ({bool isAllowed, RequestDecision decision})? decide(Nip46Request request) {
+  ({bool isAllowed, RequestDecision decision})? decide(AppRequest request) {
     final app = getApp(request);
     return app == null ? null : _decide(request, app);
   }
 
   ({bool isAllowed, RequestDecision decision})? _decide(
-    Nip46Request request,
+    AppRequest request,
     App app,
   ) {
     final decided = app.decide(request, time: _clock());
@@ -361,7 +360,7 @@ class Bunker {
     return decided;
   }
 
-  Future<bool> _answerAsDecided(Nip46Request request, App app) async {
+  Future<bool> _answerAsDecided(AppRequest request, App app) async {
     // nothing awaits before the use is counted, so two requests cannot both take the last one
     switch (_decide(request, app)) {
       case null:
@@ -449,7 +448,7 @@ class Bunker {
     }
   }
 
-  bool _skipsPermissions(Nip46Request request, App app) =>
+  bool _skipsPermissions(AppRequest request, App app) =>
       switch (request.command) {
         // they only touch the session of the app, never the account
         Nip46Commands.switchRelays || Nip46Commands.logout => true,
@@ -461,7 +460,7 @@ class Bunker {
   /// the app. The processed request it emits holds what was run, such as the
   /// event signed without its client tag.
   Future<void> processRequest(
-    Nip46Request request, {
+    AppRequest request, {
     required RequestDecision decision,
   }) async {
     final app = getApp(request);
@@ -496,7 +495,7 @@ class Bunker {
   }
 
   Future<void> _respond(
-    Nip46Request request,
+    AppRequest request,
     App app, {
     String? result,
     String? error,
@@ -529,7 +528,7 @@ class Bunker {
   /// Answers [request], typically a pending one, with [error] instead of
   /// running it.
   Future<void> rejectRequest(
-    Nip46Request request, {
+    AppRequest request, {
     required RequestDecision decision,
     String error = 'Request rejected',
   }) async {
@@ -544,7 +543,7 @@ class Bunker {
   /// Null for another command, or when the key of the account is in a signer
   /// of [addSigner], which may ask the user for it. Throws when the key cannot
   /// decrypt the text.
-  Future<String?> previewDecryption(Nip46Request request) async {
+  Future<String?> previewDecryption(AppRequest request) async {
     if (request.command != Nip46Commands.nip04Decrypt &&
         request.command != Nip46Commands.nip44Decrypt) {
       return null;
@@ -572,7 +571,7 @@ class Bunker {
   }
 
   Future<String> _run(
-    Nip46Request request,
+    AppRequest request,
     App app,
     NostrSigner userSigner,
   ) async {
@@ -718,7 +717,7 @@ class Bunker {
     if (bunkerPubkey != null) _forgetKey(bunkerPubkey);
   }
 
-  App? getApp(Nip46Request request) =>
+  App? getApp(AppRequest request) =>
       _findApp(request.appPubkey, request.bunkerPubkey);
 
   /// The app of [App.id].

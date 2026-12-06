@@ -62,7 +62,7 @@ void main() {
           ['client', 'Some client'],
         ],
       });
-      Nip46Request sign(Object sent, {String? signed}) => nip46Request(
+      AppRequest sign(Object sent, {String? signed}) => nip46Request(
         id: 'r1',
         command: Nip46Commands.signEvent,
         params: [signed ?? (sent is String ? sent : jsonEncode(sent))],
@@ -85,7 +85,7 @@ void main() {
           final json = jsonDecode(jsonEncode(request.toJson()));
           expect(json, isNot(contains('params')));
 
-          final decoded = Nip46Request.fromJson(json);
+          final decoded = AppRequest.fromJson(json);
           expect(decoded.params, request.params);
           expect(decoded.raw, request.raw);
         });
@@ -98,13 +98,13 @@ void main() {
           nip46Request(id: 'r1', params: const ['a']),
         ]) {
           final json = jsonDecode(jsonEncode(request.toJson()));
-          expect(Nip46Request.fromJson(json).params, request.params);
+          expect(AppRequest.fromJson(json).params, request.params);
         }
       });
 
       test('and reads those saved along with it', () {
         final json = sent.toJson()..['params'] = sent.params;
-        expect(Nip46Request.fromJson(json).params, sent.params);
+        expect(AppRequest.fromJson(json).params, sent.params);
       });
     });
 

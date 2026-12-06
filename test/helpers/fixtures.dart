@@ -55,7 +55,7 @@ void setBunkerApps(Repository repository, List<App> apps) {
   apps.forEach(bunker.addApp);
 }
 
-Nip46Request nip46Request({
+AppRequest nip46Request({
   required String id,
   String appPubkey = 'app',
   String bunkerPubkey = 'bunker',
@@ -64,7 +64,7 @@ Nip46Request nip46Request({
   bool useNip44 = true,
   String? raw,
 }) {
-  return Nip46Request(
+  return AppRequest(
     id: id,
     command: command,
     params: params,

@@ -73,8 +73,8 @@ class Repository extends Controller {
   final _triedAppImages = <String>{};
 
   StreamSubscription<void>? bunkerChangesSub;
-  StreamSubscription<Nip46Request>? receivedRequestsSub;
-  StreamSubscription<Nip46Request>? pendingRequestsSub;
+  StreamSubscription<AppRequest>? receivedRequestsSub;
+  StreamSubscription<AppRequest>? pendingRequestsSub;
   StreamSubscription<AnsweredRequest>? blockedRequestsSub;
   StreamSubscription<AnsweredRequest>? processedRequestsSub;
 
@@ -331,7 +331,7 @@ class Repository extends Controller {
     );
 
     // Read before answering, which moves requests out of the query.
-    final matching = <Nip46Request>[];
+    final matching = <AppRequest>[];
     const pageSize = 100;
     for (var offset = 0; ; offset += pageSize) {
       final page = await requestLog.find(
