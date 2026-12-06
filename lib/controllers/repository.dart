@@ -8,7 +8,6 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip55/dostr_nip55.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/controllers/controller.dart';
@@ -23,6 +22,7 @@ import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/open_app_storage.dart';
+import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:peridot/utils/app_image.dart' as app_image;
 
@@ -408,11 +408,11 @@ class Repository extends Controller {
 
   Future<void> saveBunkerState() async {
     await Future.wait([
-      FlutterSecureStorage().write(
+      secureStorage.write(
         key: StorageKeys.privateKeys,
         value: jsonEncode(bunker.privateKeys),
       ),
-      FlutterSecureStorage().write(
+      secureStorage.write(
         key: StorageKeys.signerAccounts,
         value: jsonEncode([
           for (final account in signerAccounts.values) account.toJson(),
@@ -427,8 +427,9 @@ class Repository extends Controller {
   }
 
   Future<void> loadPrivateKeys() async {
-    final storage = FlutterSecureStorage();
-    final storedPrivateKeys = await storage.read(key: StorageKeys.privateKeys);
+    final storedPrivateKeys = await secureStorage.read(
+      key: StorageKeys.privateKeys,
+    );
     if (storedPrivateKeys == null) return;
     for (final privateKey in List<String>.from(jsonDecode(storedPrivateKeys))) {
       bunker.addPrivateKey(privateKey);
@@ -436,9 +437,7 @@ class Repository extends Controller {
   }
 
   Future<void> loadSignerAccounts() async {
-    final stored = await FlutterSecureStorage().read(
-      key: StorageKeys.signerAccounts,
-    );
+    final stored = await secureStorage.read(key: StorageKeys.signerAccounts);
     if (stored == null) return;
     for (final json in jsonDecode(stored) as List) {
       final account = SignerAccount.fromJson(json as Map<String, dynamic>);

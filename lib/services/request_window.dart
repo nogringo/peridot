@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/storage/secure_storage.dart';
 
 /// Brings the window to a request that waits for the user, without taking
 /// the keyboard from the app they are in. Once they answered every request,
@@ -31,7 +31,6 @@ class RequestWindow {
   final GoRouter router;
   final TrayService tray;
 
-  final _storage = const FlutterSecureStorage();
   final isEnabled = ValueNotifier(true);
 
   /// Moved to a request, and the user stayed on the requests since.
@@ -55,7 +54,7 @@ class RequestWindow {
   });
 
   Future<RequestWindow> init() async {
-    isEnabled.value = await _storage.read(key: _enabledKey) != 'false';
+    isEnabled.value = await secureStorage.read(key: _enabledKey) != 'false';
     repository.newPendingRequests.listen(show);
     repository.requestLog.addListener(_onRequestsChanged);
     router.routerDelegate.addListener(_onLocationChanged);
@@ -64,7 +63,7 @@ class RequestWindow {
 
   Future<void> setEnabled(bool enabled) async {
     isEnabled.value = enabled;
-    await _storage.write(key: _enabledKey, value: '$enabled');
+    await secureStorage.write(key: _enabledKey, value: '$enabled');
   }
 
   @visibleForTesting

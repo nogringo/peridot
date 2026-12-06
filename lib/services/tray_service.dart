@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart'
     show WidgetsBinding, basicLocaleListResolution;
 import 'package:nativeapi/nativeapi.dart' show Application;
 import 'package:peridot/config.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/storage/secure_storage.dart';
 import 'package:tray_manager/tray_manager.dart' as tray;
 import 'package:window_manager/window_manager.dart'
     show Window, WindowCloseRequestedEvent, WindowEvent, WindowManager;
@@ -32,7 +32,6 @@ class TrayService {
   // nativeapi only knows the app to give the focus back to after show() or focus().
   static const _macOSFocus = MethodChannel('peridot/focus');
 
-  final _storage = const FlutterSecureStorage();
   final closeToTray = ValueNotifier(true);
 
   Window? _window;
@@ -41,7 +40,8 @@ class TrayService {
   Future<TrayService> init() async {
     if (!isSupported) return this;
 
-    closeToTray.value = await _storage.read(key: 'close_to_tray') != 'false';
+    closeToTray.value =
+        await secureStorage.read(key: 'close_to_tray') != 'false';
 
     _window = WindowManager.instance.getCurrent();
     _window?.addListener(_onWindowEvent);
@@ -52,7 +52,7 @@ class TrayService {
 
   Future<void> setCloseToTray(bool enabled) async {
     closeToTray.value = enabled;
-    await _storage.write(key: 'close_to_tray', value: '$enabled');
+    await secureStorage.write(key: 'close_to_tray', value: '$enabled');
   }
 
   void showWindow() {

@@ -567,5 +567,7 @@
   "scanQrCodeHint": "将相机对准应用显示的 Nostr Connect 二维码。",
   "notNostrConnectQrCode": "这不是 Nostr Connect 二维码。",
   "cameraPermissionDenied": "Peridot 需要使用相机扫描二维码。请在系统设置中允许。",
-  "cameraUnavailable": "相机不可用。"
+  "cameraUnavailable": "相机不可用。",
+  "startupErrorTitle": "Peridot 无法打开其数据",
+  "startupErrorMessage": "你的密钥没有被删除。请重启 Peridot，如果问题再次出现，请重启设备。"
 }

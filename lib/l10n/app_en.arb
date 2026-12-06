@@ -2567,5 +2567,13 @@
   "cameraUnavailable": "The camera is not available.",
   "@cameraUnavailable": {
     "description": "Instead of the camera view, when the camera does not start"
+  },
+  "startupErrorTitle": "Peridot could not open its data",
+  "@startupErrorTitle": {
+    "description": "Title of the only page shown when the keys or the data cannot be read at launch"
+  },
+  "startupErrorMessage": "Your keys were not deleted. Restart Peridot, then your device if this happens again.",
+  "@startupErrorMessage": {
+    "description": "Under startupErrorTitle, above the error"
   }
 }

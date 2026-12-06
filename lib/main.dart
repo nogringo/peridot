@@ -16,6 +16,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
+import 'package:peridot/screens/startup_error_app.dart';
 import 'package:peridot/services/android_signer.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
@@ -62,7 +63,11 @@ void main() async {
       signerFactory: signerFactory,
     ),
   );
-  await repository.loadApp();
+  try {
+    await repository.loadApp();
+  } catch (error) {
+    return runApp(StartupErrorApp(error: error));
+  }
 
   AndroidSigner? androidSigner;
   if (AndroidSigner.isSupported) {

@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/services/tray_service.dart';
+import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/utils/translate_permission.dart';
 
 // Top-level function for background notification handling
@@ -34,8 +34,6 @@ class NotificationService {
       'Notifications for permission requests';
   static const String _defaultActionName = 'Open notification';
 
-  final _storage = const FlutterSecureStorage();
-
   // Store callbacks for permission requests
   final Map<int, Function(bool)> _permissionCallbacks = {};
 
@@ -60,7 +58,7 @@ class NotificationService {
 
   Future<NotificationService> init() async {
     // Load saved notification preference
-    final savedPref = await _storage.read(key: 'notifications_enabled');
+    final savedPref = await secureStorage.read(key: 'notifications_enabled');
     isNotificationEnabled.value = savedPref != 'false' && _hasPermission;
 
     const androidSettings = AndroidInitializationSettings(
@@ -103,7 +101,7 @@ class NotificationService {
   Future<void> setNotificationsEnabled(bool enabled) async {
     if (enabled && !await requestPermissions()) return;
     isNotificationEnabled.value = enabled;
-    await _storage.write(key: 'notifications_enabled', value: '$enabled');
+    await secureStorage.write(key: 'notifications_enabled', value: '$enabled');
   }
 
   void _onNotificationTapped(NotificationResponse response) {

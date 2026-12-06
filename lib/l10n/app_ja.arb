@@ -566,5 +566,7 @@
   "scanQrCodeHint": "アプリに表示されたNostr ConnectのQRコードにカメラを向けてください。",
   "notNostrConnectQrCode": "これはNostr ConnectのQRコードではありません。",
   "cameraPermissionDenied": "QRコードのスキャンにはカメラが必要です。システム設定で許可してください。",
-  "cameraUnavailable": "カメラを利用できません。"
+  "cameraUnavailable": "カメラを利用できません。",
+  "startupErrorTitle": "Peridot のデータを開けませんでした",
+  "startupErrorMessage": "鍵は削除されていません。Peridot を再起動し、再発する場合は端末も再起動してください。"
 }

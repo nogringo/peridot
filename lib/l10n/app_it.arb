@@ -566,5 +566,7 @@
   "scanQrCodeHint": "Inquadra il codice QR Nostr Connect mostrato dall'app.",
   "notNostrConnectQrCode": "Questo non è un codice QR Nostr Connect.",
   "cameraPermissionDenied": "Peridot ha bisogno della fotocamera per scansionare un codice QR. Consentila nelle impostazioni di sistema.",
-  "cameraUnavailable": "La fotocamera non è disponibile."
+  "cameraUnavailable": "La fotocamera non è disponibile.",
+  "startupErrorTitle": "Peridot non è riuscito ad aprire i suoi dati",
+  "startupErrorMessage": "Le tue chiavi non sono state eliminate. Riavvia Peridot e, se succede di nuovo, il dispositivo."
 }

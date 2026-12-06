@@ -14,6 +14,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/storage/app_storage.dart';
+import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
@@ -38,6 +39,10 @@ void main() {
     storage = SqliteAppStorage.inMemory();
     repository = testRepository(relayManager: relayManager);
     await repository.open(storage);
+  });
+
+  test('Android never erases the keys it fails to read', () {
+    expect(secureStorage.aOptions.toMap()['resetOnError'], 'false');
   });
 
   group('accounts', () {
