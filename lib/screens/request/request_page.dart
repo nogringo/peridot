@@ -330,12 +330,10 @@ class _CipherTextView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final text = controller.cipherText;
-    Widget plain(String text) =>
-        Box(child: SelectableText(text, style: theme.textTheme.bodyLarge));
 
     if (controller.encrypts) {
       if (text.isEmpty) return const SizedBox.shrink();
-      return PageSection(title: l10n.textToEncrypt, child: plain(text));
+      return _TextSection(title: l10n.textToEncrypt, text: text);
     }
     if (controller.cannotDecrypt) {
       return PageSection(
@@ -351,7 +349,7 @@ class _CipherTextView extends StatelessWidget {
       );
     }
     if (controller.plainText case final plainText?) {
-      return PageSection(title: l10n.decryptedText, child: plain(plainText));
+      return _TextSection(title: l10n.decryptedText, text: plainText);
     }
     return PageSection(
       title: l10n.encryptedText,
@@ -367,6 +365,95 @@ class _CipherTextView extends StatelessWidget {
     );
   }
 }
+
+/// A text an app encrypts or reads, as is, and when it is JSON as rows too,
+/// such as the private tags of a NIP-51 list.
+class _TextSection extends StatelessWidget {
+  final String title;
+  final String text;
+
+  const _TextSection({required this.title, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final json = _decodeJson(text);
+    final (rows, valueStyle) = switch (json) {
+      final Map fields when fields.isNotEmpty => (_fieldRows(fields), null),
+      final List items when items.isNotEmpty && items.every(_isTag) => (
+        [
+          for (final tag in items.map((item) => List<String>.from(item)))
+            (tag.first, tag.sublist(1)),
+        ],
+        monospace,
+      ),
+      _ => (null, null),
+    };
+
+    return PageSection(
+      title: title,
+      action: json == null ? null : const _JsonBadge(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          if (rows != null) ValuesTable(rows: rows, valueStyle: valueStyle),
+          Box(
+            child: SelectableText(
+              text,
+              style: json == null
+                  ? Theme.of(context).textTheme.bodyLarge
+                  : monospace,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static bool _isTag(Object? item) =>
+      item is List && item.isNotEmpty && item.every((value) => value is String);
+}
+
+class _JsonBadge extends StatelessWidget {
+  const _JsonBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border.all(color: colorScheme.outline),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          'JSON',
+          style: monospace.copyWith(
+            fontSize: 12,
+            color: colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A JSON object or array, or null for any other text.
+Object? _decodeJson(String text) {
+  final start = text.trimLeft();
+  if (!start.startsWith('{') && !start.startsWith('[')) return null;
+  try {
+    return jsonDecode(text);
+  } on FormatException {
+    return null;
+  }
+}
+
+List<(String, List<String>)> _fieldRows(Map fields) => [
+  for (final MapEntry(:key, :value) in fields.entries)
+    ('$key', [value is String ? value : jsonEncode(value)]),
+];
 
 /// The relays a request to vanish erases the account from (NIP-62).
 class _VanishRelays extends StatelessWidget {
@@ -404,7 +491,10 @@ class _EventView extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final content = controller.eventContent;
-    final contentFields = _decodeObject(content);
+    final contentFields = switch (_decodeJson(content)) {
+      final Map fields when fields.isNotEmpty => fields,
+      _ => null,
+    };
     final tags = [
       for (final tag in controller.eventTags)
         if (!_isShownApart(controller.eventKind, tag.first)) tag,
@@ -423,13 +513,7 @@ class _EventView extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   )
-                : ValuesTable(
-                    rows: [
-                      for (final MapEntry(:key, :value)
-                          in contentFields.entries)
-                        ('$key', [value is String ? value : jsonEncode(value)]),
-                    ],
-                  ),
+                : ValuesTable(rows: _fieldRows(contentFields)),
           ),
         if (tags.isNotEmpty)
           PageSection(
@@ -450,19 +534,6 @@ class _EventView extends StatelessWidget {
         (3, 'p') || (62, 'relay') => true,
         _ => false,
       };
-
-  /// The fields of a JSON object content, such as the profile of a kind 0.
-  static Map? _decodeObject(String content) {
-    if (!content.trimLeft().startsWith('{')) return null;
-    try {
-      return switch (jsonDecode(content)) {
-        final Map fields when fields.isNotEmpty => fields,
-        _ => null,
-      };
-    } on FormatException {
-      return null;
-    }
-  }
 }
 
 /// When the request was answered and who answered it, and when and under

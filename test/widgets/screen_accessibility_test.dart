@@ -310,6 +310,40 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
+    BunkerRequest encryptRequest(String text) => bunkerRequest(
+      id: 'req1',
+      appPubkey: 'app1',
+      command: Nip46Commands.nip44Encrypt,
+      params: [firstUser, text],
+    );
+
+    testWidgets('a JSON text to encrypt shows its tags and stays raw', (
+      tester,
+    ) async {
+      final text = jsonEncode([
+        ['relay', 'wss://one.example.com'],
+        ['relay', 'wss://two.example.com'],
+      ]);
+      await pumpRequestPage(tester, request: encryptRequest(text));
+
+      expect(find.text('JSON'), findsOneWidget);
+      expect(find.text('relay'), findsNWidgets(2));
+      expect(find.text('wss://one.example.com'), findsOneWidget);
+      expect(find.text('wss://two.example.com'), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a plain text to encrypt is not marked as JSON', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: encryptRequest('Hello [world]'));
+
+      expect(find.text('Hello [world]'), findsOneWidget);
+      expect(find.text('JSON'), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
     testWidgets('a decryption names the other party', (tester) async {
       await pumpRequestPage(
         tester,
@@ -1074,6 +1108,24 @@ void main() {
           theme: appTheme(brightness),
           request: vanishRequest(),
         );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
+        await drainMetadataRequests(tester);
+      });
+
+      testWidgets('a JSON text to encrypt is readable in the '
+          '${brightness.name} theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpRequestPage(
+          tester,
+          theme: appTheme(brightness),
+          request: encryptRequest(
+            jsonEncode([
+              ['relay', 'wss://relay.example.com'],
+            ]),
+          ),
+        );
+        expect(find.text('JSON'), findsOneWidget);
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         handle.dispose();
         await drainMetadataRequests(tester);
