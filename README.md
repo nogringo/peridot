@@ -52,9 +52,9 @@ On Linux, the build also needs `clang cmake ninja-build pkg-config libgtk-3-dev 
 
 ## Screenshots
 
-![Settings](assets/images/settings.png)
-![Application](assets/images/application.png)
 ![Request](assets/images/request.png)
+![Application](assets/images/application.png)
+![Settings](assets/images/settings.png)
 
 ## License
 
