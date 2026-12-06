@@ -571,5 +571,7 @@
   "requestError": "Erro",
   "textNotKept": "O Peridot não guardou este texto.",
   "startupErrorTitle": "O Peridot não conseguiu abrir os seus dados",
-  "startupErrorMessage": "As suas chaves não foram eliminadas. Reinicie o Peridot e, se voltar a acontecer, o seu dispositivo."
+  "startupErrorMessage": "As suas chaves não foram eliminadas. Reinicie o Peridot e, se voltar a acontecer, o seu dispositivo.",
+  "keyringMissingTitle": "O Peridot precisa de um porta-chaves",
+  "keyringMissingMessage": "O seu sistema guarda as chaves do Peridot num porta-chaves, e nenhum está em execução. Instale ou inicie um, como o GNOME Keyring ou o KWallet, e depois reinicie o Peridot. Nenhuma chave foi eliminada."
 }

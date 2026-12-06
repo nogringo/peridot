@@ -571,5 +571,7 @@
   "requestError": "エラー",
   "textNotKept": "Peridot はこのテキストを保存していません。",
   "startupErrorTitle": "Peridot のデータを開けませんでした",
-  "startupErrorMessage": "鍵は削除されていません。Peridot を再起動し、再発する場合は端末も再起動してください。"
+  "startupErrorMessage": "鍵は削除されていません。Peridot を再起動し、再発する場合は端末も再起動してください。",
+  "keyringMissingTitle": "Peridot にはキーリングが必要です",
+  "keyringMissingMessage": "Peridot の鍵はシステムのキーリングに保存されますが、実行中のキーリングがありません。GNOME Keyring や KWallet などをインストールまたは起動してから、Peridot を再起動してください。鍵は削除されていません。"
 }

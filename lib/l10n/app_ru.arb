@@ -572,5 +572,7 @@
   "requestError": "Ошибка",
   "textNotKept": "Peridot не сохранил этот текст.",
   "startupErrorTitle": "Peridot не удалось открыть свои данные",
-  "startupErrorMessage": "Ваши ключи не удалены. Перезапустите Peridot, а если ошибка повторится, то и устройство."
+  "startupErrorMessage": "Ваши ключи не удалены. Перезапустите Peridot, а если ошибка повторится, то и устройство.",
+  "keyringMissingTitle": "Peridot нужна связка ключей",
+  "keyringMissingMessage": "Система хранит ключи Peridot в связке ключей, но ни одна не запущена. Установите или запустите её, например GNOME Keyring или KWallet, затем перезапустите Peridot. Ни один ключ не удалён."
 }

@@ -572,5 +572,7 @@
   "requestError": "错误",
   "textNotKept": "Peridot 未保留此文本。",
   "startupErrorTitle": "Peridot 无法打开其数据",
-  "startupErrorMessage": "你的密钥没有被删除。请重启 Peridot，如果问题再次出现，请重启设备。"
+  "startupErrorMessage": "你的密钥没有被删除。请重启 Peridot，如果问题再次出现，请重启设备。",
+  "keyringMissingTitle": "Peridot 需要密钥环",
+  "keyringMissingMessage": "系统将 Peridot 的密钥保存在密钥环中，但当前没有密钥环在运行。请安装或启动一个密钥环，例如 GNOME Keyring 或 KWallet，然后重启 Peridot。没有密钥被删除。"
 }

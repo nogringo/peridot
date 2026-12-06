@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/config.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/widgets/empty_state_view.dart';
 
@@ -33,12 +34,21 @@ class StartupErrorApp extends StatelessWidget {
           };
           return Scaffold(
             body: SafeArea(
-              child: EmptyStateView(
-                icon: Icons.error_outline,
-                title: l10n.startupErrorTitle,
-                message: l10n.startupErrorMessage,
-                action: SelectableText(details, textAlign: TextAlign.center),
-              ),
+              child: isKeyringMissing(error)
+                  ? EmptyStateView(
+                      icon: Icons.key_off_outlined,
+                      title: l10n.keyringMissingTitle,
+                      message: l10n.keyringMissingMessage,
+                    )
+                  : EmptyStateView(
+                      icon: Icons.error_outline,
+                      title: l10n.startupErrorTitle,
+                      message: l10n.startupErrorMessage,
+                      action: SelectableText(
+                        details,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
             ),
           );
         },

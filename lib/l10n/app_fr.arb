@@ -571,5 +571,7 @@
   "requestError": "Erreur",
   "textNotKept": "Peridot n'a pas conservé ce texte.",
   "startupErrorTitle": "Peridot n'a pas pu ouvrir ses données",
-  "startupErrorMessage": "Vos clés n'ont pas été supprimées. Redémarrez Peridot, puis votre appareil si le problème revient."
+  "startupErrorMessage": "Vos clés n'ont pas été supprimées. Redémarrez Peridot, puis votre appareil si le problème revient.",
+  "keyringMissingTitle": "Peridot a besoin d'un trousseau de clés",
+  "keyringMissingMessage": "Votre système garde les clés de Peridot dans un trousseau, et aucun n'est lancé. Installez ou lancez-en un, comme GNOME Keyring ou KWallet, puis redémarrez Peridot. Aucune clé n'a été supprimée."
 }

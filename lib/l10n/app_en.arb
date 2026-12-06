@@ -2587,5 +2587,13 @@
   "startupErrorMessage": "Your keys were not deleted. Restart Peridot, then your device if this happens again.",
   "@startupErrorMessage": {
     "description": "Under startupErrorTitle, above the error"
+  },
+  "keyringMissingTitle": "Peridot needs a keyring",
+  "@keyringMissingTitle": {
+    "description": "Title of the only page shown on Linux when no keyring (Secret Service) answers at launch"
+  },
+  "keyringMissingMessage": "Your system keeps the keys of Peridot in a keyring, and none is running. Install or start one, such as GNOME Keyring or KWallet, then restart Peridot. No key was deleted.",
+  "@keyringMissingMessage": {
+    "description": "Under keyringMissingTitle"
   }
 }

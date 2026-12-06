@@ -571,5 +571,7 @@
   "requestError": "Errore",
   "textNotKept": "Peridot non ha conservato questo testo.",
   "startupErrorTitle": "Peridot non è riuscito ad aprire i suoi dati",
-  "startupErrorMessage": "Le tue chiavi non sono state eliminate. Riavvia Peridot e, se succede di nuovo, il dispositivo."
+  "startupErrorMessage": "Le tue chiavi non sono state eliminate. Riavvia Peridot e, se succede di nuovo, il dispositivo.",
+  "keyringMissingTitle": "Peridot ha bisogno di un portachiavi",
+  "keyringMissingMessage": "Il tuo sistema conserva le chiavi di Peridot in un portachiavi, e nessuno è in esecuzione. Installane o avviane uno, come GNOME Keyring o KWallet, poi riavvia Peridot. Nessuna chiave è stata eliminata."
 }

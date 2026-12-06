@@ -571,5 +571,7 @@
   "requestError": "Fehler",
   "textNotKept": "Peridot hat diesen Text nicht aufbewahrt.",
   "startupErrorTitle": "Peridot konnte seine Daten nicht öffnen",
-  "startupErrorMessage": "Ihre Schlüssel wurden nicht gelöscht. Starten Sie Peridot neu und, falls das Problem erneut auftritt, auch Ihr Gerät."
+  "startupErrorMessage": "Ihre Schlüssel wurden nicht gelöscht. Starten Sie Peridot neu und, falls das Problem erneut auftritt, auch Ihr Gerät.",
+  "keyringMissingTitle": "Peridot benötigt einen Schlüsselbund",
+  "keyringMissingMessage": "Ihr System bewahrt die Schlüssel von Peridot in einem Schlüsselbund auf, und es läuft keiner. Installieren oder starten Sie einen, etwa GNOME Keyring oder KWallet, und starten Sie Peridot dann neu. Es wurde kein Schlüssel gelöscht."
 }

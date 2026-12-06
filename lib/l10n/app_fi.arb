@@ -571,5 +571,7 @@
   "requestError": "Virhe",
   "textNotKept": "Peridot ei säilyttänyt tätä tekstiä.",
   "startupErrorTitle": "Peridot ei voinut avata tietojaan",
-  "startupErrorMessage": "Avaimiasi ei poistettu. Käynnistä Peridot uudelleen ja, jos ongelma toistuu, myös laitteesi."
+  "startupErrorMessage": "Avaimiasi ei poistettu. Käynnistä Peridot uudelleen ja, jos ongelma toistuu, myös laitteesi.",
+  "keyringMissingTitle": "Peridot tarvitsee avainnipun",
+  "keyringMissingMessage": "Järjestelmäsi säilyttää Peridotin avaimet avainnipussa, eikä sellaista ole käynnissä. Asenna tai käynnistä avainnippu, kuten GNOME Keyring tai KWallet, ja käynnistä Peridot sitten uudelleen. Yhtään avainta ei poistettu."
 }
