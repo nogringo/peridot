@@ -2,29 +2,34 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
-/// What a permission to sign events lets an app do to the account: replace its
-/// data, or ask relays to erase it.
+/// What a permission lets an app do to the account: replace its data, ask
+/// relays to erase it, or read its messages.
 enum RuleRisk {
   anyKind,
   profile,
   followList,
   deletion,
   vanish,
-  relayList;
+  relayList,
+  decryption;
 
-  /// Null when [rule] can neither replace nor erase the data of the account.
-  static RuleRisk? of(Rule rule) {
-    if (rule.method != Nip46Commands.signEvent.method) return null;
-    return switch (rule.kind) {
-      null => anyKind,
-      0 => profile,
-      3 => followList,
-      5 => deletion,
-      62 => vanish,
-      10002 => relayList,
-      _ => null,
-    };
-  }
+  /// Null when [rule] does none of it. Decrypting with a single other party
+  /// is no risk.
+  static RuleRisk? of(Rule rule) =>
+      switch (Nip46Commands.fromMethod(rule.method)) {
+        Nip46Commands.signEvent => switch (rule.kind) {
+          null => anyKind,
+          0 => profile,
+          3 => followList,
+          5 => deletion,
+          62 => vanish,
+          10002 => relayList,
+          _ => null,
+        },
+        Nip46Commands.nip04Decrypt ||
+        Nip46Commands.nip44Decrypt => rule.pubkey == null ? decryption : null,
+        _ => null,
+      };
 
   String describe(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -35,6 +40,7 @@ enum RuleRisk {
       deletion => l10n.riskDeletion,
       vanish => l10n.riskVanish,
       relayList => l10n.riskRelayList,
+      decryption => l10n.permissionDescription_decrypt,
     };
   }
 }

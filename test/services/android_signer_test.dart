@@ -335,7 +335,7 @@ void main() {
           for (final rule in repository.bunker.apps.single.rules)
             rule.method: rule.action,
         },
-        {'sign_event': RuleAction.reject, 'nip44_decrypt': RuleAction.allow},
+        {'sign_event': RuleAction.reject, 'nip44_decrypt': RuleAction.ask},
       );
       await unmount(tester);
     });

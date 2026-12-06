@@ -72,6 +72,7 @@ class RequestedPermissionsView extends StatelessWidget {
     Widget methodTile(Rule rule) => PermissionTile(
       title: ruleTitle(context, rule),
       subtitle: describePermission(context, rule.method),
+      isRisky: RuleRisk.of(rule) != null,
       action: rule.action,
       onChanged: (action) => onActionChanged(rule, action),
     );

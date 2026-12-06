@@ -71,23 +71,34 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test('asks first for the permissions that can replace or erase data', () {
-    expect(requestedRule('sign_event:1').action, RuleAction.allow);
-    expect(requestedRule('nip44_decrypt').action, RuleAction.allow);
-    for (final permission in [
-      'sign_event',
-      'sign_event:0',
-      'sign_event:3',
-      'sign_event:5',
-      'sign_event:62',
-      'sign_event:10002',
-    ]) {
-      expect(
-        requestedRule(permission).action,
-        RuleAction.ask,
-        reason: permission,
-      );
-    }
+  test(
+    'asks first for the permissions that can replace, erase or read data',
+    () {
+      expect(requestedRule('sign_event:1').action, RuleAction.allow);
+      expect(requestedRule('nip44_encrypt').action, RuleAction.allow);
+      for (final permission in [
+        'sign_event',
+        'sign_event:0',
+        'sign_event:3',
+        'sign_event:5',
+        'sign_event:62',
+        'sign_event:10002',
+        'nip04_decrypt',
+        'nip44_decrypt',
+      ]) {
+        expect(
+          requestedRule(permission).action,
+          RuleAction.ask,
+          reason: permission,
+        );
+      }
+    },
+  );
+
+  test('decrypting with a single other party is no risk', () {
+    final rule = Rule(method: 'nip44_decrypt', pubkey: user.publicKey);
+
+    expect(askIfRisky(rule).action, RuleAction.allow);
   });
 
   testWidgets('groups the permissions and hides connect and ping', (
