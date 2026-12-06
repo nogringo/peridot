@@ -77,6 +77,7 @@ class Repository extends Controller {
   StreamSubscription<AppRequest>? pendingRequestsSub;
   StreamSubscription<AnsweredRequest>? blockedRequestsSub;
   StreamSubscription<AnsweredRequest>? processedRequestsSub;
+  StreamSubscription<FailedRequest>? failedRequestsSub;
   StreamSubscription<AppRequest>? abandonedRequestsSub;
 
   final _newPendingRequests = StreamController<BunkerRequest>.broadcast();
@@ -142,6 +143,16 @@ class Repository extends Controller {
     blockedRequestsSub = bunker.blockedRequestsStream.listen((answered) async {
       await requestLog.putAnswer(answered, BunkerRequestStatus.blocked);
       _replacedVersions.logged(answered.request.key);
+    });
+
+    failedRequestsSub = bunker.failedRequestsStream.listen((failed) async {
+      final (:request, :decision, :error) = failed;
+      await requestLog.putAnswer(
+        (request: request, decision: decision),
+        BunkerRequestStatus.failed,
+        error: error,
+      );
+      _replacedVersions.logged(request.key);
     });
 
     abandonedRequestsSub = bunker.abandonedRequestsStream.listen(

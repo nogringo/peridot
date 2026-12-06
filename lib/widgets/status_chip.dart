@@ -24,6 +24,11 @@ import 'package:peridot/models/bunker_request.dart';
       colorScheme.primary,
       Icons.check_circle,
     ),
+    BunkerRequestStatus.failed => (
+      l10n.failed,
+      colorScheme.error,
+      Icons.error_outline,
+    ),
   };
 }
 

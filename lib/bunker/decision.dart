@@ -96,3 +96,11 @@ class RequestDecision {
 
 /// A request the bunker answered, and who decided the answer.
 typedef AnsweredRequest = ({AppRequest request, RequestDecision decision});
+
+/// A request that [decision] allowed but the bunker could not run, and the
+/// [error] its app got.
+typedef FailedRequest = ({
+  AppRequest request,
+  RequestDecision decision,
+  String error,
+});

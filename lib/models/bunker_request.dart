@@ -5,7 +5,17 @@ import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
 
-enum BunkerRequestStatus { pending, blocked, processed }
+enum BunkerRequestStatus {
+  pending,
+  blocked,
+  processed,
+
+  /// Allowed, but the bunker could not run it, see [BunkerRequest.error].
+  failed;
+
+  /// Whether the user can still allow the request: even a blocked one.
+  bool get canBeAllowed => this == pending || this == blocked;
+}
 
 extension RequestKey on AppRequest {
   /// Tells the requests apart in the log, which [AppRequest.id] alone does
@@ -52,6 +62,9 @@ class BunkerRequest {
   /// answered before it was kept.
   String? signedId;
 
+  /// Why it failed, as the app was told.
+  String? error;
+
   BunkerRequest({
     required this.originalRequest,
     DateTime? date,
@@ -60,6 +73,7 @@ class BunkerRequest {
     this.answeredAt,
     this.replaced,
     this.signedId,
+    this.error,
   }) : date = date ?? DateTime.now();
 
   /// [apps] find the app of a request saved before the log kept it.
@@ -96,6 +110,7 @@ class BunkerRequest {
         _ => null,
       },
       signedId: json['signedId'],
+      error: json['error'],
     );
   }
 
@@ -113,6 +128,7 @@ class BunkerRequest {
         _ => null,
       },
       'signedId': ?signedId,
+      'error': ?error,
     };
   }
 }

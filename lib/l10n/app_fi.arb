@@ -567,6 +567,8 @@
   "notNostrConnectQrCode": "Tämä ei ole Nostr Connect -QR-koodi.",
   "cameraPermissionDenied": "Peridot tarvitsee kameran QR-koodin skannaamiseen. Salli se järjestelmän asetuksissa.",
   "cameraUnavailable": "Kamera ei ole käytettävissä.",
+  "failed": "Epäonnistui",
+  "requestError": "Virhe",
   "startupErrorTitle": "Peridot ei voinut avata tietojaan",
   "startupErrorMessage": "Avaimiasi ei poistettu. Käynnistä Peridot uudelleen ja, jos ongelma toistuu, myös laitteesi."
 }

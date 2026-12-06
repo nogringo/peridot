@@ -22,6 +22,7 @@ void main() {
   late List<AppRequest> pending;
   late List<AnsweredRequest> processed;
   late List<AnsweredRequest> blocked;
+  late List<FailedRequest> failed;
   late List<AppRequest> abandoned;
 
   setUp(() {
@@ -33,6 +34,7 @@ void main() {
     bunker.pendingRequestsStream.listen((pending = []).add);
     bunker.processedRequestsStream.listen((processed = []).add);
     bunker.blockedRequestsStream.listen((blocked = []).add);
+    bunker.failedRequestsStream.listen((failed = []).add);
     bunker.abandonedRequestsStream.listen((abandoned = []).add);
   });
 
@@ -306,7 +308,7 @@ void main() {
       expect(abandoned, [opened.request]);
     });
 
-    test('gives up a request that fails once allowed', () async {
+    test('refuses a request that fails once allowed', () async {
       connect();
       final opened = bunker.nip55.open(
         call('nip44_decrypt', 'not a text', pubkey: friend.publicKey),
@@ -320,7 +322,9 @@ void main() {
       expect((await opened.answer).isRejected, isTrue);
       await pumpEventQueue();
       expect(processed, isEmpty);
-      expect(abandoned, [opened.request]);
+      expect(failed.single.request, opened.request);
+      expect(failed.single.decision, RequestDecision.user);
+      expect(abandoned, isEmpty);
     });
 
     test('refuses the requests of an app once removed', () async {

@@ -567,6 +567,8 @@
   "notNostrConnectQrCode": "Este não é um código QR Nostr Connect.",
   "cameraPermissionDenied": "O Peridot precisa da câmara para ler um código QR. Permita-a nas definições do sistema.",
   "cameraUnavailable": "A câmara não está disponível.",
+  "failed": "Falhou",
+  "requestError": "Erro",
   "startupErrorTitle": "O Peridot não conseguiu abrir os seus dados",
   "startupErrorMessage": "As suas chaves não foram eliminadas. Reinicie o Peridot e, se voltar a acontecer, o seu dispositivo."
 }

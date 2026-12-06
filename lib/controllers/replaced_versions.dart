@@ -50,7 +50,7 @@ class ReplacedVersions {
         before: event.createdAt,
       );
       if (lookup is EventUnavailable) return;
-      // a request the bunker fails to run is never logged
+      // a request whose app is gone, or stopped waiting, is never logged
       await logged.future.timeout(const Duration(minutes: 1));
       await _requestLog.keepReplaced(key, lookup);
     } on TimeoutException {

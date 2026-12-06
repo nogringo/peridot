@@ -67,6 +67,7 @@ class Bunker {
       StreamController<AnsweredRequest>.broadcast();
   final _processedRequestsController =
       StreamController<AnsweredRequest>.broadcast();
+  final _failedRequestsController = StreamController<FailedRequest>.broadcast();
   final _abandonedRequestsController = StreamController<AppRequest>.broadcast();
   final _changesController = StreamController<void>.broadcast();
 
@@ -87,8 +88,13 @@ class Bunker {
   Stream<AnsweredRequest> get processedRequestsStream =>
       _processedRequestsController.stream;
 
-  /// Trigger on a request that can no longer get an answer, pending or not:
-  /// its Android app stopped waiting, or the request failed.
+  /// Trigger on an allowed request that could not run, as it is answered with
+  /// an error
+  Stream<FailedRequest> get failedRequestsStream =>
+      _failedRequestsController.stream;
+
+  /// Trigger on a request that can no longer get an answer, since its Android
+  /// app stopped waiting.
   Stream<AppRequest> get abandonedRequestsStream =>
       _abandonedRequestsController.stream;
 
@@ -522,7 +528,11 @@ class Bunker {
 
     await _respond(request, app, result: result, error: error);
     if (error != null) {
-      if (request.origin is Nip55Origin) _abandon(request);
+      _emit(_failedRequestsController, (
+        request: request,
+        decision: decision,
+        error: error,
+      ));
       return;
     }
 
@@ -828,6 +838,7 @@ class Bunker {
     _pendingRequestsController.close();
     _blockedRequestsController.close();
     _processedRequestsController.close();
+    _failedRequestsController.close();
     _abandonedRequestsController.close();
     _changesController.close();
 

@@ -45,6 +45,37 @@ void main() {
     expect(secureStorage.aOptions.toMap()['resetOnError'], 'false');
   });
 
+  test('a request that fails once allowed leaves the pending ones', () async {
+    final keyPair = Bip340.generateKeyPair();
+    repository.bunker.addPrivateKey(keyPair.privateKey);
+    setBunkerApps(repository, [
+      app(
+        appPubkey: 'app1',
+        bunkerPubkey: 'bunker',
+        userPubkey: keyPair.publicKey,
+      ),
+    ]);
+    repository.listenToBunker();
+    final pending = bunkerRequest(
+      id: 'req1',
+      appPubkey: 'app1',
+      command: Nip46Commands.nip44Decrypt,
+      params: [keyPair.publicKey, 'not a text'],
+    );
+    await repository.requestLog.put(pending);
+
+    await repository.bunker.processRequest(
+      pending.originalRequest,
+      decision: RequestDecision.user,
+    );
+    await pumpEventQueue();
+
+    final failed = await repository.requestLog.get(pending.key);
+    expect(failed!.status, BunkerRequestStatus.failed);
+    expect(failed.decision, RequestDecision.user);
+    expect(failed.error, startsWith('Error executing command'));
+  });
+
   group('accounts', () {
     test('addAccount registers the key and persists it', () async {
       final keyPair = Bip340.generateKeyPair();

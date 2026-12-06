@@ -8,7 +8,11 @@ import 'package:peridot/storage/app_storage.dart';
 
 /// The answered requests that the activity of an app shows.
 enum ActivityFilter {
-  all([BunkerRequestStatus.processed, BunkerRequestStatus.blocked]),
+  all([
+    BunkerRequestStatus.processed,
+    BunkerRequestStatus.blocked,
+    BunkerRequestStatus.failed,
+  ]),
   allowed([BunkerRequestStatus.processed]),
   blocked([BunkerRequestStatus.blocked]);
 

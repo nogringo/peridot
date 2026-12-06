@@ -30,11 +30,13 @@ class RequestLog extends Controller {
 
   /// Saves the answer to a request, which keeps the date it came if it was
   /// pending, and once signed the version it replaced. [userPubkey] is the
-  /// account that signed, see [BunkerRequest.signedId].
+  /// account that signed, see [BunkerRequest.signedId]. [error] is the one of
+  /// a failed request.
   Future<void> putAnswer(
     AnsweredRequest answered,
     BunkerRequestStatus status, {
     String? userPubkey,
+    String? error,
   }) async {
     final (:request, :decision) = answered;
     final isSigned = status == BunkerRequestStatus.processed;
@@ -53,6 +55,7 @@ class RequestLog extends Controller {
         signedId: isSigned && userPubkey != null
             ? eventIdOf(request, pubkey: userPubkey)
             : null,
+        error: error,
       );
     });
     update();
@@ -61,7 +64,7 @@ class RequestLog extends Controller {
   /// Keeps with the request of [key] [replaced], a version older than its
   /// event, see [BunkerRequest.replaced]. While the request waits, it takes
   /// the place of the version kept before when [overwrite]. Once signed, the
-  /// request keeps the first one. Once refused, none.
+  /// request keeps the first one. Once refused or failed, none.
   Future<void> keepReplaced(
     String key,
     EventLookup replaced, {
@@ -71,7 +74,9 @@ class RequestLog extends Controller {
       final keeps = switch (request?.status) {
         BunkerRequestStatus.pending => overwrite || request!.replaced == null,
         BunkerRequestStatus.processed => request!.replaced == null,
-        BunkerRequestStatus.blocked || null => false,
+        BunkerRequestStatus.blocked ||
+        BunkerRequestStatus.failed ||
+        null => false,
       };
       return keeps ? (request!..replaced = replaced) : null;
     });

@@ -2568,6 +2568,14 @@
   "@cameraUnavailable": {
     "description": "Instead of the camera view, when the camera does not start"
   },
+  "failed": "Failed",
+  "@failed": {
+    "description": "Status label for a request that was allowed but that Peridot could not run"
+  },
+  "requestError": "Error",
+  "@requestError": {
+    "description": "Label of the error a failed request gave its app, next to the error"
+  },
   "startupErrorTitle": "Peridot could not open its data",
   "@startupErrorTitle": {
     "description": "Title of the only page shown when the keys or the data cannot be read at launch"

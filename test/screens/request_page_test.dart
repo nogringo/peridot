@@ -253,6 +253,21 @@ void main() {
     repository.bunker.addPrivateKey(userKeys.privateKey);
   });
 
+  testWidgets('a failed request says why, and cannot be allowed again', (
+    tester,
+  ) async {
+    await pumpRequest(
+      tester,
+      signRequest(BunkerRequestStatus.failed, sentEvent)..error = 'no answer',
+    );
+
+    expect(find.text(l10n.failed), findsOneWidget);
+    expect(find.text('no answer'), findsOneWidget);
+    expect(find.text(l10n.allow), findsNothing);
+    expect(find.text(l10n.createRule), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('a request that its rule would allow past its limit says so', (
     tester,
   ) async {

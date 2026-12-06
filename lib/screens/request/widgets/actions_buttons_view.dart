@@ -30,7 +30,7 @@ class ActionsButtonsView extends StatelessWidget {
           child: Text(l10n.allow),
         );
         final Widget? answers;
-        if (c.isRequestProcessed) {
+        if (!c.canAllow) {
           answers = null;
         } else if (c.isRequestBlocked) {
           answers = _Buttons(primary: allow);

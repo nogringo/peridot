@@ -78,8 +78,7 @@ class _RequestPageState extends State<RequestPage> {
         final app = c.app;
         final request = c.request!.originalRequest;
         // The bunker ignores the requests of a deleted app.
-        final hasActions =
-            app != null && (!c.isRequestProcessed || c.canCreateRule);
+        final hasActions = app != null && (c.canAllow || c.canCreateRule);
         final eraseWarning = switch (c.eventKind) {
           5 => (l10n.deletionWarning, l10n.deletionWarningMessage),
           62 => (l10n.vanishWarning, l10n.vanishWarningMessage),
@@ -796,6 +795,14 @@ class _Details extends StatelessWidget {
           _DecisionView(
             decision: decision,
             userPubkey: controller.app?.userPubkey,
+          ),
+        ),
+      if (request.error case final error?)
+        (
+          l10n.requestError,
+          SelectableText(
+            error,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ),
       if (createdAt != null)

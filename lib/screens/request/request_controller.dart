@@ -59,6 +59,7 @@ class RequestController extends Controller {
   bool get isRequestBlocked => request!.status == BunkerRequestStatus.blocked;
   bool get isRequestProcessed =>
       request!.status == BunkerRequestStatus.processed;
+  bool get canAllow => request!.status.canBeAllowed;
 
   /// The quota of the rule that would allow this pending request, when that
   /// rule already allowed as many as it lets.
@@ -121,7 +122,7 @@ class RequestController extends Controller {
     final kind? when isReplaceableKind(kind) => switch (request!.status) {
       BunkerRequestStatus.pending => app != null,
       BunkerRequestStatus.processed => request!.replaced != null,
-      BunkerRequestStatus.blocked => false,
+      BunkerRequestStatus.blocked || BunkerRequestStatus.failed => false,
     },
     _ => false,
   };
@@ -165,7 +166,7 @@ class RequestController extends Controller {
   bool get removesClientTag => switch (request!.status) {
     BunkerRequestStatus.pending => app?.removeClientTag ?? false,
     BunkerRequestStatus.processed => _signedWithoutClientTag,
-    BunkerRequestStatus.blocked => false,
+    BunkerRequestStatus.blocked || BunkerRequestStatus.failed => false,
   };
 
   /// [App.removeClientTag] can change from here while the request waits. Not
