@@ -10,6 +10,9 @@ class MockRelay {
   /// Keeps the ephemeral events too, as a relay that ignores NIP-01 does.
   bool keepsEphemeralEvents = false;
 
+  /// Answers each EVENT with an OK, unlike a relay too slow to.
+  bool sendsOk = true;
+
   HttpServer? _server;
   final _subscriptions = <WebSocket, Map<String, List<Filter>>>{};
   final _events = <String, Nip01Event>{};
@@ -69,7 +72,7 @@ class MockRelay {
       _send(socket, ["NOTICE", "invalid event"]);
       return;
     }
-    _send(socket, ["OK", event.id, true, ""]);
+    if (sendsOk) _send(socket, ["OK", event.id, true, ""]);
 
     if (_events.containsKey(event.id)) return;
     final isEphemeral = event.kind >= 20000 && event.kind < 30000;

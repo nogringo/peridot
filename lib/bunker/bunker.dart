@@ -636,7 +636,8 @@ class Bunker {
     );
 
     if (_disposed) return;
-    await _relayPublishes.publish(responseEvent, relays: _appRelays(app)).done;
+    // Not awaited: the slowest relay would hold the request pending up to the publish timeout.
+    _relayPublishes.publish(responseEvent, relays: _appRelays(app));
   }
 
   /// Adds the app of [nostrConnect] to [apps] and sends it the connect

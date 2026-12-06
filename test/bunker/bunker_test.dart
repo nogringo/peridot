@@ -877,6 +877,46 @@ void main() {
   );
 
   test(
+    "An accepted request is done without waiting for the OK of every relay",
+    () async {
+      final userKeyPair = Bip340.generateKeyPair();
+      final bunkerKeyPair = Bip340.generateKeyPair();
+      final appKeyPair = Bip340.generateKeyPair();
+
+      final bunker = createBunker(
+        apps: [
+          trustedApp(
+            appPubkey: appKeyPair.publicKey,
+            bunkerPubkey: bunkerKeyPair.publicKey,
+            userPubkey: userKeyPair.publicKey,
+            allowEverything: false,
+          ),
+        ],
+        privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+      );
+      final pending = bunker.pendingRequestsStream.first;
+
+      bunker.start();
+      await waitForBunkerSubscriptions();
+      mockRelays.last.sendsOk = false;
+
+      final response = sendRawNip46Request(
+        appPrivateKey: appKeyPair.privateKey,
+        bunkerPubkey: bunkerKeyPair.publicKey,
+        method: "ping",
+        params: [],
+        onRelays: [mockRelays.first.url],
+      );
+      final request = await pending;
+
+      await bunker
+          .processRequest(request, decision: RequestDecision.user)
+          .timeout(const Duration(seconds: 2));
+      expect((await response)?["result"], equals("pong"));
+    },
+  );
+
+  test(
     "A request keeps the message the app sent, client tag included",
     () async {
       final userKeyPair = Bip340.generateKeyPair();
