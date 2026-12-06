@@ -518,5 +518,15 @@
   "allRelays": "Kaikki releet",
   "vanishConfirmTitle": "Poistetaanko tilisi?",
   "erase": "Poista",
-  "removeAccountApps": "{count, plural, =1{Myös 1 yhdistetty sovellus ja sen toiminta poistetaan.} other{Myös {count} yhdistettyä sovellusta ja niiden toiminta poistetaan.}}"
+  "removeAccountApps": "{count, plural, =1{Myös 1 yhdistetty sovellus ja sen toiminta poistetaan.} other{Myös {count} yhdistettyä sovellusta ja niiden toiminta poistetaan.}}",
+
+  "emptyValue": "tyhjä",
+  "profileComparedDescription": "Verrattuna tilin nykyiseen profiiliin",
+  "profileNotCompared": "Tilin nykyistä profiilia ei voitu ladata muutosten näyttämiseksi",
+  "fieldErasedWhenSigned": "Poistetaan allekirjoitettaessa",
+  "unchangedFields": "{count, plural, =1{1 muuttumaton kenttä} other{{count} muuttumatonta kenttää}}",
+  "noProfileChanges": "Profiiliin ei tule muutoksia",
+  "eventDatedBeforeRequest": "Päivätty yli tunti ennen pyynnön saapumista",
+  "eventDatedAfterRequest": "Päivätty yli tunti pyynnön saapumisen jälkeen",
+  "copyEventId": "Kopioi ID"
 }

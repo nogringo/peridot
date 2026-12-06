@@ -518,5 +518,15 @@
   "allRelays": "Todos os relays",
   "vanishConfirmTitle": "Apagar sua conta?",
   "erase": "Apagar",
-  "removeAccountApps": "{count, plural, =1{1 app conectado e sua atividade também serão removidos.} other{{count} apps conectados e suas atividades também serão removidos.}}"
+  "removeAccountApps": "{count, plural, =1{1 app conectado e sua atividade também serão removidos.} other{{count} apps conectados e suas atividades também serão removidos.}}",
+
+  "emptyValue": "vazio",
+  "profileComparedDescription": "Comparado com o perfil atual da conta",
+  "profileNotCompared": "Não foi possível carregar o perfil atual da conta para mostrar o que muda",
+  "fieldErasedWhenSigned": "Apagado ao assinar",
+  "unchangedFields": "{count, plural, =1{1 campo inalterado} other{{count} campos inalterados}}",
+  "noProfileChanges": "Nenhuma alteração no perfil",
+  "eventDatedBeforeRequest": "Datado de mais de uma hora antes da chegada da solicitação",
+  "eventDatedAfterRequest": "Datado de mais de uma hora depois da chegada da solicitação",
+  "copyEventId": "Copiar ID"
 }

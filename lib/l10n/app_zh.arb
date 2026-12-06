@@ -519,5 +519,15 @@
   "allRelays": "所有中继",
   "vanishConfirmTitle": "清除你的账户？",
   "erase": "清除",
-  "removeAccountApps": "{count, plural, other{已连接的 {count} 个应用及其活动也将被删除。}}"
+  "removeAccountApps": "{count, plural, other{已连接的 {count} 个应用及其活动也将被删除。}}",
+
+  "emptyValue": "空",
+  "profileComparedDescription": "与账户当前的个人资料对比",
+  "profileNotCompared": "无法加载账户当前的个人资料，因此无法显示变更",
+  "fieldErasedWhenSigned": "签名时清除",
+  "unchangedFields": "{count, plural, other{{count} 个未更改的字段}}",
+  "noProfileChanges": "个人资料没有变化",
+  "eventDatedBeforeRequest": "日期比收到请求早一小时以上",
+  "eventDatedAfterRequest": "日期比收到请求晚一小时以上",
+  "copyEventId": "复制 ID"
 }

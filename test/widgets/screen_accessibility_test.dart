@@ -235,7 +235,7 @@ void main() {
         findsOneWidget,
       );
       final id = eventToSign(signEventJson(), pubkey: firstUser).id;
-      expect(find.text(id), findsOneWidget);
+      expect(find.byTooltip(id), findsOneWidget);
       expect(find.textContaining('Proof of work'), findsNothing);
       await drainMetadataRequests(tester);
     });
@@ -270,7 +270,7 @@ void main() {
         tester,
         request: signEventRequest(
           json: signEventJson(
-            kind: 0,
+            kind: 40,
             content: jsonEncode({'name': 'Alice', 'about': 'Hello'}),
             tags: [],
           ),

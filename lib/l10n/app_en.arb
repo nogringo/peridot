@@ -2258,5 +2258,48 @@
         "description": "Number of apps of the account"
       }
     }
+  },
+
+  "emptyValue": "empty",
+  "@emptyValue": {
+    "description": "In place of an empty value in the content or the tags of a request, such as a profile field with nothing in it"
+  },
+  "profileComparedDescription": "Compared with the current profile of the account",
+  "@profileComparedDescription": {
+    "description": "Under the content of a profile (kind 0) to sign, whose fields show what signing changes"
+  },
+  "profileNotCompared": "The current profile of the account could not be loaded to show what changes",
+  "@profileNotCompared": {
+    "description": "Under the content of a profile (kind 0) to sign, when no relay gave the profile it replaces"
+  },
+  "fieldErasedWhenSigned": "Erased when signed",
+  "@fieldErasedWhenSigned": {
+    "description": "Under the former value of a profile field, struck, that the profile to sign leaves empty or out"
+  },
+  "unchangedFields": "{count, plural, =1{1 unchanged field} other{{count} unchanged fields}}",
+  "@unchangedFields": {
+    "description": "Button that shows or hides the fields a profile to sign keeps as they are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of unchanged fields"
+      }
+    }
+  },
+  "noProfileChanges": "No changes to the profile",
+  "@noProfileChanges": {
+    "description": "When a profile to sign changes no field of the current one"
+  },
+  "eventDatedBeforeRequest": "Dated more than an hour before the request arrived",
+  "@eventDatedBeforeRequest": {
+    "description": "Under the date of an event to sign, when it is over an hour earlier than the request"
+  },
+  "eventDatedAfterRequest": "Dated more than an hour after the request arrived",
+  "@eventDatedAfterRequest": {
+    "description": "Under the date of an event to sign, when it is over an hour later than the request"
+  },
+  "copyEventId": "Copy ID",
+  "@copyEventId": {
+    "description": "Tooltip of the button that copies the id of an event to sign"
   }
 }

@@ -1,29 +1,57 @@
+import 'dart:convert';
+
 import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/widgets/border_area_view.dart';
 
 const monospace = TextStyle(
   fontFamily: 'monospace',
   fontFamilyFallback: ['Menlo', 'Consolas', 'Courier'],
 );
 
+/// A JSON value as a [ValuesTable] shows it, empty for null.
+String fieldText(Object? value) => switch (value) {
+  null => '',
+  final String text => text,
+  _ => jsonEncode(value),
+};
+
+/// A row of a [ValuesTable].
+class ValuesRow {
+  final String? label;
+  final List<String> values;
+
+  /// The values [values] replace, struck through above them, such as the
+  /// former value of a profile field.
+  final List<String> replaced;
+
+  /// The whole row is left out, such as a tag the signed event will not have.
+  final bool isStruck;
+
+  /// Under the values, such as why the row is struck.
+  final String? note;
+
+  /// [note] warns of a loss.
+  final bool isWarning;
+
+  const ValuesRow(
+    this.label,
+    this.values, {
+    this.replaced = const [],
+    this.isStruck = false,
+    this.note,
+    this.isWarning = false,
+  });
+}
+
 /// Rows of values, each value on its own line after the label of its row,
 /// such as the tags of an event.
 class ValuesTable extends StatefulWidget {
-  final List<(String? label, List<String> values)> rows;
+  final List<ValuesRow> rows;
   final TextStyle? valueStyle;
 
-  /// The indexes of the [rows] to strike through, each with [struckNote] under
-  /// its values, such as the tags left out of the signed event.
-  final Set<int> struckRows;
-  final String? struckNote;
-
-  const ValuesTable({
-    super.key,
-    required this.rows,
-    this.valueStyle,
-    this.struckRows = const {},
-    this.struckNote,
-  });
+  const ValuesTable({super.key, required this.rows, this.valueStyle});
 
   @override
   State<ValuesTable> createState() => _ValuesTableState();
@@ -40,13 +68,10 @@ class _ValuesTableState extends State<ValuesTable> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final mutedColor = theme.colorScheme.onSurfaceVariant;
-    final labelStyle = monospace.copyWith(
-      color: theme.colorScheme.primary,
-      fontWeight: FontWeight.bold,
-    );
-    final struckNote = widget.struckNote;
+    final labelStyle = monospace.copyWith(color: mutedColor);
 
     TextStyle? style(TextStyle? base, bool isStruck) => isStruck
         ? (base ?? const TextStyle()).copyWith(
@@ -55,17 +80,29 @@ class _ValuesTableState extends State<ValuesTable> {
           )
         : base;
 
-    Widget values(List<String> values, bool isStruck) => Column(
+    Widget value(String value, bool isStruck) => value.isEmpty
+        // a placeholder, left out of the text copied
+        ? SelectionContainer.disabled(
+            child: Text(
+              l10n.emptyValue,
+              style: TextStyle(fontStyle: FontStyle.italic, color: mutedColor),
+            ),
+          )
+        : Text(value, style: style(widget.valueStyle, isStruck));
+
+    Widget values(ValuesRow row) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       // A gap, so that a value wrapped on two lines reads as one.
       spacing: 6,
       children: [
-        for (final value in values)
-          Text(value, style: style(widget.valueStyle, isStruck)),
-        if (isStruck && struckNote != null)
+        for (final replaced in row.replaced) value(replaced, true),
+        for (final rowValue in row.values) value(rowValue, row.isStruck),
+        if (row.note case final note?)
           Text(
-            struckNote,
-            style: theme.textTheme.bodySmall?.copyWith(color: mutedColor),
+            note,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: row.isWarning ? theme.colorScheme.error : mutedColor,
+            ),
           ),
       ],
     );
@@ -80,27 +117,25 @@ class _ValuesTableState extends State<ValuesTable> {
               1: FlexColumnWidth(),
             },
             children: [
-              for (final (i, (label, rowValues)) in widget.rows.indexed)
+              for (final (i, row) in widget.rows.indexed)
                 TableRow(
                   children: [
                     Padding(
                       padding: EdgeInsets.only(
                         top: i == 0 ? 0 : 12,
-                        right: label == null ? 0 : 16,
+                        right: row.label == null ? 0 : 16,
                       ),
-                      child: label == null
-                          ? null
-                          : Text(
-                              label,
-                              style: style(
-                                labelStyle,
-                                widget.struckRows.contains(i),
-                              ),
-                            ),
+                      child: switch (row.label) {
+                        null => null,
+                        final label => Text(
+                          label,
+                          style: style(labelStyle, row.isStruck),
+                        ),
+                      },
                     ),
                     Padding(
                       padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
-                      child: values(rowValues, widget.struckRows.contains(i)),
+                      child: values(row),
                     ),
                   ],
                 ),
@@ -120,13 +155,7 @@ class Box extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
-    );
+    return BorderAreaView(padding: const EdgeInsets.all(16), child: child);
   }
 }
 

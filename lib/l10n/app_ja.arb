@@ -518,5 +518,15 @@
   "allRelays": "すべてのリレー",
   "vanishConfirmTitle": "アカウントを消去しますか？",
   "erase": "消去",
-  "removeAccountApps": "{count, plural, other{接続済みの{count}件のアプリとそのアクティビティも削除されます。}}"
+  "removeAccountApps": "{count, plural, other{接続済みの{count}件のアプリとそのアクティビティも削除されます。}}",
+
+  "emptyValue": "空",
+  "profileComparedDescription": "アカウントの現在のプロフィールとの比較",
+  "profileNotCompared": "変更内容を表示するためのアカウントの現在のプロフィールを読み込めませんでした",
+  "fieldErasedWhenSigned": "署名時に消去",
+  "unchangedFields": "{count, plural, other{変更のない項目 {count} 件}}",
+  "noProfileChanges": "プロフィールに変更はありません",
+  "eventDatedBeforeRequest": "リクエストの受信より1時間以上前の日付です",
+  "eventDatedAfterRequest": "リクエストの受信より1時間以上後の日付です",
+  "copyEventId": "IDをコピー"
 }

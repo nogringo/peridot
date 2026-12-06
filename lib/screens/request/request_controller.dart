@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:peridot/bunker/bunker.dart';
@@ -26,6 +27,12 @@ class RequestController extends Controller {
   List<CodeLine>? rawLines;
 
   bool isRawCopied = false;
+  bool isIdCopied = false;
+
+  /// How the lookup of the profile or the follow list a pending kind 0 or 3
+  /// replaces ended, null while it runs, see [comparesProfile] and
+  /// [comparesFollows].
+  EventLookup? currentLookup;
 
   /// The text a decryption gives the app, see [Bunker.previewDecryption].
   String? plainText;
@@ -69,6 +76,38 @@ class RequestController extends Controller {
 
   DateTime? get eventCreatedAt => switch (event?['created_at']) {
     final int seconds => DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
+    _ => null,
+  };
+
+  /// How much later than the request came the event is dated, negative when
+  /// earlier, null within an hour: relays keep the version of a replaceable
+  /// event dated last, so a date far off can leave it unseen or shut out the
+  /// next ones.
+  Duration? get eventDateGap {
+    final createdAt = eventCreatedAt;
+    if (createdAt == null) return null;
+    final gap = createdAt.difference(request!.date);
+    return gap.abs() > const Duration(hours: 1) ? gap : null;
+  }
+
+  /// A kind 0 to sign shows what it changes in the profile of the account.
+  bool get comparesProfile => eventKind == 0 && _comparesWithCurrent;
+
+  /// A kind 3 to sign shows the follows it adds and removes.
+  bool get comparesFollows => eventKind == 3 && _comparesWithCurrent;
+
+  /// Only while the request waits: once answered, the event of the account may
+  /// already be this one.
+  bool get _comparesWithCurrent => isRequestPending && app != null;
+
+  /// The fields of the profile a kind 0 to sign replaces, empty when the
+  /// account has none, null while unknown.
+  Map? get profileBefore => switch (currentLookup) {
+    EventFound(:final event) => switch (_tryDecode(event.content)) {
+      final Map fields => fields,
+      _ => const {},
+    },
+    EventNotFound() => const {},
     _ => null,
   };
 
@@ -142,6 +181,23 @@ class RequestController extends Controller {
     await _previewDecryption();
     isLoading = false;
     update();
+    if (comparesProfile || comparesFollows) await _lookUpCurrent();
+  }
+
+  Future<void> _lookUpCurrent() async {
+    final fetcher = comparesProfile
+        ? repository.metadataFetcher
+        : repository.contactListFetcher;
+    currentLookup = await fetcher.lookup(app!.userPubkey);
+    update();
+  }
+
+  static Object? _tryDecode(String json) {
+    try {
+      return jsonDecode(json);
+    } on FormatException {
+      return null;
+    }
   }
 
   Future<void> _previewDecryption() async {
@@ -213,11 +269,24 @@ class RequestController extends Controller {
 
   Future<void> copyRaw() async {
     if (isRawCopied) return;
-    await Clipboard.setData(ClipboardData(text: request!.originalRequest.raw!));
-    isRawCopied = true;
+    await _copy(
+      request!.originalRequest.raw!,
+      (isCopied) => isRawCopied = isCopied,
+    );
+  }
+
+  Future<void> copyEventId() async {
+    if (isIdCopied) return;
+    await _copy(eventId!, (isCopied) => isIdCopied = isCopied);
+  }
+
+  /// Copies [text], its button showing a check for 2 seconds.
+  Future<void> _copy(String text, void Function(bool) markCopied) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    markCopied(true);
     update();
     await Future.delayed(Duration(seconds: 2));
-    isRawCopied = false;
+    markCopied(false);
     update();
   }
 

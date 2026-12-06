@@ -1,9 +1,7 @@
-import 'dart:convert';
-
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/widgets/profile.dart';
-import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
 Color _followChangeColor(BuildContext context, {required bool isAdded}) {
@@ -14,94 +12,47 @@ Color _followChangeColor(BuildContext context, {required bool isAdded}) {
       : Colors.green.shade300;
 }
 
-class Kind3Widget extends StatefulWidget {
-  final String eventJson;
-  final String userPubkey;
+/// The accounts the `p` tags of [tags] follow.
+Set<String> followsOf(List<List<String>> tags) => {
+  for (final tag in tags)
+    if (tag case ['p', final pubkey, ...]) pubkey,
+};
 
-  const Kind3Widget({
-    super.key,
-    required this.eventJson,
-    required this.userPubkey,
-  });
+/// The follows a kind 3 to sign adds and removes, once [current], the lookup
+/// of the follow list it replaces, ended.
+class Kind3Widget extends StatelessWidget {
+  final Set<String> follows;
+  final EventLookup? current;
 
-  @override
-  State<Kind3Widget> createState() => _Kind3WidgetState();
-}
-
-class _Kind3WidgetState extends State<Kind3Widget> {
-  Set<String> currentFollows = {};
-  Set<String> newFollows = {};
-  Set<String> addedFollows = {};
-  Set<String> removedFollows = {};
-  bool isLoading = true;
-  bool hasError = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadAndCompare();
-  }
-
-  Future<void> _loadAndCompare() async {
-    try {
-      // Parse the new event
-      final Map<String, dynamic> newEventData = jsonDecode(widget.eventJson);
-      final tags = newEventData['tags'] as List<dynamic>? ?? [];
-
-      // Extract follows from p tags
-      for (final tag in tags) {
-        if (tag is List && tag.isNotEmpty && tag[0] == 'p') {
-          if (tag.length > 1 && tag[1] is String) {
-            newFollows.add(tag[1] as String);
-          }
-        }
-      }
-
-      final current = await Repository.of(context).contactListFetcher
-          .fetch(widget.userPubkey);
-      for (final tag in current?.tags ?? const <List<String>>[]) {
-        if (tag.length > 1 && tag[0] == 'p') currentFollows.add(tag[1]);
-      }
-
-      // Calculate differences
-      addedFollows = newFollows.difference(currentFollows);
-      removedFollows = currentFollows.difference(newFollows);
-
-      setState(() {
-        isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        hasError = true;
-        isLoading = false;
-      });
-    }
-  }
+  const Kind3Widget({super.key, required this.follows, required this.current});
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final before = switch (current) {
+      EventFound(:final event) => followsOf(event.tags),
+      EventNotFound() => const <String>{},
+      _ => null,
+    };
 
-    if (isLoading) {
+    if (before != null) {
+      return FollowChangesView(
+        addedFollows: follows.difference(before),
+        removedFollows: before.difference(follows),
+      );
+    }
+    if (current == null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Center(child: CircularProgressIndicator()),
       );
     }
-
-    if (hasError) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          l10n.unableToLoadFollows,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      );
-    }
-
-    return FollowChangesView(
-      addedFollows: addedFollows,
-      removedFollows: removedFollows,
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        l10n.unableToLoadFollows,
+        style: TextStyle(color: Theme.of(context).colorScheme.error),
+      ),
     );
   }
 }

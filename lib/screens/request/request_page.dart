@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/widgets/border_area_view.dart';
@@ -12,6 +14,7 @@ import 'package:peridot/screens/request/widgets/code_lines.dart';
 import 'package:peridot/screens/request/request_controller.dart';
 import 'package:peridot/screens/request/widgets/values_table.dart';
 import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
+import 'package:peridot/screens/request/widgets/profile_changes.dart';
 import 'package:peridot/screens/request/widgets/warning_banner_view.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/utils/describe_rule.dart';
@@ -153,10 +156,10 @@ class _RequestPageState extends State<RequestPage> {
                             ),
                           ),
                         _Summary(controller: c),
-                        if (app != null && c.eventKind == 3)
+                        if (c.comparesFollows)
                           Kind3Widget(
-                            eventJson: request.params.first,
-                            userPubkey: app.userPubkey,
+                            follows: followsOf(c.eventTags),
+                            current: c.currentLookup,
                           ),
                         if (c.eventKind == 62) _VanishRelays(controller: c),
                         if (c.event != null)
@@ -169,7 +172,7 @@ class _RequestPageState extends State<RequestPage> {
                             child: ValuesTable(
                               rows: [
                                 for (final param in request.params)
-                                  (null, [param]),
+                                  ValuesRow(null, [param]),
                               ],
                               valueStyle: monospace,
                             ),
@@ -260,17 +263,12 @@ class _Summary extends StatelessWidget {
           BorderAreaView(
             child: Column(
               children: [
-                ListTile(
-                  leading: ProfilePicture(pubkey: app.userPubkey),
-                  title: Text(l10n.account),
-                  subtitle: ProfileName(pubkey: app.userPubkey),
-                ),
+                _PartyTile(pubkey: app.userPubkey, role: l10n.account),
                 // the description already says when it is the account itself
                 if (otherParty != null && otherParty != app.userPubkey)
-                  ListTile(
-                    leading: ProfilePicture(pubkey: otherParty),
-                    title: Text(otherPartyLabel(l10n, method)),
-                    subtitle: ProfileName(pubkey: otherParty),
+                  _PartyTile(
+                    pubkey: otherParty,
+                    role: otherPartyLabel(l10n, method),
                   ),
               ],
             ),
@@ -319,6 +317,28 @@ class _Summary extends StatelessWidget {
             controller.request!.originalRequest.command.method,
           );
     return details == null ? null : Text(details, style: style);
+  }
+}
+
+/// Someone a request involves, such as the account that signs.
+class _PartyTile extends StatelessWidget {
+  final String pubkey;
+  final String role;
+
+  const _PartyTile({required this.pubkey, required this.role});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: ProfilePicture(pubkey: pubkey),
+      title: ProfileName(pubkey: pubkey),
+      subtitle: Text(
+        Npub(pubkey).encode(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: Text(role),
+    );
   }
 }
 
@@ -385,7 +405,7 @@ class _TextSection extends StatelessWidget {
       final List items when items.isNotEmpty && items.every(_isTag) => (
         [
           for (final tag in items.map((item) => List<String>.from(item)))
-            (tag.first, tag.sublist(1)),
+            ValuesRow(tag.first, tag.sublist(1)),
         ],
         monospace,
       ),
@@ -453,9 +473,9 @@ Object? _decodeJson(String text) {
   }
 }
 
-List<(String, List<String>)> _fieldRows(Map fields) => [
+List<ValuesRow> _fieldRows(Map fields) => [
   for (final MapEntry(:key, :value) in fields.entries)
-    ('$key', [value is String ? value : jsonEncode(value)]),
+    ValuesRow('$key', [fieldText(value)]),
 ];
 
 /// The relays a request to vanish erases the account from (NIP-62).
@@ -477,7 +497,7 @@ class _VanishRelays extends StatelessWidget {
     return PageSection(
       title: l10n.relays,
       child: ValuesTable(
-        rows: [(null, relays)],
+        rows: [ValuesRow(null, relays)],
         valueStyle: Theme.of(context).textTheme.bodyLarge,
       ),
     );
@@ -495,12 +515,14 @@ class _EventView extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final content = controller.eventContent;
     final contentFields = switch (_decodeJson(content)) {
-      final Map fields when fields.isNotEmpty => fields,
+      final Map fields => fields,
       _ => null,
     };
+    final comparesProfile = controller.comparesProfile && contentFields != null;
+    final currentLookup = controller.currentLookup;
     final tags = [
       for (final tag in controller.eventTags)
-        if (!_isShownApart(controller.eventKind, tag.first)) tag,
+        if (!_isShownApart(tag.first)) tag,
     ];
     final app = controller.app;
 
@@ -510,14 +532,35 @@ class _EventView extends StatelessWidget {
         if (content.isNotEmpty)
           PageSection(
             title: l10n.content,
-            child: contentFields == null
-                ? Box(
-                    child: SelectableText(
-                      content,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  )
-                : ValuesTable(rows: _fieldRows(contentFields)),
+            description: !comparesProfile
+                ? null
+                : switch (currentLookup) {
+                    null => null,
+                    EventUnavailable() => l10n.profileNotCompared,
+                    _ => l10n.profileComparedDescription,
+                  },
+            child: switch (contentFields) {
+              final fields? when comparesProfile =>
+                switch (controller.profileBefore) {
+                  final before? => ProfileChanges(
+                    fields: profileChanges(before, fields),
+                  ),
+                  null when currentLookup == null => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  null => ValuesTable(rows: _fieldRows(fields)),
+                },
+              final fields? when fields.isNotEmpty => ValuesTable(
+                rows: _fieldRows(fields),
+              ),
+              _ => Box(
+                child: SelectableText(
+                  content,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            },
           ),
         if (tags.isNotEmpty)
           PageSection(
@@ -526,14 +569,19 @@ class _EventView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 ValuesTable(
-                  rows: [for (final tag in tags) (tag.first, tag.sublist(1))],
+                  rows: [
+                    for (final tag in tags)
+                      if (controller.removesClientTag && isClientTag(tag))
+                        ValuesRow(
+                          tag.first,
+                          tag.sublist(1),
+                          isStruck: true,
+                          note: l10n.clientTagRemoved,
+                        )
+                      else
+                        ValuesRow(tag.first, tag.sublist(1)),
+                  ],
                   valueStyle: monospace,
-                  struckRows: {
-                    if (controller.removesClientTag)
-                      for (final (i, tag) in tags.indexed)
-                        if (isClientTag(tag)) i,
-                  },
-                  struckNote: l10n.clientTagRemoved,
                 ),
                 if (controller.canChangeClientTag && app != null)
                   Padding(
@@ -555,11 +603,14 @@ class _EventView extends StatelessWidget {
     );
   }
 
-  /// Kind3Widget shows the `p` tags as the follows added and removed, and
-  /// _VanishRelays the `relay` tags.
-  static bool _isShownApart(int? kind, String tagName) =>
-      switch ((kind, tagName)) {
-        (3, 'p') || (62, 'relay') => true,
+  /// Kind3Widget shows the `p` tags as the follows added and removed, unless
+  /// they cannot be compared, and _VanishRelays the `relay` tags.
+  bool _isShownApart(String tagName) =>
+      switch ((controller.eventKind, tagName)) {
+        (3, 'p') =>
+          controller.comparesFollows &&
+              controller.currentLookup is! EventUnavailable,
+        (62, 'relay') => true,
         _ => false,
       };
 }
@@ -604,14 +655,29 @@ class _Details extends StatelessWidget {
           ),
         ),
       if (createdAt != null)
-        (l10n.createdAt, Text(dateFormat.format(createdAt))),
+        (
+          l10n.createdAt,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(dateFormat.format(createdAt)),
+              if (controller.eventDateGap case final gap?)
+                Text(
+                  gap.isNegative
+                      ? l10n.eventDatedBeforeRequest
+                      : l10n.eventDatedAfterRequest,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+            ],
+          ),
+        ),
       if (id != null)
         (
           l10n.eventId,
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(id, style: monospace),
+              _EventId(controller: controller, id: id),
               if (nonce != null)
                 _ProofOfWork(bits: leadingZeroBits(id), target: target),
             ],
@@ -670,6 +736,44 @@ class _DecisionView extends StatelessWidget {
         ),
         if (decision.rule case final rule? when RuleDetails.hasDetails(rule))
           RuleDetails(rule: rule, userPubkey: userPubkey),
+      ],
+    );
+  }
+}
+
+/// The id of the event, cut in the middle, whole in its tooltip and when
+/// copied.
+class _EventId extends StatelessWidget {
+  final RequestController controller;
+  final String id;
+
+  const _EventId({required this.controller, required this.id});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      children: [
+        Flexible(
+          child: Tooltip(
+            message: id,
+            child: Text(
+              '${id.substring(0, 8)}...${id.substring(id.length - 8)}',
+              style: monospace,
+            ),
+          ),
+        ),
+        SizedBox(width: 4),
+        IconButton(
+          visualDensity: VisualDensity.compact,
+          iconSize: 18,
+          tooltip: l10n.copyEventId,
+          onPressed: () {
+            controller.copyEventId();
+            announce(l10n.copied, context);
+          },
+          icon: Icon(controller.isIdCopied ? Icons.check : Icons.copy),
+        ),
       ],
     );
   }

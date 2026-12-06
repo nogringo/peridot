@@ -518,5 +518,15 @@
   "allRelays": "Alle Relays",
   "vanishConfirmTitle": "Ihr Konto löschen?",
   "erase": "Löschen",
-  "removeAccountApps": "{count, plural, =1{1 verbundene App und ihre Aktivität werden ebenfalls entfernt.} other{{count} verbundene Apps und ihre Aktivität werden ebenfalls entfernt.}}"
+  "removeAccountApps": "{count, plural, =1{1 verbundene App und ihre Aktivität werden ebenfalls entfernt.} other{{count} verbundene Apps und ihre Aktivität werden ebenfalls entfernt.}}",
+
+  "emptyValue": "leer",
+  "profileComparedDescription": "Verglichen mit dem aktuellen Profil des Kontos",
+  "profileNotCompared": "Das aktuelle Profil des Kontos konnte nicht geladen werden, um die Änderungen zu zeigen",
+  "fieldErasedWhenSigned": "Beim Signieren gelöscht",
+  "unchangedFields": "{count, plural, =1{1 unverändertes Feld} other{{count} unveränderte Felder}}",
+  "noProfileChanges": "Keine Änderungen am Profil",
+  "eventDatedBeforeRequest": "Mehr als eine Stunde vor Eingang der Anfrage datiert",
+  "eventDatedAfterRequest": "Mehr als eine Stunde nach Eingang der Anfrage datiert",
+  "copyEventId": "ID kopieren"
 }

@@ -518,5 +518,15 @@
   "allRelays": "Tutti i relay",
   "vanishConfirmTitle": "Cancellare il tuo account?",
   "erase": "Cancella",
-  "removeAccountApps": "{count, plural, =1{Verranno rimosse anche 1 app collegata e la sua attività.} other{Verranno rimosse anche {count} app collegate e la loro attività.}}"
+  "removeAccountApps": "{count, plural, =1{Verranno rimosse anche 1 app collegata e la sua attività.} other{Verranno rimosse anche {count} app collegate e la loro attività.}}",
+
+  "emptyValue": "vuoto",
+  "profileComparedDescription": "Confrontato con il profilo attuale dell'account",
+  "profileNotCompared": "Impossibile caricare il profilo attuale dell'account per mostrare cosa cambia",
+  "fieldErasedWhenSigned": "Cancellato alla firma",
+  "unchangedFields": "{count, plural, =1{1 campo invariato} other{{count} campi invariati}}",
+  "noProfileChanges": "Nessuna modifica al profilo",
+  "eventDatedBeforeRequest": "Datato più di un'ora prima dell'arrivo della richiesta",
+  "eventDatedAfterRequest": "Datato più di un'ora dopo l'arrivo della richiesta",
+  "copyEventId": "Copia ID"
 }

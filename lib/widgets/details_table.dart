@@ -13,6 +13,10 @@ class DetailsTable extends StatelessWidget {
     );
     return Table(
       columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+      // a value taller than its text, such as one with a button, keeps its
+      // text in line with the label
+      defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
         for (final (i, (label, value)) in rows.indexed)
           TableRow(

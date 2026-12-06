@@ -518,5 +518,15 @@
   "allRelays": "Tous les relais",
   "vanishConfirmTitle": "Effacer votre compte ?",
   "erase": "Effacer",
-  "removeAccountApps": "{count, plural, =1{1 application connectée et son activité seront aussi supprimées.} other{{count} applications connectées et leur activité seront aussi supprimées.}}"
+  "removeAccountApps": "{count, plural, =1{1 application connectée et son activité seront aussi supprimées.} other{{count} applications connectées et leur activité seront aussi supprimées.}}",
+
+  "emptyValue": "vide",
+  "profileComparedDescription": "Comparé au profil actuel du compte",
+  "profileNotCompared": "Le profil actuel du compte n'a pas pu être chargé pour montrer ce qui change",
+  "fieldErasedWhenSigned": "Effacé à la signature",
+  "unchangedFields": "{count, plural, =1{1 champ inchangé} other{{count} champs inchangés}}",
+  "noProfileChanges": "Aucun changement dans le profil",
+  "eventDatedBeforeRequest": "Daté de plus d'une heure avant l'arrivée de la requête",
+  "eventDatedAfterRequest": "Daté de plus d'une heure après l'arrivée de la requête",
+  "copyEventId": "Copier l'ID"
 }

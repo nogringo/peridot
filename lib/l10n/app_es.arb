@@ -518,5 +518,15 @@
   "allRelays": "Todos los relés",
   "vanishConfirmTitle": "¿Borrar tu cuenta?",
   "erase": "Borrar",
-  "removeAccountApps": "{count, plural, =1{También se eliminarán 1 aplicación conectada y su actividad.} other{También se eliminarán {count} aplicaciones conectadas y su actividad.}}"
+  "removeAccountApps": "{count, plural, =1{También se eliminarán 1 aplicación conectada y su actividad.} other{También se eliminarán {count} aplicaciones conectadas y su actividad.}}",
+
+  "emptyValue": "vacío",
+  "profileComparedDescription": "Comparado con el perfil actual de la cuenta",
+  "profileNotCompared": "No se pudo cargar el perfil actual de la cuenta para mostrar lo que cambia",
+  "fieldErasedWhenSigned": "Se borra al firmar",
+  "unchangedFields": "{count, plural, =1{1 campo sin cambios} other{{count} campos sin cambios}}",
+  "noProfileChanges": "No hay cambios en el perfil",
+  "eventDatedBeforeRequest": "Fechado más de una hora antes de que llegara la solicitud",
+  "eventDatedAfterRequest": "Fechado más de una hora después de que llegara la solicitud",
+  "copyEventId": "Copiar ID"
 }
