@@ -15,8 +15,9 @@ final user = Bip340.generateKeyPair().publicKey;
 final named = Bip340.generateKeyPair().publicKey;
 final unnamed = Bip340.generateKeyPair().publicKey;
 
-String? nameOf(String appPubkey) =>
-    repository.bunker.apps.firstWhere((a) => a.appPubkey == appPubkey).name;
+String? nameOf(String appPubkey) => repository.bunker.apps
+    .firstWhere((a) => a.nip46.appPubkey == appPubkey)
+    .name;
 
 Future<void> pumpManageApp(WidgetTester tester, String appPubkey) async {
   // As loadApp does, but from the test body: its fake async zone gets the events.
@@ -24,7 +25,7 @@ Future<void> pumpManageApp(WidgetTester tester, String appPubkey) async {
   addTearDown(changes.cancel);
   await tester.pumpWidget(
     testApp(
-      ManageAppPage(appId: App.idOf(appPubkey, 'bunker')),
+      ManageAppPage(appId: Nip46Connection.idOf(appPubkey, 'bunker')),
       repository: repository,
     ),
   );

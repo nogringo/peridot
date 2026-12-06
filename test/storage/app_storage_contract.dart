@@ -28,7 +28,7 @@ BunkerRequest request(
   date: DateTime(2026, 1, 1, 0, minute),
 );
 
-String appIdOf(String appPubkey) => App.idOf(appPubkey, 'bunker');
+String appIdOf(String appPubkey) => Nip46Connection.idOf(appPubkey, 'bunker');
 
 List<String> idsOf(List<BunkerRequest> requests) => [
   for (final request in requests) request.originalRequest.id,
@@ -250,7 +250,7 @@ void appStorageContract(Future<AppStorage> Function() open) {
     await storage.putRequest(request('req1'));
     await storage.putRequest(request('req1', bunkerPubkey: 'other'));
 
-    final other = RequestQuery(appId: App.idOf('app1', 'other'));
+    final other = RequestQuery(appId: Nip46Connection.idOf('app1', 'other'));
     expect(await storage.countRequests(other), 1);
     expect(
       (await storage.findRequests(other)).single.originalRequest.bunkerPubkey,
@@ -367,11 +367,13 @@ void appStorageContract(Future<AppStorage> Function() open) {
 
 /// An app that also takes the requests sent to the key of its account.
 final listeningApp = App(
-  appPubkey: 'app1',
-  bunkerPubkey: 'bunker1',
+  connection: Nip46Connection(
+    appPubkey: 'app1',
+    bunkerPubkey: 'bunker1',
+    relays: const [],
+    listenOnUserPubkey: true,
+  ),
   userPubkey: 'user1',
-  relays: const [],
-  listenOnUserPubkey: true,
 );
 
 /// A request as version 1 kept it, without its app.

@@ -19,7 +19,12 @@ class AppAvatar extends StatelessWidget {
         final image = repository.appImages[app.id];
         return CirclePicture(
           image: image == null ? null : MemoryImage(image),
-          placeholder: PubkeyPlaceholder(pubkey: app.appPubkey, name: app.name),
+          placeholder: PubkeyPlaceholder(
+            pubkey: switch (app.connection) {
+              Nip46Connection(:final appPubkey) => appPubkey,
+            },
+            name: app.name,
+          ),
         );
       },
     );

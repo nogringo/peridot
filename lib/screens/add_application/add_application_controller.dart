@@ -62,10 +62,9 @@ class AddApplicationController extends Controller {
   }
 
   void _reloadApp() {
-    final bunkerPubkey = app?.bunkerPubkey;
-    app = repository.bunker.apps
-        .where((app) => app.bunkerPubkey == bunkerPubkey)
-        .firstOrNull;
+    if (app case final current?) {
+      app = repository.bunker.appWithId(current.id);
+    }
   }
 
   void copyBunkerUrl() {

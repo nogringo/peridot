@@ -6,10 +6,12 @@ import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
+import '../helpers/fixtures.dart';
+
 final l10n = AppLocalizationsEn();
 final forAnHour = l10n.ruleFor(l10n.durationHours(1));
 
-App appWith(List<Rule> rules) => App(
+App appWith(List<Rule> rules) => nip46App(
   appPubkey: 'app',
   bunkerPubkey: 'bunker',
   userPubkey: 'user',

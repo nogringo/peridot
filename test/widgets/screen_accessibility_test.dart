@@ -1168,7 +1168,7 @@ void main() {
       );
       final controller = ManageAppController(
         repository,
-        App.idOf('app1', 'bunker'),
+        Nip46Connection.idOf('app1', 'bunker'),
       );
       await tester.pumpWidget(
         testApp(

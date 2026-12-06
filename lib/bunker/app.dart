@@ -1,3 +1,4 @@
+import 'package:peridot/bunker/app_connection.dart';
 import 'package:peridot/bunker/decision.dart';
 import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/rule.dart';
@@ -36,28 +37,27 @@ enum AuthorisationMode {
   };
 }
 
-/// The app of [apps] that a request from [appPubkey] to [bunkerPubkey] is for.
+/// The app of [apps] that a NIP-46 request from [appPubkey] to [bunkerPubkey]
+/// is for.
 App? appOf(Iterable<App> apps, String appPubkey, String bunkerPubkey) => apps
     .where(
-      (app) =>
-          app.appPubkey == appPubkey &&
-          (app.bunkerPubkey == bunkerPubkey ||
-              (app.listenOnUserPubkey && app.userPubkey == bunkerPubkey)),
+      (app) => switch (app.connection) {
+        final Nip46Connection connection =>
+          connection.appPubkey == appPubkey &&
+              (connection.bunkerPubkey == bunkerPubkey ||
+                  (connection.listenOnUserPubkey &&
+                      app.userPubkey == bunkerPubkey)),
+      },
     )
     .firstOrNull;
 
 /// A connected app. It cannot change: give a [copyWith] to the `updateApp` of
 /// the bunker.
 class App {
-  final String appPubkey;
-  final String bunkerPubkey;
+  final AppConnection connection;
 
-  /// Tells apps apart, which [appPubkey] alone does not: a client can connect
-  /// twice with the same key.
-  String get id => idOf(appPubkey, bunkerPubkey);
-
-  static String idOf(String appPubkey, String bunkerPubkey) =>
-      '$appPubkey-$bunkerPubkey';
+  /// Tells apps apart, see [AppConnection.id].
+  String get id => connection.id;
 
   final String userPubkey;
   final String? name;
@@ -68,75 +68,49 @@ class App {
   /// A small picture of the app, as the app gave it: only for display.
   final String? image;
 
-  final List<String> relays;
-
-  /// The relays the app used before [relays] changed. The bunker keeps
-  /// listening and answering there until the app sends `switch_relays`.
-  final List<String> previousRelays;
-
   /// See [decide]. The bunker keeps one rule for each set of conditions.
   final List<Rule> rules;
   final bool isEnabled;
   final bool removeClientTag;
 
-  /// Also takes the requests sent to [userPubkey] instead of [bunkerPubkey],
-  /// for the clients that address the wrong key. The relays of the app then
-  /// see the user pubkey in the bunker REQ.
-  final bool listenOnUserPubkey;
-
   App({
-    required this.appPubkey,
-    required this.bunkerPubkey,
+    required this.connection,
     required this.userPubkey,
     this.name,
     this.url,
     this.image,
-    required List<String> relays,
-    List<String> previousRelays = const [],
     List<Rule> rules = const [],
     this.isEnabled = false,
     this.removeClientTag = false,
-    this.listenOnUserPubkey = false,
-  }) : relays = List.unmodifiable(relays),
-       previousRelays = List.unmodifiable(previousRelays),
-       rules = List.unmodifiable(rules);
+  }) : rules = List.unmodifiable(rules);
 
-  /// [appPubkey] and [bunkerPubkey] stay, since the bunker tells its apps apart
-  /// by them. [userPubkey] moves the app to another account. The bunker sets
-  /// [previousRelays] itself.
+  /// A new [connection] keeps the [id], since the bunker tells its apps apart
+  /// by it. [userPubkey] moves the app to another account.
   App copyWith({
+    AppConnection? connection,
     String? userPubkey,
     String? name,
-    List<String>? relays,
     List<Rule>? rules,
     bool? isEnabled,
     bool? removeClientTag,
-    bool? listenOnUserPubkey,
   }) => App(
-    appPubkey: appPubkey,
-    bunkerPubkey: bunkerPubkey,
+    connection: connection ?? this.connection,
     userPubkey: userPubkey ?? this.userPubkey,
     name: name ?? this.name,
     url: url,
     image: image,
-    relays: relays ?? this.relays,
-    previousRelays: previousRelays,
     rules: rules ?? this.rules,
     isEnabled: isEnabled ?? this.isEnabled,
     removeClientTag: removeClientTag ?? this.removeClientTag,
-    listenOnUserPubkey: listenOnUserPubkey ?? this.listenOnUserPubkey,
   );
 
   factory App.fromJson(Map<String, dynamic> json) {
     final app = App(
-      appPubkey: json['appPubkey'],
-      bunkerPubkey: json['bunkerPubkey'],
+      connection: AppConnection.fromJson(json),
       userPubkey: json['userPubkey'],
       name: json['name'],
       url: json['url'],
       image: json['image'],
-      relays: List<String>.from(json['relays']),
-      previousRelays: List<String>.from(json['previousRelays'] ?? const []),
       rules: switch (json) {
         {'rules': final List rules} => [
           for (final rule in rules) Rule.fromJson(rule),
@@ -155,7 +129,6 @@ class App {
       },
       isEnabled: json['isEnabled'] as bool? ?? false,
       removeClientTag: json['removeClientTag'] as bool? ?? false,
-      listenOnUserPubkey: json['listenOnUserPubkey'] as bool? ?? false,
     );
     return switch (json['authorisationMode']) {
       final String mode => app.withMissingRules(
@@ -167,18 +140,14 @@ class App {
 
   Map<String, dynamic> toJson() {
     return {
-      'appPubkey': appPubkey,
-      'bunkerPubkey': bunkerPubkey,
+      ...connection.toJson(),
       'userPubkey': userPubkey,
       'name': name,
       'url': url,
       'image': image,
-      'relays': relays,
-      'previousRelays': previousRelays,
       'rules': [for (final rule in rules) rule.toJson()],
       'isEnabled': isEnabled,
       'removeClientTag': removeClientTag,
-      'listenOnUserPubkey': listenOnUserPubkey,
     };
   }
 

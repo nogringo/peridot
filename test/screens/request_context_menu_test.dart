@@ -140,7 +140,7 @@ void main() {
     await putRequest(tester, request(BunkerRequestStatus.blocked));
     await tester.pumpWidget(
       testApp(
-        AppActivityPage(appId: App.idOf(alpha, 'bunker')),
+        AppActivityPage(appId: Nip46Connection.idOf(alpha, 'bunker')),
         repository: repository,
       ),
     );

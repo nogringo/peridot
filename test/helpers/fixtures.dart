@@ -106,7 +106,7 @@ App app({
   String? name,
   String? image,
 }) {
-  return App(
+  return nip46App(
     appPubkey: appPubkey,
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
@@ -114,5 +114,47 @@ App app({
     image: image,
     relays: ['wss://relay.example.com'],
     rules: [Rule(method: 'ping')],
+  );
+}
+
+/// An app connected over relays.
+App nip46App({
+  required String appPubkey,
+  required String bunkerPubkey,
+  required String userPubkey,
+  required List<String> relays,
+  List<String> previousRelays = const [],
+  bool listenOnUserPubkey = false,
+  String? name,
+  String? url,
+  String? image,
+  List<Rule> rules = const [],
+  bool isEnabled = false,
+  bool removeClientTag = false,
+}) => App(
+  connection: Nip46Connection(
+    appPubkey: appPubkey,
+    bunkerPubkey: bunkerPubkey,
+    relays: relays,
+    previousRelays: previousRelays,
+    listenOnUserPubkey: listenOnUserPubkey,
+  ),
+  userPubkey: userPubkey,
+  name: name,
+  url: url,
+  image: image,
+  rules: rules,
+  isEnabled: isEnabled,
+  removeClientTag: removeClientTag,
+);
+
+extension Nip46App on App {
+  Nip46Connection get nip46 => connection as Nip46Connection;
+
+  App withNip46({List<String>? relays, bool? listenOnUserPubkey}) => copyWith(
+    connection: nip46.copyWith(
+      relays: relays,
+      listenOnUserPubkey: listenOnUserPubkey,
+    ),
   );
 }

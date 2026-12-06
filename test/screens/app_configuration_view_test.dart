@@ -28,7 +28,7 @@ Future<void> pumpView(
   ThemeData? theme,
 }) async {
   setBunkerApps(repository, [
-    App(
+    nip46App(
       appPubkey: 'app',
       bunkerPubkey: 'bunker',
       userPubkey: user.publicKey,

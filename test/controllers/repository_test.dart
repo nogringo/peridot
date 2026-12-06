@@ -173,7 +173,9 @@ void main() {
         app(appPubkey: 'app1', bunkerPubkey: 'bunker1', name: 'Coracle'),
       ]);
       repository.bunker.defaultBunkerRelays.add('wss://relay.example.com');
-      repository.appLastUsed = {App.idOf('app1', 'bunker1'): 1700000000000};
+      repository.appLastUsed = {
+        Nip46Connection.idOf('app1', 'bunker1'): 1700000000000,
+      };
       await repository.saveBunkerState();
       await repository.saveAppLastUsed();
 
@@ -183,14 +185,14 @@ void main() {
 
       expect(restored.usersPubkeys, {keyPair.publicKey});
       expect(restored.appLastUsed, {
-        App.idOf('app1', 'bunker1'): 1700000000000,
+        Nip46Connection.idOf('app1', 'bunker1'): 1700000000000,
       });
       expect(restored.bunker.privateKeys, [keyPair.privateKey]);
       expect(restored.bunker.defaultBunkerRelays, ['wss://relay.example.com']);
       expect(restored.bunker.apps, hasLength(1));
       final restoredApp = restored.bunker.apps.single;
-      expect(restoredApp.appPubkey, 'app1');
-      expect(restoredApp.bunkerPubkey, 'bunker1');
+      expect(restoredApp.nip46.appPubkey, 'app1');
+      expect(restoredApp.nip46.bunkerPubkey, 'bunker1');
       expect(restoredApp.name, 'Coracle');
       expect(restoredApp.rules, [Rule(method: 'ping')]);
     });
@@ -437,7 +439,7 @@ void main() {
         quota: (count: 5, period: QuotaPeriod.hour),
       );
       setBunkerApps(repository, [
-        App(
+        nip46App(
           appPubkey: 'app1',
           bunkerPubkey: 'bunker',
           userPubkey: 'user',

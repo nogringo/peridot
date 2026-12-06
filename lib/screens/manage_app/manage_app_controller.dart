@@ -79,9 +79,19 @@ class ManageAppController extends Controller {
   }
 
   void listenOnUserPubkeyChange(bool value) {
-    repository.bunker.updateApp(app!.copyWith(listenOnUserPubkey: value));
+    final app = this.app!;
+    repository.bunker.updateApp(
+      app.copyWith(connection: _listeningOnUserPubkey(app.connection, value)),
+    );
     update();
   }
+
+  static AppConnection _listeningOnUserPubkey(
+    AppConnection connection,
+    bool value,
+  ) => switch (connection) {
+    Nip46Connection() => connection.copyWith(listenOnUserPubkey: value),
+  };
 
   void openSwitchAccountDialog(BuildContext context) {
     showDialog(
@@ -100,13 +110,16 @@ class ManageAppController extends Controller {
       !repository.signerAccounts.containsKey(app?.userPubkey);
 
   void switchAccount(BuildContext context) {
+    final app = this.app!;
     final isSignerAccount = repository.signerAccounts.containsKey(
       selectedPubkey,
     );
     repository.bunker.updateApp(
-      app!.copyWith(
+      app.copyWith(
         userPubkey: selectedPubkey,
-        listenOnUserPubkey: isSignerAccount ? false : null,
+        connection: isSignerAccount
+            ? _listeningOnUserPubkey(app.connection, false)
+            : null,
       ),
     );
     update();

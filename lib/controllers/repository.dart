@@ -190,13 +190,18 @@ class Repository extends Controller {
     if (settings[SettingKeys.appLastUsed] case final Map lastUsed) {
       appLastUsed = {
         for (final app in bunker.apps)
-          // saved by app pubkey before apps had an id
-          if ((lastUsed[app.id] ?? lastUsed[app.appPubkey]) case final int time)
+          if ((lastUsed[app.id] ?? lastUsed[_idBeforeAppIds(app)])
+              case final int time)
             app.id: time,
       };
     }
     await _restoreRuleUses();
   }
+
+  /// What [appLastUsed] was saved by before apps had an id.
+  static String _idBeforeAppIds(App app) => switch (app.connection) {
+    Nip46Connection(:final appPubkey) => appPubkey,
+  };
 
   /// Gives the bunker the requests that the rules with a quota allowed in
   /// their last period, which it forgot when it stopped.

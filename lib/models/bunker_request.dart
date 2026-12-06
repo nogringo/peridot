@@ -54,7 +54,10 @@ class BunkerRequest {
     this.signedId,
   }) : appId =
            appId ??
-           App.idOf(originalRequest.appPubkey, originalRequest.bunkerPubkey),
+           Nip46Connection.idOf(
+             originalRequest.appPubkey,
+             originalRequest.bunkerPubkey,
+           ),
        date = date ?? DateTime.now();
 
   /// [apps] find the app of a request saved before the log kept it.

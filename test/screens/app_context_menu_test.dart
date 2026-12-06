@@ -16,8 +16,9 @@ final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
 
-App? findApp(String appPubkey) =>
-    repository.bunker.apps.where((a) => a.appPubkey == appPubkey).firstOrNull;
+App? findApp(String appPubkey) => repository.bunker.apps
+    .where((a) => a.nip46.appPubkey == appPubkey)
+    .firstOrNull;
 
 Future<void> pumpApplications(WidgetTester tester) async {
   final controller = HomeController(repository);

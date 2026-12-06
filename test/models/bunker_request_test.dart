@@ -111,18 +111,18 @@ void main() {
     test('keeps the app it came to', () {
       final original = BunkerRequest(
         originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),
-        appId: App.idOf('app', 'bunker1'),
+        appId: Nip46Connection.idOf('app', 'bunker1'),
       );
 
       final decoded = BunkerRequest.fromJson(
         jsonDecode(jsonEncode(original.toJson())),
       );
 
-      expect(decoded.appId, App.idOf('app', 'bunker1'));
+      expect(decoded.appId, Nip46Connection.idOf('app', 'bunker1'));
     });
 
     test('finds the app of a request saved before the log kept it', () {
-      final listening = App(
+      final listening = nip46App(
         appPubkey: 'app',
         bunkerPubkey: 'bunker1',
         userPubkey: 'user1',
@@ -133,7 +133,10 @@ void main() {
         originalRequest: nip46Request(id: 'r1', bunkerPubkey: 'user1'),
       ).toJson()..remove('appId');
 
-      expect(BunkerRequest.fromJson(json).appId, App.idOf('app', 'user1'));
+      expect(
+        BunkerRequest.fromJson(json).appId,
+        Nip46Connection.idOf('app', 'user1'),
+      );
       expect(
         BunkerRequest.fromJson(json, apps: [listening]).appId,
         listening.id,

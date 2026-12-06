@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/bunker/app.dart';
+import 'package:peridot/bunker/app_connection.dart';
 import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/nip46_parser.dart';
 import 'package:peridot/bunker/nip46_request.dart';
@@ -149,18 +150,19 @@ class Nip46Transport {
   // Each relay only learns the pubkeys of the apps that use it
   Map<RelayUrl, Set<String>> _signingPubkeysByRelay() {
     final pubkeysByRelay = <RelayUrl, Set<String>>{};
-    for (final app in _apps) {
-      for (final relay in _appRelays(app)) {
+    for (final App(:connection, :userPubkey) in _apps) {
+      if (connection is! Nip46Connection) continue;
+      for (final relay in _relaysOf(connection)) {
         final pubkeys = pubkeysByRelay.putIfAbsent(relay, () => {});
-        pubkeys.add(app.bunkerPubkey);
-        if (app.listenOnUserPubkey) pubkeys.add(app.userPubkey);
+        pubkeys.add(connection.bunkerPubkey);
+        if (connection.listenOnUserPubkey) pubkeys.add(userPubkey);
       }
     }
     return pubkeysByRelay;
   }
 
-  static Set<RelayUrl> _appRelays(App app) =>
-      relayUrls([...app.relays, ...app.previousRelays]).toSet();
+  static Set<RelayUrl> _relaysOf(Nip46Connection connection) =>
+      relayUrls([...connection.relays, ...connection.previousRelays]).toSet();
 
   // dostr_core does not deduplicate: a request sent to several relays arrives once per relay
   Stream<Nip01Event> _newEvents(RelayReq req) =>
@@ -184,14 +186,15 @@ class Nip46Transport {
     if (message == null) return;
 
     final app = appOf(_apps, message.appPubkey, message.bunkerPubkey);
-    if (app == null) return;
+    final connection = app?.connection;
+    if (app == null || connection is! Nip46Connection) return;
 
     final Nip46Request request;
     try {
       request = toNip46Request(message);
     } on FormatException catch (e) {
       await _send(
-        app: app,
+        connection,
         bunkerPubkey: message.bunkerPubkey,
         requestId: message.id,
         useNip44: message.useNip44,
@@ -202,14 +205,15 @@ class Nip46Transport {
     await _onRequest(request, app);
   }
 
-  /// Answers [request] of [app], with a [result] or an [error].
+  /// Answers [request] of the app of [connection], with a [result] or an
+  /// [error].
   Future<void> respond(
-    Nip46Request request, {
-    required App app,
+    Nip46Request request,
+    Nip46Connection connection, {
     String? result,
     String? error,
   }) => _send(
-    app: app,
+    connection,
     bunkerPubkey: request.bunkerPubkey,
     requestId: request.id,
     useNip44: request.useNip44,
@@ -217,18 +221,19 @@ class Nip46Transport {
     error: error,
   );
 
-  /// Tells [app] that it is connected, with the [secret] of its
-  /// `nostrconnect://` link.
-  Future<void> sendConnectSecret(App app, String secret) => _send(
-    app: app,
-    bunkerPubkey: app.bunkerPubkey,
-    requestId: generateSecret(),
-    useNip44: true,
-    result: secret,
-  );
+  /// Tells the app of [connection] that it is connected, with the [secret] of
+  /// its `nostrconnect://` link.
+  Future<void> sendConnectSecret(Nip46Connection connection, String secret) =>
+      _send(
+        connection,
+        bunkerPubkey: connection.bunkerPubkey,
+        requestId: generateSecret(),
+        useNip44: true,
+        result: secret,
+      );
 
-  Future<void> _send({
-    required App app,
+  Future<void> _send(
+    Nip46Connection connection, {
     required String bunkerPubkey,
     required String requestId,
     required bool useNip44,
@@ -248,13 +253,13 @@ class Nip46Transport {
     if (useNip44) {
       content = await bunkerSigner.encryptNip44(
         plaintext: response,
-        recipientPubkey: app.appPubkey,
+        recipientPubkey: connection.appPubkey,
       );
     } else {
       // ignore: deprecated_member_use
       content = await bunkerSigner.encryptNip04(
         plaintext: response,
-        recipientPubkey: app.appPubkey,
+        recipientPubkey: connection.appPubkey,
       );
     }
 
@@ -263,7 +268,7 @@ class Nip46Transport {
         pubkey: bunkerPubkey,
         kind: 24133,
         tags: [
-          ["p", app.appPubkey],
+          ["p", connection.appPubkey],
         ],
         content: content,
       ),
@@ -271,16 +276,20 @@ class Nip46Transport {
 
     if (_disposed) return;
     // Not awaited: the slowest relay would hold the request pending up to the publish timeout.
-    _relayPublishes.publish(responseEvent, relays: _appRelays(app));
+    _relayPublishes.publish(responseEvent, relays: _relaysOf(connection));
   }
 
   /// Waits for the first app that connects with [bunkerUrl], whose key is in
-  /// [bunkerSigner]. [addApp] adds it to the bunker from its `connect`, then
-  /// [onConnected] gets it. Until then, [cancelBunkerUrl] revokes the url.
+  /// [bunkerSigner]. [addApp] adds it to the bunker, then [onConnected] gets
+  /// it. Until then, [cancelBunkerUrl] revokes the url.
   void awaitApp(
     BunkerUrl bunkerUrl, {
     required NostrSigner bunkerSigner,
-    required App Function(Nip46Message connect) addApp,
+    required App Function(
+      Nip46Connection connection,
+      ({String? name, String? url, String? image}) metadata,
+    )
+    addApp,
     void Function(App app)? onConnected,
   }) {
     final url = bunkerUrl.url;
@@ -307,9 +316,14 @@ class Nip46Transport {
       if (_pendingBunkerUrls.remove(url) == null) return;
       unawaited(req.close());
 
-      final app = addApp(message);
+      final connection = Nip46Connection(
+        appPubkey: message.appPubkey,
+        bunkerPubkey: bunkerPubkey,
+        relays: bunkerUrl.relays,
+      );
+      final app = addApp(connection, connectClientMetadata(message.params));
       _send(
-        app: app,
+        connection,
         bunkerPubkey: bunkerPubkey,
         requestId: message.id,
         useNip44: message.useNip44,
@@ -342,7 +356,3 @@ class Nip46Transport {
     ]);
   }
 }
-
-/// Those of [urls] that are relay urls, normalized.
-Iterable<RelayUrl> relayUrls(Iterable<String> urls) =>
-    urls.map(RelayUrl.tryParse).nonNulls;

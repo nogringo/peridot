@@ -19,7 +19,7 @@ import '../helpers/test_app.dart';
 final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
-final alphaId = App.idOf(alpha, 'bunker');
+final alphaId = Nip46Connection.idOf(alpha, 'bunker');
 
 Future<void> putRequests(WidgetTester tester) async {
   final requests = [

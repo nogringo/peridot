@@ -4,15 +4,16 @@ import 'dart:convert';
 
 import 'package:dostr_core/dostr_core.dart';
 import 'package:peridot/bunker/app.dart';
+import 'package:peridot/bunker/app_connection.dart';
 import 'package:peridot/bunker/bunker_url.dart';
 import 'package:peridot/bunker/decision.dart';
-import 'package:peridot/bunker/nip46_parser.dart';
 import 'package:peridot/bunker/nip46_request.dart';
 import 'package:peridot/bunker/nip46_transport.dart';
 import 'package:peridot/bunker/nostr_connect_url.dart';
 import 'package:peridot/bunker/rule.dart';
 
 export 'package:peridot/bunker/app.dart';
+export 'package:peridot/bunker/app_connection.dart';
 export 'package:peridot/bunker/bunker_url.dart';
 export 'package:peridot/bunker/decision.dart';
 export 'package:peridot/bunker/nip46_request.dart';
@@ -40,7 +41,7 @@ class Bunker {
 
   late final Nip46Transport _nip46;
 
-  // connected apps get the user pubkey once, even before being enabled, so their login completes
+  // the id of the connected apps that get the user pubkey once, even before being enabled, so their login completes
   final Set<String> _awaitingPublicKey = {};
 
   bool _disposed = false;
@@ -236,24 +237,19 @@ class Bunker {
   /// [addPrivateKey]. Throws an [ArgumentError] when [apps] already has it.
   void addApp(App app) {
     if (_indexOf(app) != -1) {
-      throw ArgumentError.value(
-        app.appPubkey,
-        'app',
-        'already added, see updateApp',
-      );
+      throw ArgumentError.value(app.id, 'app', 'already added, see updateApp');
     }
     _apps.add(app);
     _nip46.refresh();
     _changed();
   }
 
-  /// Replaces the app that has the [App.appPubkey] and [App.bunkerPubkey] of
-  /// [app], such as `bunker.updateApp(app.copyWith(name: 'Renamed'))`.
-  /// Resubscribes if what the app is listened to on changed, and emits
-  /// [changes].
+  /// Replaces the app that has the [App.id] of [app], such as
+  /// `bunker.updateApp(app.copyWith(name: 'Renamed'))`. Resubscribes if what
+  /// the app is listened to on changed, and emits [changes].
   ///
-  /// The relays it leaves go to [App.previousRelays], until the app sends
-  /// `switch_relays` and gets the new ones.
+  /// The relays it leaves go to [Nip46Connection.previousRelays], until the
+  /// app sends `switch_relays` and gets the new ones.
   ///
   /// Throws an [ArgumentError] when [App.userPubkey] moves to an account the
   /// bunker has no key for.
@@ -264,9 +260,11 @@ class Bunker {
     }
     _editApp(
       app,
-      (current) => app._withPreviousRelays(
-        _relaysLeft([...current.previousRelays, ...current.relays], app.relays),
-      ),
+      (current) => switch ((current.connection, app.connection)) {
+        (final Nip46Connection from, final Nip46Connection to) => app.copyWith(
+          connection: to.replacing(from),
+        ),
+      },
     );
   }
 
@@ -281,25 +279,27 @@ class Bunker {
     final index = _indexOf(app);
     if (index == -1) return;
     _apps.removeAt(index);
-    _awaitingPublicKey.remove(app.bunkerPubkey);
+    _awaitingPublicKey.remove(app.id);
     _ruleUses.remove(app.id);
 
-    final keyStillUsed =
-        app.bunkerPubkey == app.userPubkey ||
-        _apps.any(
-          (e) =>
-              e.bunkerPubkey == app.bunkerPubkey ||
-              e.userPubkey == app.bunkerPubkey,
-        );
-    if (!keyStillUsed) _forgetKey(app.bunkerPubkey);
+    if (app.connection case Nip46Connection(:final bunkerPubkey)
+        when bunkerPubkey != app.userPubkey && !_isKeyUsed(bunkerPubkey)) {
+      _forgetKey(bunkerPubkey);
+    }
 
     _nip46.refresh();
     _changed();
   }
 
-  int _indexOf(App app) => _apps.indexWhere(
-    (e) => e.appPubkey == app.appPubkey && e.bunkerPubkey == app.bunkerPubkey,
+  bool _isKeyUsed(String pubkey) => _apps.any(
+    (app) =>
+        app.userPubkey == pubkey ||
+        switch (app.connection) {
+          Nip46Connection(:final bunkerPubkey) => bunkerPubkey == pubkey,
+        },
   );
+
+  int _indexOf(App app) => _apps.indexWhere((e) => e.id == app.id);
 
   void _editApp(App app, App Function(App current) edit) {
     final index = _indexOf(app);
@@ -315,14 +315,6 @@ class Bunker {
 
   /// Stops answering the requests of [apps], until [start].
   Future<void> stop() => _nip46.stop();
-
-  static List<String> _relaysLeft(List<String> from, List<String> to) {
-    final kept = relayUrls(to).toSet();
-    return [
-      for (final relay in relayUrls(from).toSet())
-        if (!kept.contains(relay)) relay,
-    ];
-  }
 
   Future<void> _receive(Nip46Request request, App app) async {
     _emit(_receivedRequestsController, request);
@@ -461,9 +453,7 @@ class Bunker {
       switch (request.command) {
         // they only touch the session of the app, never the account
         Nip46Commands.switchRelays || Nip46Commands.logout => true,
-        Nip46Commands.getPublicKey => _awaitingPublicKey.remove(
-          app.bunkerPubkey,
-        ),
+        Nip46Commands.getPublicKey => _awaitingPublicKey.remove(app.id),
         _ => false,
       };
 
@@ -493,23 +483,47 @@ class Bunker {
       }
     }
 
-    await _nip46.respond(request, app: app, result: result, error: error);
+    await _respond(request, app, result: result, error: error);
     if (error != null) return;
 
     if (request.command == Nip46Commands.logout) {
       // NIP-46 acks a logout before the session goes
       removeApp(app);
-    } else if (request.command == Nip46Commands.switchRelays &&
-        app.previousRelays.isNotEmpty) {
-      // the app is now on the relays it was answered, whatever changed since
-      _editApp(
-        app,
-        (current) => current._withPreviousRelays(
-          _relaysLeft(app.relays, current.relays),
-        ),
-      );
+    } else if (request.command == Nip46Commands.switchRelays) {
+      _endRelaySwitch(app);
     }
     _emit(_processedRequestsController, (request: ran, decision: decision));
+  }
+
+  Future<void> _respond(
+    Nip46Request request,
+    App app, {
+    String? result,
+    String? error,
+  }) => switch (app.connection) {
+    final Nip46Connection connection => _nip46.respond(
+      request,
+      connection,
+      result: result,
+      error: error,
+    ),
+  };
+
+  /// [answered], as it was when its `switch_relays` got its relays, is now on
+  /// them, whatever changed since.
+  void _endRelaySwitch(App answered) {
+    if (answered.connection
+        case Nip46Connection(:final relays, :final previousRelays)
+        when previousRelays.isNotEmpty) {
+      _editApp(
+        answered,
+        (current) => switch (current.connection) {
+          final Nip46Connection connection => current.copyWith(
+            connection: connection.withAppMovedTo(relays),
+          ),
+        },
+      );
+    }
   }
 
   /// Answers [request], typically a pending one, with [error] instead of
@@ -523,7 +537,7 @@ class Bunker {
     if (app == null) return;
 
     _emit(_blockedRequestsController, (request: request, decision: decision));
-    await _nip46.respond(request, app: app, error: error);
+    await _respond(request, app, error: error);
   }
 
   /// The text the decryption [request] gives the app, without answering it.
@@ -571,7 +585,9 @@ class Bunker {
         return 'pong';
       case Nip46Commands.switchRelays:
         // a list even when nothing changed, where NIP-46 allows null, keeps the result a string
-        return jsonEncode(app.relays);
+        return jsonEncode(switch (app.connection) {
+          Nip46Connection(:final relays) => relays,
+        });
       case Nip46Commands.getPublicKey:
         return userSigner.publicKey;
       case Nip46Commands.signEvent:
@@ -625,11 +641,14 @@ class Bunker {
       _signerFactory.generateKeyPair().privateKey,
     );
 
-    final app = App(
+    final connection = Nip46Connection(
       appPubkey: nostrConnect.clientPubkey,
       bunkerPubkey: bunkerSigner.publicKey,
-      userPubkey: userPubkey,
       relays: nostrConnect.relays,
+    );
+    final app = App(
+      connection: connection,
+      userPubkey: userPubkey,
       rules: rules,
       name: appName ?? nostrConnect.name,
       url: nostrConnect.url,
@@ -637,12 +656,12 @@ class Bunker {
       isEnabled: enableApp,
     ).withMissingRules(_newAppRules);
     _apps.add(app);
-    _awaitingPublicKey.add(app.bunkerPubkey);
+    _awaitingPublicKey.add(app.id);
     // Opened before the connect response, so the first request of the app is not missed
     _nip46.refresh();
     _changed();
 
-    await _nip46.sendConnectSecret(app, nostrConnect.secret);
+    await _nip46.sendConnectSecret(connection, nostrConnect.secret);
 
     return app;
   }
@@ -670,22 +689,19 @@ class Bunker {
     _nip46.awaitApp(
       bunkerUrl,
       bunkerSigner: bunkerSigner,
-      addApp: (connect) {
-        final metadata = connectClientMetadata(connect.params);
+      addApp: (connection, metadata) {
         final app = App(
-          appPubkey: connect.appPubkey,
-          bunkerPubkey: bunkerPubkey,
+          connection: connection,
           userPubkey: userPubkey,
           name: appName ?? metadata.name,
           url: metadata.url,
           image: metadata.image,
-          relays: bunkerUrl.relays,
           rules: _newAppRules,
           isEnabled: enableApp,
         );
         _privateKeys[bunkerPubkey] = bunkerPrivateKey;
         _apps.add(app);
-        _awaitingPublicKey.add(bunkerPubkey);
+        _awaitingPublicKey.add(app.id);
         _nip46.refresh();
         _changed();
         return app;
@@ -751,21 +767,4 @@ class Bunker {
         if (!_externalSigners.contains(pubkey)) signer.dispose(),
     ]);
   }
-}
-
-extension on App {
-  App _withPreviousRelays(List<String> previousRelays) => App(
-    appPubkey: appPubkey,
-    bunkerPubkey: bunkerPubkey,
-    userPubkey: userPubkey,
-    name: name,
-    url: url,
-    image: image,
-    relays: relays,
-    previousRelays: previousRelays,
-    rules: rules,
-    isEnabled: isEnabled,
-    removeClientTag: removeClientTag,
-    listenOnUserPubkey: listenOnUserPubkey,
-  );
 }

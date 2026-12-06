@@ -51,7 +51,7 @@ Future<void> pumpPage(WidgetTester tester, {ThemeData? theme}) async {
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     testApp(
-      ManageAppPage(appId: App.idOf(alpha, 'bunker')),
+      ManageAppPage(appId: Nip46Connection.idOf(alpha, 'bunker')),
       theme: theme,
       repository: repository,
     ),
@@ -95,12 +95,12 @@ void main() {
 
     final controller = ManageAppController(
       repository,
-      App.idOf(alpha, 'other'),
+      Nip46Connection.idOf(alpha, 'other'),
     );
     addTearDown(controller.dispose);
     await pumpEventQueue();
 
-    expect(controller.app!.bunkerPubkey, 'other');
+    expect(controller.app!.nip46.bunkerPubkey, 'other');
     expect(controller.pendingCount, 1);
     expect(
       controller.pendingRequests.single.originalRequest.bunkerPubkey,

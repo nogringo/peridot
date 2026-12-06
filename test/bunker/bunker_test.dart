@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/utils/generate_secret.dart';
 
+import '../helpers/fixtures.dart';
 import 'mocks/mock_relay.dart';
 import 'mocks/spy_signer.dart';
 
@@ -237,7 +238,7 @@ void main() {
     bool removeClientTag = false,
     bool isEnabled = true,
     List<String>? relays,
-  }) => App(
+  }) => nip46App(
     appPubkey: appPubkey,
     bunkerPubkey: bunkerPubkey,
     userPubkey: userPubkey,
@@ -270,7 +271,7 @@ void main() {
       signerFactory: signerFactory,
     );
     bunker.start();
-    await waitForListening(app.bunkerPubkey, on: on);
+    await waitForListening(app.nip46.bunkerPubkey, on: on);
 
     return (bunker: bunker, app: app, appPrivateKey: appKeyPair.privateKey);
   }
@@ -626,7 +627,7 @@ void main() {
     final bunkerKeyPair = Bip340.generateKeyPair();
     final appKeyPair = Bip340.generateKeyPair();
 
-    final app = App(
+    final app = nip46App(
       appPubkey: appKeyPair.publicKey,
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
@@ -672,7 +673,7 @@ void main() {
     final bunkerKeyPair = Bip340.generateKeyPair();
     final appKeyPair = Bip340.generateKeyPair();
 
-    final app = App(
+    final app = nip46App(
       appPubkey: appKeyPair.publicKey,
       bunkerPubkey: bunkerKeyPair.publicKey,
       userPubkey: userKeyPair.publicKey,
@@ -708,7 +709,7 @@ void main() {
   });
 
   test("setRule replaces the rule with the same conditions", () async {
-    final app = App(
+    final app = nip46App(
       appPubkey: Bip340.generateKeyPair().publicKey,
       bunkerPubkey: Bip340.generateKeyPair().publicKey,
       userPubkey: Bip340.generateKeyPair().publicKey,
@@ -751,7 +752,7 @@ void main() {
   });
 
   test("removeRule lets the trust level decide again", () async {
-    final app = App(
+    final app = nip46App(
       appPubkey: Bip340.generateKeyPair().publicKey,
       bunkerPubkey: Bip340.generateKeyPair().publicKey,
       userPubkey: Bip340.generateKeyPair().publicKey,
@@ -1263,7 +1264,7 @@ void main() {
 
       final response = await sendRawNip46Request(
         appPrivateKey: clientKeyPair.privateKey,
-        bunkerPubkey: app.bunkerPubkey,
+        bunkerPubkey: app.nip46.bunkerPubkey,
         method: "sign_event",
         params: [
           jsonEncode({
@@ -1354,7 +1355,7 @@ void main() {
           appPubkey: Bip340.generateKeyPair().publicKey,
           bunkerPubkey: bunkerKeys[i].publicKey,
           userPubkey: userKeyPair.publicKey,
-        ).copyWith(relays: [relayUrls[i]]),
+        ).withNip46(relays: [relayUrls[i]]),
     ];
 
     final bunker = createBunker(
@@ -1374,7 +1375,7 @@ void main() {
       expect(listenedPubkeys(mockRelays[i]), equals([bunkerKeys[i].publicKey]));
     }
 
-    bunker.updateApp(apps[0].copyWith(listenOnUserPubkey: true));
+    bunker.updateApp(apps[0].withNip46(listenOnUserPubkey: true));
     await waitUntil(
       () => listenedPubkeys(mockRelays[0]).contains(userKeyPair.publicKey),
       "The bunker never listened to the user pubkey",
@@ -1409,7 +1410,7 @@ void main() {
 
     expect(await pingUserPubkey(), isNull);
 
-    bunker.updateApp(app.copyWith(listenOnUserPubkey: true));
+    bunker.updateApp(app.withNip46(listenOnUserPubkey: true));
     await waitUntil(
       () => mockRelays.every(
         (relay) => relay.activeFilters.any(
@@ -1894,7 +1895,7 @@ void main() {
 
     final response = await sendRawNip46Request(
       appPrivateKey: appPrivateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "switch_relays",
       params: [],
     );
@@ -1910,7 +1911,7 @@ void main() {
 
     final response = await sendRawNip46Request(
       appPrivateKey: appPrivateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "logout",
       params: [],
     );
@@ -1935,7 +1936,7 @@ void main() {
 
     final stranger = await sendRawNip46Request(
       appPrivateKey: Bip340.generateKeyPair().privateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "ping",
       params: [],
       timeout: const Duration(milliseconds: 500),
@@ -1945,7 +1946,7 @@ void main() {
 
     final known = await sendRawNip46Request(
       appPrivateKey: appPrivateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "ping",
       params: [],
     );
@@ -1958,7 +1959,7 @@ void main() {
 
     final response = await sendRawNip46Request(
       appPrivateKey: appPrivateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "sign_event",
       params: [
         {"kind": 1, "content": "Hello", "tags": [], "created_at": 1700000000},
@@ -2082,7 +2083,7 @@ void main() {
   });
 
   test("An app keeps its url and image when changed and saved", () {
-    final app = App(
+    final app = nip46App(
       appPubkey: "a" * 64,
       bunkerPubkey: "b" * 64,
       userPubkey: "c" * 64,
@@ -2147,7 +2148,7 @@ void main() {
 
     Future<Map<String, dynamic>?> ping() => sendRawNip46Request(
       appPrivateKey: clientKeyPair.privateKey,
-      bunkerPubkey: app.bunkerPubkey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
       method: "ping",
       params: [],
       timeout: const Duration(milliseconds: 500),
@@ -2155,7 +2156,7 @@ void main() {
     expect(await ping(), isNull);
 
     bunker.start();
-    await waitForListening(app.bunkerPubkey);
+    await waitForListening(app.nip46.bunkerPubkey);
     expect((await ping())?["result"], equals("pong"));
   });
 
@@ -2322,14 +2323,14 @@ void main() {
       on: [mockRelays[0]],
     );
     final moved = [relayUrls[1]];
-    bunker.updateApp(app.copyWith(relays: moved));
-    expect(bunker.apps.single.previousRelays, equals([relayUrls[0]]));
-    await waitForListening(app.bunkerPubkey);
+    bunker.updateApp(app.withNip46(relays: moved));
+    expect(bunker.apps.single.nip46.previousRelays, equals([relayUrls[0]]));
+    await waitForListening(app.nip46.bunkerPubkey);
 
     Future<Map<String, dynamic>?> send(String method, String relay) =>
         sendRawNip46Request(
           appPrivateKey: appPrivateKey,
-          bunkerPubkey: app.bunkerPubkey,
+          bunkerPubkey: app.nip46.bunkerPubkey,
           method: method,
           params: [],
           onRelays: [relay],
@@ -2342,17 +2343,17 @@ void main() {
 
     await waitUntil(
       () => !mockRelays[0].activeFilters.any(
-        (filter) => filter.pTags?.contains(app.bunkerPubkey) ?? false,
+        (filter) => filter.pTags?.contains(app.nip46.bunkerPubkey) ?? false,
       ),
       "The bunker kept listening to the previous relays",
     );
-    expect(bunker.apps.single.previousRelays, isEmpty);
+    expect(bunker.apps.single.nip46.previousRelays, isEmpty);
     expect((await send("ping", relayUrls[1]))?["result"], equals("pong"));
     expect(await send("ping", relayUrls[0]), isNull);
   });
 
   test("The previous relays add up until the app switches", () {
-    final app = App(
+    final app = nip46App(
       appPubkey: Bip340.generateKeyPair().publicKey,
       bunkerPubkey: Bip340.generateKeyPair().publicKey,
       userPubkey: Bip340.generateKeyPair().publicKey,
@@ -2360,18 +2361,40 @@ void main() {
     );
     final bunker = createBunker(apps: [app]);
 
-    bunker.updateApp(app.copyWith(relays: ["wss://b.example.com"]));
-    bunker.updateApp(app.copyWith(relays: ["wss://c.example.com"]));
+    bunker.updateApp(app.withNip46(relays: ["wss://b.example.com"]));
+    bunker.updateApp(app.withNip46(relays: ["wss://c.example.com"]));
     bunker.updateApp(bunker.apps.single.copyWith(name: "Renamed"));
 
     expect(
-      bunker.apps.single.previousRelays,
+      bunker.apps.single.nip46.previousRelays,
       unorderedEquals(["wss://a.example.com", "wss://b.example.com"]),
     );
   });
 
+  test("An app is saved as it was before it had a connection", () {
+    final saved = {
+      "appPubkey": "a" * 64,
+      "bunkerPubkey": "b" * 64,
+      "userPubkey": "c" * 64,
+      "name": "App",
+      "url": "https://app.example.com",
+      "image": "https://app.example.com/icon.png",
+      "relays": ["wss://new.example.com"],
+      "previousRelays": ["wss://old.example.com"],
+      "rules": [Rule(method: "ping").toJson()],
+      "isEnabled": true,
+      "removeClientTag": true,
+      "listenOnUserPubkey": true,
+    };
+
+    final app = App.fromJson(saved);
+
+    expect(app.id, "${"a" * 64}-${"b" * 64}");
+    expect(app.toJson(), saved);
+  });
+
   test("The previous relays of an app are saved", () {
-    final app = App(
+    final app = nip46App(
       appPubkey: "a" * 64,
       bunkerPubkey: "b" * 64,
       userPubkey: "c" * 64,
@@ -2381,11 +2404,11 @@ void main() {
 
     final saved = jsonDecode(jsonEncode(app.toJson())) as Map<String, dynamic>;
     expect(
-      App.fromJson(saved).previousRelays,
+      App.fromJson(saved).nip46.previousRelays,
       equals(["wss://old.example.com"]),
     );
     expect(
-      App.fromJson(saved..remove("previousRelays")).previousRelays,
+      App.fromJson(saved..remove("previousRelays")).nip46.previousRelays,
       isEmpty,
     );
   });
@@ -2441,7 +2464,7 @@ void main() {
   test("A rule with an end gives back the rule it took the place of", () {
     final ask = Rule(method: "sign_event", kind: 5, action: RuleAction.ask);
     final anyKind = Rule(method: "sign_event");
-    final app = App(
+    final app = nip46App(
       appPubkey: "app",
       bunkerPubkey: "bunker",
       userPubkey: "user",
@@ -2493,7 +2516,7 @@ void main() {
 
   test("The bunker gives back the replaced rule once the end passes", () async {
     final ask = Rule(method: "sign_event", kind: 1, action: RuleAction.ask);
-    final app = App(
+    final app = nip46App(
       appPubkey: "app",
       bunkerPubkey: "bunker",
       userPubkey: "user",
@@ -2547,7 +2570,7 @@ void main() {
       kind: 1,
       quota: (count: 2, period: QuotaPeriod.minute),
     );
-    final app = App(
+    final app = nip46App(
       appPubkey: "app",
       bunkerPubkey: "bunker",
       userPubkey: "user",

@@ -28,7 +28,7 @@ final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair().publicKey;
 final appPubkey = Bip340.generateKeyPair().publicKey;
 final bunkerPubkey = Bip340.generateKeyPair().publicKey;
-final appId = App.idOf(appPubkey, bunkerPubkey);
+final appId = Nip46Connection.idOf(appPubkey, bunkerPubkey);
 
 final req1 = bunkerRequest(
   id: 'req1',

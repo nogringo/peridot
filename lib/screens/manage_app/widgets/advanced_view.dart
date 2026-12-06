@@ -1,5 +1,6 @@
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/screens/request/widgets/values_table.dart'
@@ -35,21 +36,24 @@ class AdvancedView extends StatelessWidget {
                   value: app.removeClientTag,
                   onChanged: controller.removeClientTagChange,
                 ),
-                SwitchListTile(
-                  shape: borderAreaTileShape,
-                  title: Text(l10n.listenOnUserPubkey),
-                  subtitle: Text(
-                    controller.canListenOnUserPubkey
-                        ? l10n.listenOnUserPubkeyDescription
-                        : l10n.listenOnUserPubkeyUnavailable,
+                if (app.connection case Nip46Connection(
+                  :final listenOnUserPubkey,
+                ))
+                  SwitchListTile(
+                    shape: borderAreaTileShape,
+                    title: Text(l10n.listenOnUserPubkey),
+                    subtitle: Text(
+                      controller.canListenOnUserPubkey
+                          ? l10n.listenOnUserPubkeyDescription
+                          : l10n.listenOnUserPubkeyUnavailable,
+                    ),
+                    value: listenOnUserPubkey,
+                    // still turns off, for an app that had it before
+                    onChanged:
+                        controller.canListenOnUserPubkey || listenOnUserPubkey
+                        ? controller.listenOnUserPubkeyChange
+                        : null,
                   ),
-                  value: app.listenOnUserPubkey,
-                  // still turns off, for an app that had it before
-                  onChanged:
-                      controller.canListenOnUserPubkey || app.listenOnUserPubkey
-                      ? controller.listenOnUserPubkeyChange
-                      : null,
-                ),
               ],
             ),
           ),
@@ -57,21 +61,28 @@ class AdvancedView extends StatelessWidget {
           FoldedArea(
             title: l10n.connectionDetails,
             child: DetailsTable(
-              rows: [
-                (
-                  l10n.appKey,
-                  SelectableText(
-                    Npub(app.appPubkey).encode(),
-                    style: monospace,
-                  ),
-                ),
-                (l10n.relays, SelectableText(app.relays.join('\n'))),
-                if (app.previousRelays.isNotEmpty)
-                  (
-                    l10n.previousRelays,
-                    SelectableText(app.previousRelays.join('\n')),
-                  ),
-              ],
+              rows: switch (app.connection) {
+                Nip46Connection(
+                  :final appPubkey,
+                  :final relays,
+                  :final previousRelays,
+                ) =>
+                  [
+                    (
+                      l10n.appKey,
+                      SelectableText(
+                        Npub(appPubkey).encode(),
+                        style: monospace,
+                      ),
+                    ),
+                    (l10n.relays, SelectableText(relays.join('\n'))),
+                    if (previousRelays.isNotEmpty)
+                      (
+                        l10n.previousRelays,
+                        SelectableText(previousRelays.join('\n')),
+                      ),
+                  ],
+              },
             ),
           ),
         ],
