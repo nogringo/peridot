@@ -112,7 +112,7 @@ void main() {
       });
       await storage.close();
       final reopened = sqlite3.open(path());
-      expect(reopened.userVersion, 4);
+      expect(reopened.userVersion, 5);
       reopened.close();
     });
 
@@ -148,6 +148,35 @@ void main() {
         reopened.close();
       },
     );
+
+    test('a version 4 database forgets the texts it encrypted', () async {
+      final version4 = await SqliteAppStorage.open(path());
+      final processed = encryption('processed', BunkerRequestStatus.processed);
+      final blocked = encryption('blocked', BunkerRequestStatus.blocked);
+      await version4.putRequest(processed);
+      await version4.putRequest(blocked);
+      await version4.close();
+      final db = sqlite3.open(path());
+      db.execute('UPDATE requests SET json = ? WHERE key = ?', [
+        jsonEncode(version4Json(processed)),
+        processed.key,
+      ]);
+      db.userVersion = 4;
+      db.close();
+
+      final storage = await SqliteAppStorage.open(path());
+      await expectTexts(storage, {processed: '', blocked: secretText});
+      await storage.deleteRequests([blocked.key]);
+      await storage.close();
+
+      for (final file in directory.listSync().cast<File>()) {
+        expect(
+          latin1.decode(file.readAsBytesSync()),
+          isNot(contains(secretText)),
+          reason: file.path,
+        );
+      }
+    });
   });
 }
 

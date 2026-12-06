@@ -569,6 +569,7 @@
   "cameraUnavailable": "A câmara não está disponível.",
   "failed": "Falhou",
   "requestError": "Erro",
+  "textNotKept": "O Peridot não guardou este texto.",
   "startupErrorTitle": "O Peridot não conseguiu abrir os seus dados",
   "startupErrorMessage": "As suas chaves não foram eliminadas. Reinicie o Peridot e, se voltar a acontecer, o seu dispositivo."
 }

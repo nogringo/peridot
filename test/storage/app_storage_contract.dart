@@ -45,6 +45,49 @@ BunkerRequest request(
   date: DateTime(2026, 1, 1, 0, minute),
 );
 
+const secretText = 'meet me at noon';
+
+/// A request of app1 to encrypt [secretText].
+BunkerRequest encryption(String id, BunkerRequestStatus status) =>
+    BunkerRequest(
+      originalRequest: AppRequest(
+        id: id,
+        appId: appIdOf('app1'),
+        origin: const Nip46Origin(
+          appPubkey: 'app1',
+          bunkerPubkey: 'bunker',
+          useNip44: true,
+        ),
+        command: Nip46Commands.nip44Encrypt,
+        params: ['friend', secretText],
+        raw: jsonEncode({
+          'id': id,
+          'method': 'nip44_encrypt',
+          'params': ['friend', secretText],
+        }),
+      ),
+      status: status,
+      date: DateTime(2026),
+    );
+
+/// An answered request as version 4 kept it, with its text.
+Map<String, dynamic> version4Json(BunkerRequest request) => {
+  ...request.toJson(),
+  'originalRequest': request.originalRequest.toJson(),
+};
+
+/// Checks the text that [storage] keeps of each [encryption].
+Future<void> expectTexts(
+  AppStorage storage,
+  Map<BunkerRequest, String> texts,
+) async {
+  for (final MapEntry(key: request, value: text) in texts.entries) {
+    final stored = (await storage.getRequest(request.key))!.originalRequest;
+    expect(stored.params, ['friend', text], reason: request.status.name);
+    expect(stored.raw, text.isEmpty ? isNull : contains(text));
+  }
+}
+
 String appPubkeyOf(BunkerRequest request) =>
     (request.originalRequest.origin as Nip46Origin).appPubkey;
 
@@ -145,6 +188,22 @@ void appStorageContract(Future<AppStorage> Function() open) {
     expect(updated.date, DateTime(2026, 1, 1));
     expect(missing, isNull);
     expect(await storage.countRequests(const RequestQuery()), 1);
+  });
+
+  test('a text to encrypt stays while the request can be allowed', () async {
+    final requests = {
+      for (final status in BunkerRequestStatus.values)
+        encryption(status.name, status): switch (status) {
+          BunkerRequestStatus.pending ||
+          BunkerRequestStatus.blocked => secretText,
+          BunkerRequestStatus.processed || BunkerRequestStatus.failed => '',
+        },
+    };
+    for (final request in requests.keys) {
+      await storage.putRequest(request);
+    }
+
+    await expectTexts(storage, requests);
   });
 
   test('two updates of a request run one after the other', () async {

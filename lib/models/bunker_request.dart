@@ -114,9 +114,13 @@ class BunkerRequest {
     );
   }
 
+  /// Leaves out the text of an encryption that nobody can allow anymore.
   Map<String, dynamic> toJson() {
+    final kept = status.canBeAllowed
+        ? originalRequest
+        : originalRequest.withoutText();
     return {
-      'originalRequest': originalRequest.toJson(),
+      'originalRequest': kept.toJson(),
       'appId': appId,
       'date': date.toIso8601String(),
       'status': status.name,

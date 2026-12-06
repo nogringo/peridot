@@ -570,6 +570,7 @@
   "cameraUnavailable": "相机不可用。",
   "failed": "失败",
   "requestError": "错误",
+  "textNotKept": "Peridot 未保留此文本。",
   "startupErrorTitle": "Peridot 无法打开其数据",
   "startupErrorMessage": "你的密钥没有被删除。请重启 Peridot，如果问题再次出现，请重启设备。"
 }

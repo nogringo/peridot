@@ -96,7 +96,7 @@ void main() {
 
     File sembastFile() => File('${directory.path}/$sembastDatabaseName.db');
 
-    test('imports the sembast database, then never again', () async {
+    test('imports the sembast database, then deletes it', () async {
       await sembastFile().writeAsString(
         '${_sembastLines.map(jsonEncode).join('\n')}\n',
       );
@@ -107,6 +107,8 @@ void main() {
       expect(idsOf(requests), ['req2', 'req1']);
       expect(requests.first.status, BunkerRequestStatus.processed);
 
+      expect(await sembastFile().exists(), isFalse);
+
       await storage.deleteRequests([requests.last.key]);
       await storage.close();
 
@@ -115,6 +117,13 @@ void main() {
         'req2',
       ]);
       await reopened.close();
+    });
+
+    test('keeps a sembast database it fails to import', () async {
+      await sembastFile().writeAsBytes([0xff]);
+
+      await expectLater(openAppStorageIn(directory), throwsFormatException);
+
       expect(await sembastFile().exists(), isTrue);
     });
 

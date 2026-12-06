@@ -7,9 +7,11 @@ import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:peridot/config.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/indexed_db_app_storage.dart';
+import 'package:peridot/storage/open_app_storage_web.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:web/web.dart' as web;
 
@@ -46,6 +48,40 @@ void main() {
       'badEvent',
     ]);
     await reopened.close();
+  });
+
+  test('imports the sembast database, then deletes it', () async {
+    final open = web.window.indexedDB.open(sembastDatabaseName, 1);
+    open.onupgradeneeded = ((web.Event _) {
+      final db = open.result as web.IDBDatabase;
+      db
+          .createObjectStore(
+            'entry',
+            web.IDBObjectStoreParameters(autoIncrement: true),
+          )
+          .put(
+            {
+              'store': '_main',
+              'key': SettingKeys.usersPubkeys,
+              'value': ['user1'],
+            }.jsify(),
+          );
+    }).toJS;
+    (await idbResult(open) as web.IDBDatabase).close();
+
+    final storage = await openAppStorage();
+    expect(await storage.readSettings(), {
+      SettingKeys.usersPubkeys: ['user1'],
+    });
+    await storage.close();
+
+    Future<List<String>> names() async => [
+      for (final db in (await web.window.indexedDB.databases().toDart).toDart)
+        db.name,
+    ];
+    while ((await names()).contains(sembastDatabaseName)) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
   });
 
   test('a version 1 database moves its requests to their key', () async {
@@ -134,10 +170,25 @@ void main() {
       expect((row['json'] as JSString).toDart, isNot(contains('list of bob')));
     },
   );
+
+  test('a version 4 database forgets the texts it encrypted', () async {
+    final name = _newName();
+    final processed = encryption('processed', BunkerRequestStatus.processed);
+    final blocked = encryption('blocked', BunkerRequestStatus.blocked);
+    await _createVersion2(name, version: 4, requests: [processed, blocked]);
+
+    final storage = await IndexedDbAppStorage.open(name);
+    await expectTexts(storage, {processed: '', blocked: secretText});
+    await storage.close();
+  });
 }
 
-/// Version 3 only added the app pictures.
-Future<void> _createVersion2(String name, {int version = 2}) async {
+/// Version 3 only added the app pictures, and version 4 two indexes.
+Future<void> _createVersion2(
+  String name, {
+  int version = 2,
+  List<BunkerRequest> requests = const [],
+}) async {
   final open = web.window.indexedDB.open(name, version);
   open.onupgradeneeded = ((web.Event _) {
     final db = open.result as web.IDBDatabase;
@@ -153,7 +204,20 @@ Future<void> _createVersion2(String name, {int version = 2}) async {
       ['appId', 'status', 'date'].jsify()!,
     );
     store.createIndex('by_status', ['status', 'date'].jsify()!);
-    if (version == 3) db.createObjectStore('app_images');
+    if (version >= 3) db.createObjectStore('app_images');
+    if (version >= 4) {
+      store.createIndex('by_signed_id', 'signedId'.toJS);
+      store.createIndex('by_link_id', 'linkId'.toJS);
+    }
+    for (final request in requests) {
+      final row = JSObject()
+        ..['appId'] = request.appId.toJS
+        ..['status'] = request.status.name.toJS
+        ..['command'] = commandOf(request).toJS
+        ..['date'] = request.date.microsecondsSinceEpoch.toJS
+        ..['json'] = jsonEncode(version4Json(request)).toJS;
+      store.put(row, request.key.toJS);
+    }
   }).toJS;
   (await idbResult(open) as web.IDBDatabase).close();
 }

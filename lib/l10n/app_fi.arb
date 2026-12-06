@@ -569,6 +569,7 @@
   "cameraUnavailable": "Kamera ei ole käytettävissä.",
   "failed": "Epäonnistui",
   "requestError": "Virhe",
+  "textNotKept": "Peridot ei säilyttänyt tätä tekstiä.",
   "startupErrorTitle": "Peridot ei voinut avata tietojaan",
   "startupErrorMessage": "Avaimiasi ei poistettu. Käynnistä Peridot uudelleen ja, jos ongelma toistuu, myös laitteesi."
 }

@@ -12,7 +12,7 @@ import 'package:web/web.dart' as web;
 /// Keeps the settings, the requests and the app pictures in IndexedDB. The requests are indexed
 /// so that a query only walks what it returns.
 class IndexedDbAppStorage implements AppStorage {
-  static const _version = 4;
+  static const _version = 5;
 
   static const _settings = 'settings';
   static const _requests = 'requests';
@@ -51,8 +51,11 @@ class IndexedDbAppStorage implements AppStorage {
           db.createObjectStore(_appImages);
       }
       final requests = request.transaction!.objectStore(_requests);
-      requests.createIndex(_bySignedId, 'signedId'.toJS);
-      requests.createIndex(_byLinkId, 'linkId'.toJS);
+      if (event.oldVersion < 4) {
+        requests.createIndex(_bySignedId, 'signedId'.toJS);
+        requests.createIndex(_byLinkId, 'linkId'.toJS);
+      }
+      if (event.oldVersion >= 2) _forgetTexts(requests);
     }).toJS;
     final storage = IndexedDbAppStorage._(
       await idbResult(request) as web.IDBDatabase,
@@ -116,6 +119,18 @@ class IndexedDbAppStorage implements AppStorage {
       }
       cursor.continue_();
     }).toJS;
+  }
+
+  /// Up to version 4, the requests kept the texts that [BunkerRequest.toJson]
+  /// now leaves out.
+  static void _forgetTexts(web.IDBObjectStore requests) {
+    _walkCursor(requests.openCursor(), (cursor, row) {
+      if (row.command == Nip46Commands.nip04Encrypt.method ||
+          row.command == Nip46Commands.nip44Encrypt.method) {
+        cursor.update(_Row.of(row.request));
+      }
+      return true;
+    }).ignore();
   }
 
   Future<void> _fillOnce(Future<AppData> Function() initialData) async {

@@ -4,7 +4,7 @@ const appTitle = "Peridot";
 const lowerCaseAppTitle = "Peridot";
 const storageName = "${StorageKeys.secureStoragePrefix}peridot_data";
 
-/// The sembast database of Peridot 1.6 and older, imported once into [storageName].
+/// The sembast database of Peridot 1.6 and older, imported once into [storageName], then deleted.
 const sembastDatabaseName =
     "${StorageKeys.secureStoragePrefix}$lowerCaseAppTitle";
 

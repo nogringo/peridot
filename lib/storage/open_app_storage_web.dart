@@ -7,11 +7,18 @@ import 'package:peridot/storage/indexed_db_app_storage.dart';
 import 'package:peridot/storage/sembast_import.dart';
 import 'package:web/web.dart' as web;
 
-Future<AppStorage> openAppStorage() => IndexedDbAppStorage.open(
-  storageName,
-  initialData: () async =>
-      dataFromSembast(await _readSembastRows(sembastDatabaseName)),
-);
+/// Opens the database, which the first time gets what the sembast database of
+/// Peridot 1.6 and older holds, then deletes it.
+Future<AppStorage> openAppStorage() async {
+  final storage = await IndexedDbAppStorage.open(
+    storageName,
+    initialData: () async =>
+        dataFromSembast(await _readSembastRows(sembastDatabaseName)),
+  );
+  // not awaited: it waits for the tabs that still run Peridot 1.6
+  web.window.indexedDB.deleteDatabase(sembastDatabaseName);
+  return storage;
+}
 
 /// The rows of the `entry` store sembast_web keeps, oldest first.
 Future<List<Object?>> _readSembastRows(String name) async {

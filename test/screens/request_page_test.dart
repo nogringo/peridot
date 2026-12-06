@@ -268,6 +268,25 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('an encrypted text is no longer there once answered', (
+    tester,
+  ) async {
+    await pumpRequest(
+      tester,
+      bunkerRequest(
+        id: 'req1',
+        appPubkey: alpha,
+        status: BunkerRequestStatus.processed,
+        command: Nip46Commands.nip44Encrypt,
+        params: [bob, 'meet me at noon'],
+      ),
+    );
+
+    expect(find.text('meet me at noon'), findsNothing);
+    expect(find.text(l10n.textNotKept), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('a request that its rule would allow past its limit says so', (
     tester,
   ) async {

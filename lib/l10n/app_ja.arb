@@ -569,6 +569,7 @@
   "cameraUnavailable": "カメラを利用できません。",
   "failed": "失敗",
   "requestError": "エラー",
+  "textNotKept": "Peridot はこのテキストを保存していません。",
   "startupErrorTitle": "Peridot のデータを開けませんでした",
   "startupErrorMessage": "鍵は削除されていません。Peridot を再起動し、再発する場合は端末も再起動してください。"
 }

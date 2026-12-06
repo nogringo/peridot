@@ -14,15 +14,25 @@ Future<AppStorage> openAppStorage() async {
 }
 
 /// Opens the database in [directory], which the first time gets what the
-/// sembast database of Peridot 1.6 and older holds there.
+/// sembast database of Peridot 1.6 and older holds there, then deletes it.
 Future<AppStorage> openAppStorageIn(Directory directory) async {
   await directory.create(recursive: true);
   final sembastFile = File(p.join(directory.path, '$sembastDatabaseName.db'));
-  return SqliteAppStorage.open(
+  final storage = await SqliteAppStorage.open(
     p.join(directory.path, '$storageName.sqlite'),
     initialData: () async =>
         dataFromSembast(await _readSembastRows(sembastFile)),
   );
+  await _deleteImported(sembastFile);
+  return storage;
+}
+
+Future<void> _deleteImported(File file) async {
+  try {
+    if (await file.exists()) await file.delete();
+  } on FileSystemException {
+    // the next launch tries again, such as once Windows no longer locks it
+  }
 }
 
 Future<List<Object?>> _readSembastRows(File file) async {

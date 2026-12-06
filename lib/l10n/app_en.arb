@@ -2576,6 +2576,10 @@
   "@requestError": {
     "description": "Label of the error a failed request gave its app, next to the error"
   },
+  "textNotKept": "Peridot did not keep this text.",
+  "@textNotKept": {
+    "description": "On the page of an answered request to encrypt a text, in place of the text"
+  },
   "startupErrorTitle": "Peridot could not open its data",
   "@startupErrorTitle": {
     "description": "Title of the only page shown when the keys or the data cannot be read at launch"

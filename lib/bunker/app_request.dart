@@ -123,6 +123,19 @@ class AppRequest {
     return _withParams([jsonEncode(event), ...params.skip(1)]);
   }
 
+  /// This request without the text it asks to encrypt, which [raw] holds too.
+  AppRequest withoutText() => switch (command) {
+    Nip46Commands.nip04Encrypt ||
+    Nip46Commands.nip44Encrypt when params.length > 1 => AppRequest(
+      id: id,
+      appId: appId,
+      origin: origin,
+      command: command,
+      params: [params.first, ''],
+    ),
+    _ => this,
+  };
+
   /// This request with the params of [raw], or as it is when [raw] was not
   /// kept. Throws when [raw] cannot be read.
   AppRequest asSent() => switch (raw) {

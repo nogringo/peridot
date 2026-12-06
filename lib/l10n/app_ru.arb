@@ -570,6 +570,7 @@
   "cameraUnavailable": "Камера недоступна.",
   "failed": "Не выполнено",
   "requestError": "Ошибка",
+  "textNotKept": "Peridot не сохранил этот текст.",
   "startupErrorTitle": "Peridot не удалось открыть свои данные",
   "startupErrorMessage": "Ваши ключи не удалены. Перезапустите Peridot, а если ошибка повторится, то и устройство."
 }

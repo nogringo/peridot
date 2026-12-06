@@ -6,7 +6,7 @@ import 'package:peridot/storage/app_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class SqliteAppStorage implements AppStorage {
-  static const _schemaVersion = 4;
+  static const _schemaVersion = 5;
 
   final Database _db;
 
@@ -21,6 +21,8 @@ class SqliteAppStorage implements AppStorage {
 
   SqliteAppStorage._(this._db) {
     _db.execute('PRAGMA journal_mode = WAL');
+    // what a request no longer holds must not stay in the free pages
+    _db.execute('PRAGMA secure_delete = ON');
   }
 
   /// Opens the database at [path]. A new one starts with [initialData],
@@ -105,8 +107,32 @@ class SqliteAppStorage implements AppStorage {
         $_createLinkIndexes
       ''');
     }
+    if (version >= 2) _forgetTexts();
     _db.userVersion = _schemaVersion;
   });
+
+  /// Up to version 4, the requests kept the texts that [BunkerRequest.toJson]
+  /// now leaves out.
+  void _forgetTexts() {
+    const pageSize = 500;
+    var lastRowid = 0;
+    while (true) {
+      final rows = _db.select(
+        'SELECT rowid, json FROM requests WHERE rowid > ? '
+        "AND command IN ('nip04_encrypt', 'nip44_encrypt') "
+        'ORDER BY rowid LIMIT ?',
+        [lastRowid, pageSize],
+      );
+      if (rows.isEmpty) break;
+      for (final row in rows) {
+        _db.execute('UPDATE requests SET json = ? WHERE rowid = ?', [
+          jsonEncode(_decode(row).toJson()),
+          row['rowid'],
+        ]);
+      }
+      lastRowid = rows.last['rowid'] as int;
+    }
+  }
 
   /// Version 1 kept the requests by the id their app gave them, and by the
   /// pubkey of that app.

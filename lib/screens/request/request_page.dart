@@ -372,6 +372,17 @@ class _CipherTextView extends StatelessWidget {
     final text = controller.cipherText;
 
     if (controller.encrypts) {
+      if (!controller.canAllow) {
+        return PageSection(
+          title: l10n.textToEncrypt,
+          child: Text(
+            l10n.textNotKept,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        );
+      }
       if (text.isEmpty) return const SizedBox.shrink();
       return _TextSection(title: l10n.textToEncrypt, text: text);
     }
