@@ -515,5 +515,6 @@
   "deletionWarningMessage": "Relays löschen die in ihren Tags genannten Events. Das kann nicht rückgängig gemacht werden.",
   "allRelays": "Alle Relays",
   "vanishConfirmTitle": "Ihr Konto löschen?",
-  "erase": "Löschen"
+  "erase": "Löschen",
+  "removeAccountApps": "{count, plural, =1{1 verbundene App und ihre Aktivität werden ebenfalls entfernt.} other{{count} verbundene Apps und ihre Aktivität werden ebenfalls entfernt.}}"
 }

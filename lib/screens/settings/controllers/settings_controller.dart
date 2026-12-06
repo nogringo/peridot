@@ -95,7 +95,10 @@ class SettingsController extends Controller {
   void removeAccount(BuildContext context, String pubkey) async {
     final shouldRemove = await showDialog<bool>(
       context: context,
-      builder: (_) => RemoveAccountDialog(pubkey: pubkey),
+      builder: (_) => RemoveAccountDialog(
+        pubkey: pubkey,
+        appCount: repository.appsOf(pubkey).length,
+      ),
     );
 
     if (shouldRemove != true) return;

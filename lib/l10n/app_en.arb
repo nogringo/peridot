@@ -2234,5 +2234,15 @@
   "erase": "Erase",
   "@erase": {
     "description": "Button that confirms a request to vanish"
+  },
+  "removeAccountApps": "{count, plural, =1{1 connected app and its activity will be removed too.} other{{count} connected apps and their activity will be removed too.}}",
+  "@removeAccountApps": {
+    "description": "Line of the dialog that confirms removing an account, when the account has apps",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of apps of the account"
+      }
+    }
   }
 }

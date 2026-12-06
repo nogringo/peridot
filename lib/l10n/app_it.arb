@@ -515,5 +515,6 @@
   "deletionWarningMessage": "I relay eliminano gli eventi indicati nei suoi tag. Non si può annullare.",
   "allRelays": "Tutti i relay",
   "vanishConfirmTitle": "Cancellare il tuo account?",
-  "erase": "Cancella"
+  "erase": "Cancella",
+  "removeAccountApps": "{count, plural, =1{Verranno rimosse anche 1 app collegata e la sua attività.} other{Verranno rimosse anche {count} app collegate e la loro attività.}}"
 }

@@ -515,5 +515,6 @@
   "deletionWarningMessage": "Os relays excluem os eventos indicados nas suas tags. Não pode ser desfeito.",
   "allRelays": "Todos os relays",
   "vanishConfirmTitle": "Apagar sua conta?",
-  "erase": "Apagar"
+  "erase": "Apagar",
+  "removeAccountApps": "{count, plural, =1{1 app conectado e sua atividade também serão removidos.} other{{count} apps conectados e suas atividades também serão removidos.}}"
 }

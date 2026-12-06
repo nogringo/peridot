@@ -27,7 +27,6 @@ import 'package:peridot/utils/app_image.dart' as app_image;
 // TODO add an option on the settings page to remove the client tag for new apps
 // TODO be able to edit the json
 // TODO show a diferent request screeen for know kinds like 0, 5
-// TODO check cascading delete
 // TODO import export apps
 // TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
 
@@ -202,7 +201,14 @@ class Repository extends Controller {
     return true;
   }
 
+  /// The apps that sign with the account of [pubkey].
+  List<App> appsOf(String pubkey) =>
+      bunker.apps.where((app) => app.userPubkey == pubkey).toList();
+
+  /// Removes the account of [pubkey] and its [appsOf], as [removeApp] does.
   Future<void> removeAccount(String pubkey) async {
+    final apps = appsOf(pubkey);
+    apps.forEach(bunker.removeApp);
     usersPubkeys.remove(pubkey);
     if (signerAccounts.remove(pubkey) != null) {
       final signer = bunker.removeSigner(pubkey);
@@ -211,7 +217,7 @@ class Repository extends Controller {
       bunker.removePrivateKey(pubkey);
     }
     update();
-    await saveBunkerState();
+    await Future.wait([saveBunkerState(), _forgetApps(apps)]);
   }
 
   String? privateKeyOf(String pubkey) => bunker.privateKeys
@@ -224,7 +230,20 @@ class Repository extends Controller {
 
     await Future.wait([
       saveApps(),
-      requestLog.deleteWhere(RequestQuery(appId: app.id)),
+      _forgetApps([app]),
+    ]);
+  }
+
+  /// Deletes the requests and the last use of [apps], once removed.
+  Future<void> _forgetApps(List<App> apps) async {
+    if (apps.isEmpty) return;
+    for (final app in apps) {
+      appLastUsed.remove(app.id);
+    }
+    await Future.wait([
+      saveAppLastUsed(),
+      for (final app in apps)
+        requestLog.deleteWhere(RequestQuery(appId: app.id)),
     ]);
   }
 

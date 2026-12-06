@@ -356,6 +356,35 @@ void main() {
         unorderedEquals(['pending2', 'sameKey']),
       );
     });
+
+    test('removeAccount removes its apps and their requests', () async {
+      final account = Bip340.generateKeyPair();
+      await repository.addAccount(account.privateKey);
+      final removed = app(
+        appPubkey: 'app1',
+        bunkerPubkey: 'bunker',
+        userPubkey: account.publicKey,
+      );
+      final kept = app(appPubkey: 'app2', bunkerPubkey: 'bunker');
+      setBunkerApps(repository, [removed, kept]);
+      repository.appLastUsed = {removed.id: 1, kept.id: 2};
+
+      await repository.removeAccount(account.publicKey);
+
+      expect(repository.bunker.apps, [kept]);
+      expect(repository.appLastUsed, {kept.id: 2});
+      final settings = await storage.readSettings();
+      expect(
+        (settings[SettingKeys.apps] as List).map((app) => app['appPubkey']),
+        ['app2'],
+      );
+      expect(settings[SettingKeys.appLastUsed], {kept.id: 2});
+      final remaining = await repository.requestLog.find(const RequestQuery());
+      expect(
+        remaining.map((r) => r.originalRequest.id),
+        unorderedEquals(['pending2', 'sameKey']),
+      );
+    });
   });
 
   group('rules', () {

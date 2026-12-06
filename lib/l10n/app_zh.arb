@@ -516,5 +516,6 @@
   "deletionWarningMessage": "中继会删除其标签中指定的事件。此操作无法撤销。",
   "allRelays": "所有中继",
   "vanishConfirmTitle": "清除你的账户？",
-  "erase": "清除"
+  "erase": "清除",
+  "removeAccountApps": "{count, plural, other{已连接的 {count} 个应用及其活动也将被删除。}}"
 }

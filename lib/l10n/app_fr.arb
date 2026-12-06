@@ -515,5 +515,6 @@
   "deletionWarningMessage": "Les relais suppriment les événements nommés dans ses tags. C'est irréversible.",
   "allRelays": "Tous les relais",
   "vanishConfirmTitle": "Effacer votre compte ?",
-  "erase": "Effacer"
+  "erase": "Effacer",
+  "removeAccountApps": "{count, plural, =1{1 application connectée et son activité seront aussi supprimées.} other{{count} applications connectées et leur activité seront aussi supprimées.}}"
 }

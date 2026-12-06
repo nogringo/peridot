@@ -515,5 +515,6 @@
   "deletionWarningMessage": "リレーはタグで指定されたイベントを削除します。元に戻せません。",
   "allRelays": "すべてのリレー",
   "vanishConfirmTitle": "アカウントを消去しますか？",
-  "erase": "消去"
+  "erase": "消去",
+  "removeAccountApps": "{count, plural, other{接続済みの{count}件のアプリとそのアクティビティも削除されます。}}"
 }

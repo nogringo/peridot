@@ -515,5 +515,6 @@
   "deletionWarningMessage": "Los relés eliminan los eventos indicados en sus etiquetas. No se puede deshacer.",
   "allRelays": "Todos los relés",
   "vanishConfirmTitle": "¿Borrar tu cuenta?",
-  "erase": "Borrar"
+  "erase": "Borrar",
+  "removeAccountApps": "{count, plural, =1{También se eliminarán 1 aplicación conectada y su actividad.} other{También se eliminarán {count} aplicaciones conectadas y su actividad.}}"
 }
