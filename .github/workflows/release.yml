@@ -25,8 +25,13 @@ jobs:
     needs: test
     uses: ./.github/workflows/build-windows.yml
 
+  android:
+    needs: test
+    uses: ./.github/workflows/build-android.yml
+    secrets: inherit
+
   release:
-    needs: [macos, linux, windows]
+    needs: [macos, linux, windows, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -48,4 +53,4 @@ jobs:
             --title "$GITHUB_REF_NAME" \
             --verify-tag \
             --generate-notes \
-            release/**/*.dmg release/**/*.deb release/**/*.AppImage release/**/*.tar.gz release/**/*.exe release/**/*.zip
+            release/**/*.dmg release/**/*.deb release/**/*.AppImage release/**/*.tar.gz release/**/*.exe release/**/*.zip release/**/*.apk

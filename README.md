@@ -29,7 +29,7 @@ Download the [latest release](https://github.com/nogringo/peridot/releases/lates
 | macOS | `.dmg` |
 | Windows | `setup.exe`, or the portable `.zip` |
 | Linux (x64) | `.deb`, `.AppImage` or `.tar.gz` |
-| Android | No release yet, [build it from source](#build-from-source) |
+| Android (arm64) | `.apk` |
 
 **Windows**: the installer is not code-signed. If SmartScreen stops it, choose "More info", then "Run anyway".
 

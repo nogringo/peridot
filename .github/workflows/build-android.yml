@@ -1,0 +1,70 @@
+name: Build Android App
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      # 1.7.0 gives 10700. Zapstore refuses a version code that does not increase.
+      - name: Get version from pubspec
+        id: version
+        run: |
+          VERSION=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION ($BUILD_NUMBER)"
+
+      - name: Install signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The secrets of the Android signing key are missing"
+            exit 1
+          fi
+          KEYSTORE_PATH=$RUNNER_TEMP/peridot.p12
+          echo -n "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          cat > android/key.properties <<PROPERTIES
+          storeFile=$KEYSTORE_PATH
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=peridot
+          keyPassword=$ANDROID_KEYSTORE_PASSWORD
+          PROPERTIES
+
+      - name: Build APK
+        run: |
+          flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number ${{ steps.version.outputs.BUILD_NUMBER }}
+          mkdir -p dist
+          mv build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/peridot-${{ steps.version.outputs.VERSION }}-android-arm64.apk
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build
+          path: dist/*.apk
