@@ -2231,6 +2231,53 @@ void main() {
     expect(externalDecryptions, 0);
   });
 
+  test("An account reads what it encrypted for itself, with NIP-44 or NIP-04, "
+      "with a key of the bunker only", () async {
+    const factory = Bip340SignerFactory();
+    final userKeyPair = Bip340.generateKeyPair();
+    final user = factory.create(userKeyPair.privateKey);
+    var externalDecryptions = 0;
+    final externalSigner = SpySigner(
+      factory.createWithNewKeyPair(),
+      onDecrypt: () => externalDecryptions++,
+    );
+    final bunker = createBunker(
+      privateKeys: [userKeyPair.privateKey],
+      signers: [externalSigner],
+    );
+
+    final nip44 = await user.encryptNip44(
+      plaintext: "hello",
+      recipientPubkey: user.publicKey,
+    );
+    // ignore: deprecated_member_use
+    final nip04 = await user.encryptNip04(
+      plaintext: "hi",
+      recipientPubkey: user.publicKey,
+    );
+    expect(await bunker.decryptForSelf(user.publicKey, nip44), "hello");
+    expect(await bunker.decryptForSelf(user.publicKey, nip04), "hi");
+    await expectLater(
+      bunker.decryptForSelf(user.publicKey, "not a ciphertext"),
+      throwsA(anything),
+    );
+    expect(
+      await bunker.decryptForSelf(
+        externalSigner.publicKey,
+        await externalSigner.encryptNip44(
+          plaintext: "hello",
+          recipientPubkey: externalSigner.publicKey,
+        ),
+      ),
+      isNull,
+    );
+    expect(externalDecryptions, 0);
+    expect(
+      await bunker.decryptForSelf(factory.generateKeyPair().publicKey, nip44),
+      isNull,
+    );
+  });
+
   test("An app moves to new relays on its switch_relays", () async {
     final (:bunker, :app, :appPrivateKey) = await startBunkerWithApp(
       on: [mockRelays[0]],

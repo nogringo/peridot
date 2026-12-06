@@ -30,11 +30,37 @@ import 'package:peridot/utils/app_image.dart' as app_image;
 // TODO import export apps
 // TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
 
+/// How the lookup of the newest [kind] event of [pubkey], named [dTag] if
+/// addressable, ended.
+typedef CurrentEventLookup = Future<EventLookup> Function(
+  int kind,
+  String pubkey, {
+  String? dTag,
+});
+
+/// Asks the relays at each lookup, with a new fetcher: one kept reuses for
+/// minutes what it found, and misses a version signed since.
+CurrentEventLookup freshEventLookup(
+  RelayReqs reqs, {
+  Nip65Fetcher? nip65Fetcher,
+  List<RelayUrl>? relays,
+}) =>
+    (kind, pubkey, {dTag}) => OutboxFetcher(
+      reqs: reqs,
+      kind: kind,
+      dTag: dTag,
+      nip65Fetcher: nip65Fetcher,
+      relays: relays,
+    ).lookup(pubkey);
+
 class Repository extends Controller {
   final Bunker bunker;
   final MetadataFetcher metadataFetcher;
-  final OutboxFetcher contactListFetcher;
   final RemoteSigners remoteSigners;
+
+  /// Gives the version a replaceable event to sign replaces, see
+  /// [freshEventLookup].
+  final CurrentEventLookup lookUpCurrentEvent;
 
   /// Fetches the picture of an app, see [appImages].
   final Future<Uint8List?> Function(String url) downloadAppImage;
@@ -42,7 +68,7 @@ class Repository extends Controller {
   Repository({
     required this.bunker,
     required this.metadataFetcher,
-    required this.contactListFetcher,
+    required this.lookUpCurrentEvent,
     required this.remoteSigners,
     this.downloadAppImage = app_image.downloadAppImage,
   });

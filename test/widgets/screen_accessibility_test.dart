@@ -18,7 +18,7 @@ import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
 import 'package:peridot/screens/request/request_page.dart';
-import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
+import 'package:peridot/screens/request/widgets/event_changes_view.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/widgets/details_table.dart';
@@ -1141,9 +1141,10 @@ void main() {
       await tester.pumpWidget(
         testApp(
           Scaffold(
-            body: FollowChangesView(
-              addedFollows: {firstUser},
-              removedFollows: {secondUser},
+            body: PeopleChangesView(
+              added: [firstUser],
+              removed: [secondUser],
+              isFollowList: true,
             ),
           ),
           theme: appTheme(brightness),

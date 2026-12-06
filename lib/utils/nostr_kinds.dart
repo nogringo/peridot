@@ -1,6 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
+/// Relays keep only the newest [kind] event of an account, or of each `d` tag
+/// of an account when [isAddressableKind] (NIP-01).
+bool isReplaceableKind(int kind) =>
+    kind == 0 ||
+    kind == 3 ||
+    (kind >= 10000 && kind < 20000) ||
+    isAddressableKind(kind);
+
+bool isAddressableKind(int kind) => kind >= 30000 && kind < 40000;
+
 /// Nostr event kinds mapping to translation keys
 class NostrKinds {
   /// Get localized description for a given kind number

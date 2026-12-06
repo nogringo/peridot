@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/rendering.dart' show SelectedContent;
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -9,13 +7,6 @@ const monospace = TextStyle(
   fontFamily: 'monospace',
   fontFamilyFallback: ['Menlo', 'Consolas', 'Courier'],
 );
-
-/// A JSON value as a [ValuesTable] shows it, empty for null.
-String fieldText(Object? value) => switch (value) {
-  null => '',
-  final String text => text,
-  _ => jsonEncode(value),
-};
 
 /// A row of a [ValuesTable].
 class ValuesRow {

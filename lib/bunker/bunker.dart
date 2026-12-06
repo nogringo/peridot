@@ -588,6 +588,21 @@ class Bunker {
     return _run(request, app, userSigner);
   }
 
+  /// The text the account [pubkey] encrypted for itself in [ciphertext], such
+  /// as the private items of a NIP-51 list. Null when the key of the account
+  /// is in a signer of [addSigner], which may ask the user for it, or is not
+  /// in the bunker. Throws when the key cannot decrypt the text.
+  Future<String?> decryptForSelf(String pubkey, String ciphertext) async {
+    final signer = _signers[pubkey];
+    if (signer == null || _externalSigners.contains(pubkey)) return null;
+    // a NIP-04 ciphertext ends with ?iv=, a NIP-44 one is plain base64
+    if (ciphertext.contains('?iv=')) {
+      // ignore: deprecated_member_use
+      return signer.decryptNip04(ciphertext: ciphertext, senderPubkey: pubkey);
+    }
+    return signer.decryptNip44(ciphertext: ciphertext, senderPubkey: pubkey);
+  }
+
   Future<String> _run(
     Nip46Request request,
     App app,

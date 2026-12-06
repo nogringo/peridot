@@ -1575,6 +1575,10 @@
   "@content": {
     "description": "Title of the content of the event an app asks to sign"
   },
+  "decryptedContent": "Decrypted content",
+  "@decryptedContent": {
+    "description": "Title of the content of the event an app asks to sign when the account encrypted it for itself, such as the private items of a list, which the bunker decrypts to show it"
+  },
   "tags": "Tags",
   "@tags": {
     "description": "Title of the tags of the event an app asks to sign"
@@ -1712,16 +1716,6 @@
     }
   },
 
-  "unableToLoadFollows": "Unable to load current follows for comparison",
-  "@unableToLoadFollows": {
-    "description": "Error message when follows cannot be loaded"
-  },
-
-  "noFollowChanges": "No changes to your follow list",
-  "@noFollowChanges": {
-    "description": "Message when there are no changes to follows"
-  },
-
   "addingFollowsCount": "{count, plural, =1{Adding 1 follow} other{Adding {count} follows}}",
   "@addingFollowsCount": {
     "description": "Message showing number of follows being added",
@@ -1740,6 +1734,28 @@
       "count": {
         "type": "int",
         "description": "Number of follows being removed"
+      }
+    }
+  },
+
+  "addingPeopleCount": "{count, plural, =1{Adding 1 person} other{Adding {count} people}}",
+  "@addingPeopleCount": {
+    "description": "Above the people that a replaceable event to sign other than a follow list adds in its p tags, such as a mute list",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of people added"
+      }
+    }
+  },
+
+  "removingPeopleCount": "{count, plural, =1{Removing 1 person} other{Removing {count} people}}",
+  "@removingPeopleCount": {
+    "description": "Above the people that a replaceable event to sign other than a follow list removes from the p tags of the current version, such as a mute list",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of people removed"
       }
     }
   },
@@ -2264,21 +2280,25 @@
   "@emptyValue": {
     "description": "In place of an empty value in the content or the tags of a request, such as a profile field with nothing in it"
   },
-  "profileComparedDescription": "Compared with the current profile of the account",
-  "@profileComparedDescription": {
-    "description": "Under the content of a profile (kind 0) to sign, whose fields show what signing changes"
+  "comparedWithCurrentVersion": "Compared with the current version of the account",
+  "@comparedWithCurrentVersion": {
+    "description": "Under the content or the tags of a replaceable event to sign, such as a profile or a follow list, which show what signing changes in the version the relays hold"
   },
-  "profileNotCompared": "The current profile of the account could not be loaded to show what changes",
-  "@profileNotCompared": {
-    "description": "Under the content of a profile (kind 0) to sign, when no relay gave the profile it replaces"
+  "noCurrentVersion": "No relay has a current version: signing creates the first one",
+  "@noCurrentVersion": {
+    "description": "Under the content or the tags of a replaceable event to sign, when the relays answered that the account has no version of it yet"
   },
-  "fieldErasedWhenSigned": "Erased when signed",
-  "@fieldErasedWhenSigned": {
-    "description": "Under the former value of a profile field, struck, that the profile to sign leaves empty or out"
+  "currentVersionNotLoaded": "The current version of the account could not be loaded to show what changes",
+  "@currentVersionNotLoaded": {
+    "description": "Under the content or the tags of a replaceable event to sign, such as a profile or a follow list, when no relay gave the version it replaces"
+  },
+  "erasedWhenSigned": "Erased when signed",
+  "@erasedWhenSigned": {
+    "description": "Under a struck profile field, tag or content of the current version of a replaceable event, which the event to sign leaves empty or out"
   },
   "unchangedFields": "{count, plural, =1{1 unchanged field} other{{count} unchanged fields}}",
   "@unchangedFields": {
-    "description": "Button that shows or hides the fields a profile to sign keeps as they are",
+    "description": "Button that shows or hides the fields of a JSON content, such as a profile, that a replaceable event to sign keeps as they are",
     "placeholders": {
       "count": {
         "type": "int",
@@ -2286,9 +2306,23 @@
       }
     }
   },
-  "noProfileChanges": "No changes to the profile",
-  "@noProfileChanges": {
-    "description": "When a profile to sign changes no field of the current one"
+  "unchangedTags": "{count, plural, =1{1 unchanged tag} other{{count} unchanged tags}}",
+  "@unchangedTags": {
+    "description": "Button that shows or hides the tags that a replaceable event to sign keeps as they are",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Number of unchanged tags"
+      }
+    }
+  },
+  "unchangedValue": "Unchanged",
+  "@unchangedValue": {
+    "description": "Under the content of a replaceable event to sign that is the same as in the current version"
+  },
+  "noChanges": "No changes",
+  "@noChanges": {
+    "description": "When the content or the tags of a replaceable event to sign change nothing in the current version"
   },
   "eventDatedBeforeRequest": "Dated more than an hour before the request arrived",
   "@eventDatedBeforeRequest": {
@@ -2297,6 +2331,20 @@
   "eventDatedAfterRequest": "Dated more than an hour after the request arrived",
   "@eventDatedAfterRequest": {
     "description": "Under the date of an event to sign, when it is over an hour later than the request"
+  },
+  "outdatedEventWarning": "Relays will keep the current version",
+  "@outdatedEventWarning": {
+    "description": "Title of a warning above what a replaceable event to sign changes, when relays keep the current version over it because it is not dated after that version"
+  },
+  "outdatedEventWarningMessage": "This event is not dated after the current version of the account ({date}), so relays will ignore it.",
+  "@outdatedEventWarningMessage": {
+    "description": "Message of the warning that relays keep the current version of a replaceable event over the one to sign",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "When the current version is dated, such as December 6, 2026 15:23:09"
+      }
+    }
   },
   "copyEventId": "Copy ID",
   "@copyEventId": {

@@ -5,6 +5,7 @@ import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -17,7 +18,8 @@ import '../helpers/fixtures.dart';
 import '../helpers/test_app.dart';
 
 final l10n = AppLocalizationsEn();
-final user = Bip340.generateKeyPair().publicKey;
+final userKeys = Bip340.generateKeyPair();
+final user = userKeys.publicKey;
 final alpha = Bip340.generateKeyPair().publicKey;
 final bob = Bip340.generateKeyPair().publicKey;
 final carol = Bip340.generateKeyPair().publicKey;
@@ -107,8 +109,7 @@ BunkerRequest followsRequest(
 }, status: status);
 
 /// Gives the event of each account in [events] without asking a relay, and
-/// says no relay answered for the others. A [MetadataFetcher], to stand for
-/// the contact list fetcher too.
+/// says no relay answered for the others.
 class FakeFetcher extends MetadataFetcher {
   final Map<String, Nip01Event> events;
 
@@ -155,7 +156,53 @@ String idOf(Map event) => eventToSign(jsonEncode(event), pubkey: user).id;
 
 late Repository repository;
 late FakeFetcher metadata;
-late FakeFetcher contactLists;
+
+/// The lookup of the version of the account of each kind, and `d` tag when
+/// addressable, that the relays hold. No relay answers for the others.
+late Map<(int, String?), EventLookup> currentVersions;
+
+/// The kind and the `d` tag of each version looked up.
+late List<(int, String?)> lookedUp;
+
+/// A request to sign a [kind] event with [tags] and [content].
+BunkerRequest replaceableRequest(
+  int kind,
+  List<List<String>> tags, {
+  String content = '',
+}) => eventRequest({
+  'kind': kind,
+  'content': content,
+  'tags': tags,
+  'created_at': 1700000000,
+});
+
+/// [tags] as the account encrypts them for itself, such as the private items
+/// of a NIP-51 list, with NIP-04 when [nip04].
+Future<String> encryptForSelf(List<List<String>> tags, {bool nip04 = false}) {
+  final signer = const Bip340SignerFactory().create(userKeys.privateKey);
+  final plaintext = jsonEncode(tags);
+  return nip04
+      // ignore: deprecated_member_use
+      ? signer.encryptNip04(plaintext: plaintext, recipientPubkey: user)
+      : signer.encryptNip44(plaintext: plaintext, recipientPubkey: user);
+}
+
+/// A version of the account, dated before the requests unless [createdAt]
+/// says.
+EventFound versionOf(
+  int kind,
+  List<List<String>> tags, {
+  String content = '',
+  int createdAt = 1600000000,
+}) => EventFound(
+  Nip01Event(
+    pubkey: user,
+    kind: kind,
+    tags: tags,
+    content: content,
+    createdAt: createdAt,
+  ),
+);
 
 final currentProfile = {
   'name': 'Alice',
@@ -175,20 +222,23 @@ void main() {
         content: jsonEncode(currentProfile),
       ),
     });
-    contactLists = FakeFetcher({
-      user: Nip01Event(
-        pubkey: user,
-        kind: 3,
-        tags: [
-          ['p', bob],
-          ['p', dave],
-        ],
-        content: '',
-      ),
-    });
+    currentVersions = {
+      (0, null): versionOf(0, [], content: jsonEncode(currentProfile)),
+      (3, null): versionOf(3, [
+        ['p', bob],
+        ['p', dave],
+      ]),
+    };
+    lookedUp = [];
     repository = testRepository(
       metadataFetcher: metadata,
-      contactListFetcher: contactLists,
+      lookUpCurrentEvent: (kind, pubkey, {dTag}) async {
+        lookedUp.add((kind, dTag));
+        return switch (currentVersions[(kind, dTag)]) {
+          final lookup? when pubkey == user => lookup,
+          _ => const EventUnavailable('no relay answered'),
+        };
+      },
     );
     await repository.open(SqliteAppStorage.inMemory());
     repository.usersPubkeys = {user};
@@ -200,6 +250,7 @@ void main() {
         name: 'Alpha',
       ),
     ]);
+    repository.bunker.addPrivateKey(userKeys.privateKey);
   });
 
   testWidgets(
@@ -256,12 +307,12 @@ void main() {
       }),
     );
 
-    expect(find.text(l10n.profileComparedDescription), findsOneWidget);
+    expect(find.text(l10n.comparedWithCurrentVersion), findsOneWidget);
     expect(isStruck(tester, 'Alice'), isTrue);
     expect(isStruck(tester, 'Alicia'), isFalse);
     expect(isStruck(tester, 'https://example.com/banner.png'), isTrue);
     expect(isStruck(tester, 'alice@example.com'), isTrue);
-    expect(find.text(l10n.fieldErasedWhenSigned), findsNWidgets(2));
+    expect(find.text(l10n.erasedWhenSigned), findsNWidgets(2));
     expect(isStruck(tester, 'alicia@example.com'), isFalse);
     expect(find.text('Hello'), findsNothing);
 
@@ -276,13 +327,13 @@ void main() {
   testWidgets(
     'a profile shows its fields when no relay gives the current one',
     (tester) async {
-      metadata.events.remove(user);
+      currentVersions.remove((0, null));
       await pumpRequest(
         tester,
         profileRequest({'name': 'Alicia', 'about': ''}),
       );
 
-      expect(find.text(l10n.profileNotCompared), findsOneWidget);
+      expect(find.text(l10n.currentVersionNotLoaded), findsOneWidget);
       expect(isStruck(tester, 'Alicia'), isFalse);
       expect(find.text(l10n.emptyValue), findsOneWidget);
       await drainMetadataRequests(tester);
@@ -300,7 +351,7 @@ void main() {
       }, status: BunkerRequestStatus.processed),
     );
 
-    expect(find.text(l10n.profileComparedDescription), findsNothing);
+    expect(find.text(l10n.comparedWithCurrentVersion), findsNothing);
     expect(find.text('Alicia'), findsOneWidget);
     expect(find.text(l10n.emptyValue), findsOneWidget);
     await drainMetadataRequests(tester);
@@ -365,9 +416,15 @@ void main() {
   ) async {
     await pumpRequest(tester, followsRequest([bob, carol]));
 
+    expect(find.text(l10n.comparedWithCurrentVersion), findsOneWidget);
     expect(find.text(l10n.addingFollowsCount(1)), findsOneWidget);
     expect(find.text(l10n.removingFollowsCount(1)), findsOneWidget);
-    expect(find.text(l10n.tags), findsNothing);
+    expect(find.text(bob), findsNothing);
+
+    await tester.tap(find.text(l10n.unchangedTags(1)));
+    await tester.pump();
+
+    expect(find.text(bob), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 
@@ -380,7 +437,7 @@ void main() {
     );
 
     expect(find.text(l10n.addingFollowsCount(1)), findsNothing);
-    expect(find.text(l10n.noFollowChanges), findsNothing);
+    expect(find.text(l10n.noChanges), findsNothing);
     expect(find.text(bob), findsOneWidget);
     expect(find.text(carol), findsOneWidget);
     await drainMetadataRequests(tester);
@@ -388,12 +445,282 @@ void main() {
 
   testWidgets('a follow list shows its follows as tags when no relay gives the '
       'current one', (tester) async {
-    contactLists.events.remove(user);
+    currentVersions.remove((3, null));
     await pumpRequest(tester, followsRequest([bob, carol]));
 
-    expect(find.text(l10n.unableToLoadFollows), findsOneWidget);
+    expect(find.text(l10n.currentVersionNotLoaded), findsOneWidget);
     expect(find.text(l10n.addingFollowsCount(2)), findsNothing);
     expect(find.text(carol), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a pending relay list shows the relays it adds, changes and '
+      'erases', (tester) async {
+    currentVersions[(10002, null)] = versionOf(10002, [
+      ['r', 'wss://a.example.com'],
+      ['r', 'wss://b.example.com', 'read'],
+      ['r', 'wss://c.example.com'],
+    ]);
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+        ['r', 'wss://a.example.com'],
+        ['r', 'wss://b.example.com'],
+        ['r', 'wss://d.example.com'],
+      ]),
+    );
+
+    expect(find.text(l10n.comparedWithCurrentVersion), findsOneWidget);
+    expect(isStruck(tester, 'read'), isTrue);
+    expect(find.text('wss://b.example.com'), findsNWidgets(2));
+    expect(isStruck(tester, 'wss://c.example.com'), isTrue);
+    expect(find.text(l10n.erasedWhenSigned), findsOneWidget);
+    expect(isStruck(tester, 'wss://d.example.com'), isFalse);
+    expect(find.text('wss://a.example.com'), findsNothing);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    expect(find.text(l10n.outdatedEventWarning), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a mute list shows the people it adds and removes', (
+    tester,
+  ) async {
+    currentVersions[(10000, null)] = versionOf(10000, [
+      ['p', bob],
+      ['t', 'nostr'],
+    ]);
+    await pumpRequest(
+      tester,
+      replaceableRequest(10000, [
+        ['p', carol],
+        ['t', 'nostr'],
+        ['word', 'spam'],
+      ]),
+    );
+
+    expect(find.text(l10n.addingPeopleCount(1)), findsOneWidget);
+    expect(find.text(l10n.removingPeopleCount(1)), findsOneWidget);
+    expect(find.text(carol), findsNothing);
+    expect(isStruck(tester, 'spam'), isFalse);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an addressable event is compared with the version its d tag '
+      'names', (tester) async {
+    currentVersions[(30023, 'my-article')] = versionOf(30023, [
+      ['d', 'my-article'],
+      ['title', 'Draft'],
+    ], content: 'Old text');
+    await pumpRequest(
+      tester,
+      replaceableRequest(30023, [
+        ['d', 'my-article'],
+        ['title', 'Final'],
+      ], content: 'New text'),
+    );
+
+    expect(lookedUp, [(30023, 'my-article')]);
+    expect(find.text(l10n.comparedWithCurrentVersion), findsOneWidget);
+    expect(isStruck(tester, 'Old text'), isTrue);
+    expect(isStruck(tester, 'New text'), isFalse);
+    expect(isStruck(tester, 'Draft'), isTrue);
+    expect(isStruck(tester, 'Final'), isFalse);
+    expect(find.text(l10n.erasedWhenSigned), findsNothing);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a first version says no relay has one, and adds everything', (
+    tester,
+  ) async {
+    currentVersions[(10002, null)] = const EventNotFound();
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+        ['r', 'wss://a.example.com'],
+      ]),
+    );
+
+    expect(find.text(l10n.noCurrentVersion), findsOneWidget);
+    expect(isStruck(tester, 'wss://a.example.com'), isFalse);
+    expect(find.text(l10n.noChanges), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an event that changes nothing says so', (tester) async {
+    currentVersions[(10002, null)] = versionOf(10002, [
+      ['r', 'wss://a.example.com'],
+    ], content: 'same');
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+        ['r', 'wss://a.example.com'],
+      ], content: 'same'),
+    );
+
+    expect(find.text(l10n.noChanges), findsOneWidget);
+    expect(find.text(l10n.unchangedValue), findsOneWidget);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an event that replaces nothing is not compared', (tester) async {
+    await pumpRequest(
+      tester,
+      signRequest(BunkerRequestStatus.pending, sentEvent),
+    );
+
+    expect(lookedUp, isEmpty);
+    expect(find.text(l10n.comparedWithCurrentVersion), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a mute list shows what it changes in its private items, '
+      'decrypted', (tester) async {
+    final before = await encryptForSelf([
+      ['p', bob],
+      ['word', 'spam'],
+    ]);
+    final after = await encryptForSelf([
+      ['p', carol],
+      ['word', 'spam'],
+      ['t', 'politics'],
+    ]);
+    currentVersions[(10000, null)] = versionOf(10000, [], content: before);
+    await pumpRequest(tester, replaceableRequest(10000, [], content: after));
+
+    expect(find.text(l10n.decryptedContent), findsOneWidget);
+    expect(find.text(l10n.comparedWithCurrentVersion), findsOneWidget);
+    expect(find.text(l10n.addingPeopleCount(1)), findsOneWidget);
+    expect(find.text(l10n.removingPeopleCount(1)), findsOneWidget);
+    expect(isStruck(tester, 'politics'), isFalse);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    expect(find.text(after), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('private items encrypted with NIP-04 are compared with those '
+      'of NIP-44', (tester) async {
+    final before = await encryptForSelf([
+      ['t', 'nostr'],
+    ], nip04: true);
+    final after = await encryptForSelf([
+      ['t', 'nostr'],
+      ['t', 'zaps'],
+    ]);
+    currentVersions[(10015, null)] = versionOf(10015, [], content: before);
+    await pumpRequest(tester, replaceableRequest(10015, [], content: after));
+
+    expect(find.text(l10n.decryptedContent), findsOneWidget);
+    expect(isStruck(tester, 'zaps'), isFalse);
+    expect(find.text('nostr'), findsNothing);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an answered list shows its private items decrypted', (
+    tester,
+  ) async {
+    final content = await encryptForSelf([
+      ['word', 'spam'],
+    ]);
+    await pumpRequest(
+      tester,
+      eventRequest({
+        'kind': 10000,
+        'content': content,
+        'tags': [],
+        'created_at': 1700000000,
+      }, status: BunkerRequestStatus.processed),
+    );
+
+    expect(lookedUp, isEmpty);
+    expect(find.text(l10n.decryptedContent), findsOneWidget);
+    expect(find.text('spam'), findsOneWidget);
+    expect(find.text(content), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a list whose current items cannot be decrypted compares the '
+      'encrypted texts', (tester) async {
+    final after = await encryptForSelf([
+      ['word', 'spam'],
+    ]);
+    currentVersions[(10000, null)] = versionOf(
+      10000,
+      [],
+      content: 'not a ciphertext',
+    );
+    await pumpRequest(tester, replaceableRequest(10000, [], content: after));
+
+    expect(find.text(l10n.content), findsOneWidget);
+    expect(find.text(l10n.decryptedContent), findsNothing);
+    expect(isStruck(tester, 'not a ciphertext'), isTrue);
+    expect(find.text(after), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an event dated before the current version warns that relays '
+      'keep that one', (tester) async {
+    const currentDate = 1700000060;
+    currentVersions[(10002, null)] = versionOf(10002, [
+      ['r', 'wss://a.example.com'],
+    ], createdAt: currentDate);
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+        ['r', 'wss://b.example.com'],
+      ]),
+    );
+
+    expect(find.text(l10n.outdatedEventWarning), findsOneWidget);
+    expect(
+      find.text(
+        l10n.outdatedEventWarningMessage(
+          DateFormat.yMMMMd('en')
+              .add_Hms()
+              .format(DateTime.fromMillisecondsSinceEpoch(currentDate * 1000)),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(isStruck(tester, 'wss://a.example.com'), isTrue);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('in the same second, relays keep the version with the lower id', (
+    tester,
+  ) async {
+    final tags = [
+      ['r', 'wss://b.example.com'],
+    ];
+    final newId = idOf({
+      'kind': 10002,
+      'content': '',
+      'tags': tags,
+      'created_at': 1700000000,
+    });
+
+    /// A current version in the same second, whose id is lower than the new
+    /// one when [isLower].
+    EventFound sameSecond({required bool isLower}) {
+      for (var i = 0; ; i++) {
+        final version = versionOf(10002, [
+          ['r', 'wss://a.example.com/$i'],
+        ], createdAt: 1700000000);
+        if ((version.event.id.compareTo(newId) < 0) == isLower) return version;
+      }
+    }
+
+    currentVersions[(10002, null)] = sameSecond(isLower: true);
+    await pumpRequest(tester, replaceableRequest(10002, tags));
+    expect(find.text(l10n.outdatedEventWarning), findsOneWidget);
+    await drainMetadataRequests(tester);
+
+    currentVersions[(10002, null)] = sameSecond(isLower: false);
+    await pumpRequest(tester, replaceableRequest(10002, tags));
+    expect(find.text(l10n.outdatedEventWarning), findsNothing);
     await drainMetadataRequests(tester);
   });
 }

@@ -9,6 +9,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/json_lines.dart';
+import 'package:peridot/utils/nostr_kinds.dart';
 import 'package:peridot/utils/rule_risk.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
@@ -29,9 +30,8 @@ class RequestController extends Controller {
   bool isRawCopied = false;
   bool isIdCopied = false;
 
-  /// How the lookup of the profile or the follow list a pending kind 0 or 3
-  /// replaces ended, null while it runs, see [comparesProfile] and
-  /// [comparesFollows].
+  /// How the lookup of the version a replaceable event to sign replaces
+  /// ended, null while it runs, see [comparesWithCurrent].
   EventLookup? currentLookup;
 
   /// The text a decryption gives the app, see [Bunker.previewDecryption].
@@ -39,6 +39,15 @@ class RequestController extends Controller {
 
   /// The key of the account cannot decrypt the text of a decryption.
   bool cannotDecrypt = false;
+
+  /// The content of the event to sign decrypted, when the account encrypted
+  /// it for itself, such as the private items of a NIP-51 list, see
+  /// [Bunker.decryptForSelf].
+  String? plainContent;
+
+  /// The content of [currentVersion] decrypted like [plainContent], empty
+  /// when it has none, null when it cannot be decrypted.
+  String? currentPlainContent;
 
   App? get app => repository.bunker.appWithId(request!.appId);
 
@@ -90,26 +99,42 @@ class RequestController extends Controller {
     return gap.abs() > const Duration(hours: 1) ? gap : null;
   }
 
-  /// A kind 0 to sign shows what it changes in the profile of the account.
-  bool get comparesProfile => eventKind == 0 && _comparesWithCurrent;
-
-  /// A kind 3 to sign shows the follows it adds and removes.
-  bool get comparesFollows => eventKind == 3 && _comparesWithCurrent;
-
-  /// Only while the request waits: once answered, the event of the account may
+  /// A replaceable event to sign shows what it changes in the version of the
+  /// account, only while the request waits: once answered, that version may
   /// already be this one.
-  bool get _comparesWithCurrent => isRequestPending && app != null;
-
-  /// The fields of the profile a kind 0 to sign replaces, empty when the
-  /// account has none, null while unknown.
-  Map? get profileBefore => switch (currentLookup) {
-    EventFound(:final event) => switch (_tryDecode(event.content)) {
-      final Map fields => fields,
-      _ => const {},
-    },
-    EventNotFound() => const {},
-    _ => null,
+  bool get comparesWithCurrent => switch (eventKind) {
+    final kind? => isReplaceableKind(kind) && isRequestPending && app != null,
+    null => false,
   };
+
+  /// The version a replaceable event to sign replaces, empty when the account
+  /// has none, null while unknown.
+  ({String content, List<List<String>> tags})? get currentVersion =>
+      switch (currentLookup) {
+        EventFound(:final event) => (content: event.content, tags: event.tags),
+        EventNotFound() => (content: '', tags: const <List<String>>[]),
+        _ => null,
+      };
+
+  /// When [currentVersion] is dated, if relays keep it over the event to
+  /// sign: it is dated later, or in the same second with a lower id (NIP-01).
+  DateTime? get keptVersionDate {
+    if (currentLookup case EventFound(:final event)) {
+      // without a date, the event is dated when signed
+      final seconds =
+          (eventCreatedAt ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+      final id = eventId;
+      final isKept =
+          event.createdAt > seconds ||
+          (event.createdAt == seconds &&
+              id != null &&
+              event.id.compareTo(id) < 0);
+      if (isKept) {
+        return DateTime.fromMillisecondsSinceEpoch(event.createdAt * 1000);
+      }
+    }
+    return null;
+  }
 
   bool get hasClientTag => eventTags.any(isClientTag);
 
@@ -179,25 +204,48 @@ class RequestController extends Controller {
         !_hasClientTag(_decodeEvent(original));
     rawLines = _rawLines(original?.raw);
     await _previewDecryption();
+    plainContent = await _decryptForSelf(eventContent);
     isLoading = false;
     update();
-    if (comparesProfile || comparesFollows) await _lookUpCurrent();
+    if (comparesWithCurrent) await _lookUpCurrent();
   }
 
   Future<void> _lookUpCurrent() async {
-    final fetcher = comparesProfile
-        ? repository.metadataFetcher
-        : repository.contactListFetcher;
-    currentLookup = await fetcher.lookup(app!.userPubkey);
+    final kind = eventKind!;
+    currentLookup = await repository.lookUpCurrentEvent(
+      kind,
+      app!.userPubkey,
+      dTag: isAddressableKind(kind) ? _dTagOf(eventTags) : null,
+    );
+    if (plainContent != null) {
+      currentPlainContent = switch (currentVersion?.content) {
+        '' => '',
+        final content? => await _decryptForSelf(content),
+        null => null,
+      };
+    }
     update();
   }
 
-  static Object? _tryDecode(String json) {
+  /// [content] decrypted with the key of the account, or null when it was
+  /// not encrypted for it.
+  Future<String?> _decryptForSelf(String content) async {
+    if (content.isEmpty) return null;
+    final pubkey = app?.userPubkey;
+    if (pubkey == null) return null;
     try {
-      return jsonDecode(json);
-    } on FormatException {
+      return await repository.bunker.decryptForSelf(pubkey, content);
+    } catch (_) {
       return null;
     }
+  }
+
+  /// NIP-01 names '' an addressable event without a `d` tag.
+  static String _dTagOf(List<List<String>> tags) {
+    for (final tag in tags) {
+      if (tag case ['d', final name, ...]) return name;
+    }
+    return '';
   }
 
   Future<void> _previewDecryption() async {

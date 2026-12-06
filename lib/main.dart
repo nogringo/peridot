@@ -51,11 +51,7 @@ void main() async {
       reqs: relayReqs,
       nip65Fetcher: nip65Fetcher,
     ),
-    contactListFetcher: OutboxFetcher(
-      reqs: relayReqs,
-      kind: 3,
-      nip65Fetcher: nip65Fetcher,
-    ),
+    lookUpCurrentEvent: freshEventLookup(relayReqs, nip65Fetcher: nip65Fetcher),
     remoteSigners: RemoteSigners(
       relayReqs: relayReqs,
       relayPublishes: relayPublishes,

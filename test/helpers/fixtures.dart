@@ -13,7 +13,7 @@ import 'package:peridot/services/remote_signers.dart';
 Repository testRepository({
   RelayManager? relayManager,
   MetadataFetcher? metadataFetcher,
-  OutboxFetcher? contactListFetcher,
+  CurrentEventLookup? lookUpCurrentEvent,
   Future<Uint8List?> Function(String url)? downloadAppImage,
 }) {
   relayManager ??= RelayManager(
@@ -38,9 +38,9 @@ Repository testRepository({
     ),
     metadataFetcher:
         metadataFetcher ?? MetadataFetcher(reqs: relayReqs, relays: const []),
-    contactListFetcher:
-        contactListFetcher ??
-        OutboxFetcher(reqs: relayReqs, kind: 3, relays: const []),
+    lookUpCurrentEvent:
+        lookUpCurrentEvent ??
+        (kind, pubkey, {dTag}) async => const EventUnavailable('no relay'),
     downloadAppImage: downloadAppImage ?? (_) async => null,
   );
 }

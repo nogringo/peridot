@@ -13,11 +13,11 @@ import 'package:peridot/screens/request/widgets/actions_buttons_view.dart';
 import 'package:peridot/screens/request/widgets/code_lines.dart';
 import 'package:peridot/screens/request/request_controller.dart';
 import 'package:peridot/screens/request/widgets/values_table.dart';
-import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
-import 'package:peridot/screens/request/widgets/profile_changes.dart';
+import 'package:peridot/screens/request/widgets/event_changes_view.dart';
 import 'package:peridot/screens/request/widgets/warning_banner_view.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/utils/describe_rule.dart';
+import 'package:peridot/utils/event_changes.dart';
 import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:peridot/utils/translate_permission.dart';
@@ -156,11 +156,6 @@ class _RequestPageState extends State<RequestPage> {
                             ),
                           ),
                         _Summary(controller: c),
-                        if (c.comparesFollows)
-                          Kind3Widget(
-                            follows: followsOf(c.eventTags),
-                            current: c.currentLookup,
-                          ),
                         if (c.eventKind == 62) _VanishRelays(controller: c),
                         if (c.event != null)
                           _EventView(controller: c)
@@ -400,15 +395,12 @@ class _TextSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final json = _decodeJson(text);
-    final (rows, valueStyle) = switch (json) {
-      final Map fields when fields.isNotEmpty => (_fieldRows(fields), null),
-      final List items when items.isNotEmpty && items.every(_isTag) => (
-        [
-          for (final tag in items.map((item) => List<String>.from(item)))
-            ValuesRow(tag.first, tag.sublist(1)),
-        ],
-        monospace,
+    final (rows, valueStyle) = switch ((json, decodeJsonTags(text))) {
+      (final Map fields, _) when fields.isNotEmpty => (
+        _fieldRows(fields),
+        null,
       ),
+      (_, final tags?) when tags.isNotEmpty => (_tagRows(tags), monospace),
       _ => (null, null),
     };
 
@@ -432,9 +424,6 @@ class _TextSection extends StatelessWidget {
       ),
     );
   }
-
-  static bool _isTag(Object? item) =>
-      item is List && item.isNotEmpty && item.every((value) => value is String);
 }
 
 class _JsonBadge extends StatelessWidget {
@@ -478,6 +467,10 @@ List<ValuesRow> _fieldRows(Map fields) => [
     ValuesRow('$key', [fieldText(value)]),
 ];
 
+List<ValuesRow> _tagRows(List<List<String>> tags) => [
+  for (final tag in tags) ValuesRow(tag.first, tag.sublist(1)),
+];
+
 /// The relays a request to vanish erases the account from (NIP-62).
 class _VanishRelays extends StatelessWidget {
   final RequestController controller;
@@ -504,7 +497,8 @@ class _VanishRelays extends StatelessWidget {
   }
 }
 
-/// The content and the tags of the event to sign.
+/// The content and the tags of the event to sign, and what they change in
+/// the version a replaceable event replaces.
 class _EventView extends StatelessWidget {
   final RequestController controller;
 
@@ -513,46 +507,57 @@ class _EventView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final content = controller.eventContent;
-    final contentFields = switch (_decodeJson(content)) {
-      final Map fields => fields,
-      _ => null,
+    if (!controller.comparesWithCurrent) {
+      return _EventContents(controller: controller);
+    }
+    return switch ((controller.currentLookup, controller.currentVersion)) {
+      (null, _) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 24),
+        child: Center(child: CircularProgressIndicator()),
+      ),
+      (final lookup, final current?) => _EventChanges(
+        controller: controller,
+        current: current,
+        description: lookup is EventNotFound
+            ? l10n.noCurrentVersion
+            : l10n.comparedWithCurrentVersion,
+      ),
+      _ => _EventContents(
+        controller: controller,
+        description: l10n.currentVersionNotLoaded,
+      ),
     };
-    final comparesProfile = controller.comparesProfile && contentFields != null;
-    final currentLookup = controller.currentLookup;
+  }
+}
+
+/// The content and the tags of the event to sign, as they are.
+class _EventContents extends StatelessWidget {
+  final RequestController controller;
+  final String? description;
+
+  const _EventContents({required this.controller, this.description});
+
+  @override
+  Widget build(BuildContext context) {
+    final content = controller.plainContent ?? controller.eventContent;
     final tags = [
       for (final tag in controller.eventTags)
-        if (!_isShownApart(tag.first)) tag,
+        // _VanishRelays shows them
+        if (!(controller.eventKind == 62 && tag.first == 'relay')) tag,
     ];
-    final app = controller.app;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (content.isNotEmpty)
-          PageSection(
-            title: l10n.content,
-            description: !comparesProfile
-                ? null
-                : switch (currentLookup) {
-                    null => null,
-                    EventUnavailable() => l10n.profileNotCompared,
-                    _ => l10n.profileComparedDescription,
-                  },
-            child: switch (contentFields) {
-              final fields? when comparesProfile =>
-                switch (controller.profileBefore) {
-                  final before? => ProfileChanges(
-                    fields: profileChanges(before, fields),
-                  ),
-                  null when currentLookup == null => const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  null => ValuesTable(rows: _fieldRows(fields)),
-                },
-              final fields? when fields.isNotEmpty => ValuesTable(
+    return _EventSections(
+      description: description,
+      isContentDecrypted: controller.plainContent != null,
+      content: content.isEmpty
+          ? null
+          : switch ((_decodeJson(content), decodeJsonTags(content))) {
+              (final Map fields, _) when fields.isNotEmpty => ValuesTable(
                 rows: _fieldRows(fields),
+              ),
+              (_, final tags?) when tags.isNotEmpty => ValuesTable(
+                rows: _tagRows(tags),
+                valueStyle: monospace,
               ),
               _ => Box(
                 child: SelectableText(
@@ -561,58 +566,171 @@ class _EventView extends StatelessWidget {
                 ),
               ),
             },
+      tags: tags.isEmpty
+          ? null
+          : _TagsWithClientTagSwitch(
+              controller: controller,
+              child: ValuesTable(
+                rows: [
+                  for (final tag in tags)
+                    if (controller.removesClientTag && isClientTag(tag))
+                      ValuesRow(
+                        tag.first,
+                        tag.sublist(1),
+                        isStruck: true,
+                        note: AppLocalizations.of(context)!.clientTagRemoved,
+                      )
+                    else
+                      ValuesRow(tag.first, tag.sublist(1)),
+                ],
+                valueStyle: monospace,
+              ),
+            ),
+    );
+  }
+}
+
+/// What the content and the tags of the event to sign change in [current],
+/// the version it replaces, under a warning when relays keep [current].
+class _EventChanges extends StatelessWidget {
+  final RequestController controller;
+  final ({String content, List<List<String>> tags}) current;
+  final String description;
+
+  const _EventChanges({
+    required this.controller,
+    required this.current,
+    required this.description,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (before, content, isDecrypted) = switch ((
+      controller.currentPlainContent,
+      controller.plainContent,
+    )) {
+      (final before?, final after?) => (before, after, true),
+      _ => (current.content, controller.eventContent, false),
+    };
+    final tags = controller.eventTags;
+    final keptVersionDate = controller.keptVersionDate;
+
+    final sections = _EventSections(
+      description: description,
+      isContentDecrypted: isDecrypted,
+      content: content.isEmpty && before.isEmpty
+          ? null
+          : ContentChangesView(before: before, after: content),
+      tags: tags.isEmpty && current.tags.isEmpty
+          ? null
+          : _TagsWithClientTagSwitch(
+              controller: controller,
+              child: TagChangesView(
+                changes: tagChanges(current.tags, tags),
+                isFollowList: controller.eventKind == 3,
+                removesClientTag: controller.removesClientTag,
+              ),
+            ),
+    );
+    if (keptVersionDate == null) return sections;
+
+    final l10n = AppLocalizations.of(context)!;
+    final dateFormat = DateFormat.yMMMMd(l10n.localeName).add_Hms();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: WarningBannerView(
+            title: l10n.outdatedEventWarning,
+            subtitle: l10n.outdatedEventWarningMessage(
+              dateFormat.format(keptVersionDate),
+            ),
           ),
-        if (tags.isNotEmpty)
+        ),
+        sections,
+      ],
+    );
+  }
+}
+
+/// The content and the tags sections, [description] under the first one.
+class _EventSections extends StatelessWidget {
+  final Widget? content;
+  final Widget? tags;
+  final String? description;
+
+  /// [content] shows the content decrypted, see
+  /// [RequestController.plainContent].
+  final bool isContentDecrypted;
+
+  const _EventSections({
+    this.content,
+    this.tags,
+    this.description,
+    this.isContentDecrypted = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final content = this.content;
+    final tags = this.tags;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (content != null)
+          PageSection(
+            title: isContentDecrypted ? l10n.decryptedContent : l10n.content,
+            description: description,
+            child: content,
+          ),
+        if (tags != null)
           PageSection(
             title: l10n.tags,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ValuesTable(
-                  rows: [
-                    for (final tag in tags)
-                      if (controller.removesClientTag && isClientTag(tag))
-                        ValuesRow(
-                          tag.first,
-                          tag.sublist(1),
-                          isStruck: true,
-                          note: l10n.clientTagRemoved,
-                        )
-                      else
-                        ValuesRow(tag.first, tag.sublist(1)),
-                  ],
-                  valueStyle: monospace,
-                ),
-                if (controller.canChangeClientTag && app != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: SwitchListTile(
-                      shape: borderAreaTileShape,
-                      title: Text(l10n.removeClientTag),
-                      subtitle: Text(
-                        l10n.removeClientTagForApp(app.name ?? l10n.unnamedApp),
-                      ),
-                      value: app.removeClientTag,
-                      onChanged: controller.removeClientTagChange,
-                    ),
-                  ),
-              ],
+            description: content == null ? description : null,
+            child: tags,
+          ),
+      ],
+    );
+  }
+}
+
+/// [child], the tags, then the switch that removes the client tag while the
+/// request waits.
+class _TagsWithClientTagSwitch extends StatelessWidget {
+  final RequestController controller;
+  final Widget child;
+
+  const _TagsWithClientTagSwitch({
+    required this.controller,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final app = controller.app;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        child,
+        if (controller.canChangeClientTag && app != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: SwitchListTile(
+              shape: borderAreaTileShape,
+              title: Text(l10n.removeClientTag),
+              subtitle: Text(
+                l10n.removeClientTagForApp(app.name ?? l10n.unnamedApp),
+              ),
+              value: app.removeClientTag,
+              onChanged: controller.removeClientTagChange,
             ),
           ),
       ],
     );
   }
-
-  /// Kind3Widget shows the `p` tags as the follows added and removed, unless
-  /// they cannot be compared, and _VanishRelays the `relay` tags.
-  bool _isShownApart(String tagName) =>
-      switch ((controller.eventKind, tagName)) {
-        (3, 'p') =>
-          controller.comparesFollows &&
-              controller.currentLookup is! EventUnavailable,
-        (62, 'relay') => true,
-        _ => false,
-      };
 }
 
 /// When the request was answered and who answered it, and when and under
