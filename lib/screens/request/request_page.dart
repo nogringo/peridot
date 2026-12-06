@@ -251,12 +251,11 @@ class _Summary extends StatelessWidget {
                 if (otherParty != null)
                   ListTile(
                     leading: ProfilePicture(pubkey: otherParty),
-                    title: Text(
-                      controller.encrypts ? l10n.recipient : l10n.otherParty,
+                    title: Text(otherPartyLabel(l10n, method)),
+                    subtitle: OtherPartyName(
+                      pubkey: otherParty,
+                      userPubkey: app.userPubkey,
                     ),
-                    subtitle: otherParty == app.userPubkey
-                        ? Text(l10n.yourself)
-                        : ProfileName(pubkey: otherParty),
                   ),
               ],
             ),
@@ -441,7 +440,13 @@ class _Details extends StatelessWidget {
       if (answeredAt != null && answeredAt != dateFormat.format(request.date))
         (l10n.answeredAt, Text(answeredAt)),
       if (decision != null)
-        (l10n.answeredBy, _DecisionView(decision: decision)),
+        (
+          l10n.answeredBy,
+          _DecisionView(
+            decision: decision,
+            userPubkey: controller.app?.userPubkey,
+          ),
+        ),
       if (createdAt != null)
         (l10n.createdAt, Text(dateFormat.format(createdAt))),
       if (id != null)
@@ -471,8 +476,9 @@ class _Details extends StatelessWidget {
 
 class _DecisionView extends StatelessWidget {
   final RequestDecision decision;
+  final String? userPubkey;
 
-  const _DecisionView({required this.decision});
+  const _DecisionView({required this.decision, required this.userPubkey});
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +513,7 @@ class _DecisionView extends StatelessWidget {
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
         if (decision.rule case final rule? when RuleDetails.hasDetails(rule))
-          RuleDetails(rule: rule),
+          RuleDetails(rule: rule, userPubkey: userPubkey),
       ],
     );
   }

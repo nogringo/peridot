@@ -53,7 +53,7 @@ class ManageAppController extends Controller {
       context,
       rule: rule,
       isNew: false,
-      appName: app?.name,
+      app: app,
     );
     if (edited == null || app == null) return;
 

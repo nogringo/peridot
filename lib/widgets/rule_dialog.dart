@@ -20,13 +20,14 @@ class RuleDialog extends StatefulWidget {
   /// starts with all of its own.
   final bool isNew;
 
-  final String? appName;
+  /// The app of [rule], which names it and whose account is yourself.
+  final App? app;
 
   const RuleDialog({
     super.key,
     required this.rule,
     required this.isNew,
-    required this.appName,
+    required this.app,
   });
 
   /// Pops the edited rule, or null when cancelled.
@@ -34,12 +35,12 @@ class RuleDialog extends StatefulWidget {
     BuildContext context, {
     required Rule rule,
     required bool isNew,
-    required String? appName,
+    required App? app,
   }) => showDialog<Rule>(
     context: context,
     // the full screen variant draws behind the system bars
     useSafeArea: false,
-    builder: (_) => RuleDialog(rule: rule, isNew: isNew, appName: appName),
+    builder: (_) => RuleDialog(rule: rule, isNew: isNew, app: app),
   );
 
   @override
@@ -126,11 +127,27 @@ class _RuleDialogState extends State<RuleDialog> {
             'nip44_decrypt',
       ):
         final pubkey = rule.pubkey;
-        if (pubkey == null) return summary([l10n.ruleAnyPubkey]);
+        final encrypts = isEncryption(rule.method);
+        if (pubkey == null) {
+          return summary([
+            encrypts ? l10n.ruleAnyRecipient : l10n.ruleAnyPubkey,
+          ]);
+        }
+        if (pubkey == widget.app?.userPubkey) {
+          return summary([
+            encrypts
+                ? l10n.ruleYourselfAsRecipient
+                : l10n.ruleYourselfAsOtherParty,
+          ]);
+        }
         return ProfileBuilder(
           pubkey: pubkey,
-          builder: (context, profile) =>
-              summary([l10n.ruleOnePubkey(profile?.name ?? shortNpub(pubkey))]),
+          builder: (context, profile) {
+            final name = profile?.name ?? shortNpub(pubkey);
+            return summary([
+              encrypts ? l10n.ruleOneRecipient(name) : l10n.ruleOnePubkey(name),
+            ]);
+          },
         );
       default:
         return null;
@@ -167,7 +184,7 @@ class _RuleDialogState extends State<RuleDialog> {
         Text(
           l10n.ruleSubject(
             translatePermission(context, rule.method),
-            widget.appName ?? l10n.unnamedApp,
+            widget.app?.name ?? l10n.unnamedApp,
           ),
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -250,8 +267,11 @@ class _RuleDialogState extends State<RuleDialog> {
           contentPadding: conditionPadding,
           value: _keepsPubkey,
           onChanged: (value) => setState(() => _keepsPubkey = value!),
-          title: Text(l10n.rulePubkey),
-          subtitle: ProfileName(pubkey: pubkey),
+          title: Text(otherPartyLabel(l10n, rule.method)),
+          subtitle: OtherPartyName(
+            pubkey: pubkey,
+            userPubkey: widget.app?.userPubkey,
+          ),
         ),
       SizedBox(height: 16),
       Padding(

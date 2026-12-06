@@ -23,6 +23,7 @@ import 'package:peridot/theme.dart';
 import 'package:peridot/utils/proof_of_work.dart';
 import 'package:peridot/widgets/details_table.dart';
 import 'package:peridot/widgets/not_found_page.dart';
+import 'package:peridot/widgets/rule_dialog.dart';
 import 'package:peridot/widgets/profile.dart' show shortNpub;
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
@@ -328,6 +329,93 @@ void main() {
       expect(find.text(shortNpub(secondUser)), findsOneWidget);
       expect(find.text(l10n.encryptedText), findsOneWidget);
       expect(find.text('c2VjcmV0?iv=aXY='), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    Finder inDialog(Finder finder) =>
+        find.descendant(of: find.byType(RuleDialog), matching: finder);
+
+    testWidgets('a rule for an encryption to the account says yourself', (
+      tester,
+    ) async {
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip44Encrypt,
+          params: [firstUser, '[]'],
+        ),
+      );
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+
+      expect(inDialog(find.text(l10n.recipient)), findsOneWidget);
+      expect(inDialog(find.text(l10n.yourself)), findsOneWidget);
+      expect(
+        inDialog(
+          find.text(l10n.ruleSummaryAllow(l10n.ruleYourselfAsRecipient)),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(inDialog(find.text(l10n.recipient)));
+      await tester.pump();
+      expect(
+        inDialog(find.text(l10n.ruleSummaryAllow(l10n.ruleAnyRecipient))),
+        findsOneWidget,
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a rule for a decryption names the other party', (
+      tester,
+    ) async {
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip04Decrypt,
+          params: [secondUser, 'c2VjcmV0?iv=aXY='],
+        ),
+      );
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+
+      expect(inDialog(find.text(l10n.otherParty)), findsOneWidget);
+      expect(inDialog(find.text(shortNpub(secondUser))), findsOneWidget);
+      expect(
+        inDialog(
+          find.text(
+            l10n.ruleSummaryAllow(l10n.ruleOnePubkey(shortNpub(secondUser))),
+          ),
+        ),
+        findsOneWidget,
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an answer from a rule for the account says yourself', (
+      tester,
+    ) async {
+      final request =
+          bunkerRequest(
+              id: 'req1',
+              appPubkey: 'app1',
+              status: BunkerRequestStatus.processed,
+              command: Nip46Commands.nip44Encrypt,
+              params: [firstUser, '[]'],
+            )
+            ..decision = RequestDecision.rule(
+              Rule(method: 'nip44_encrypt', pubkey: firstUser),
+            );
+      request.answeredAt = request.date;
+      await pumpRequestPage(tester, request: request);
+
+      // In the summary, then in the conditions of the rule.
+      expect(find.text(l10n.recipient), findsNWidgets(2));
+      expect(find.text(l10n.yourself), findsNWidgets(2));
       await drainMetadataRequests(tester);
     });
 

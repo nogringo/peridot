@@ -6,12 +6,43 @@ import 'package:peridot/screens/request/widgets/values_table.dart'
 import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/widgets/profile.dart';
 
+bool isEncryption(String method) =>
+    method == 'nip04_encrypt' || method == 'nip44_encrypt';
+
+/// The label of the other party of [method]: the recipient of an encryption.
+String otherPartyLabel(AppLocalizations l10n, String method) =>
+    isEncryption(method) ? l10n.recipient : l10n.otherParty;
+
+/// The profile name of [pubkey], or yourself when it is [userPubkey], the
+/// account of the app.
+class OtherPartyName extends StatelessWidget {
+  final String pubkey;
+  final String? userPubkey;
+
+  const OtherPartyName({
+    super.key,
+    required this.pubkey,
+    required this.userPubkey,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (pubkey == userPubkey) {
+      return Text(AppLocalizations.of(context)!.yourself);
+    }
+    return ProfileName(pubkey: pubkey);
+  }
+}
+
 /// The conditions of [rule] that its title leaves out, one per line: its
 /// tags, its content and its other party.
 class RuleDetails extends StatelessWidget {
   final Rule rule;
 
-  const RuleDetails({super.key, required this.rule});
+  /// The account of the app of [rule].
+  final String? userPubkey;
+
+  const RuleDetails({super.key, required this.rule, required this.userPubkey});
 
   static bool hasDetails(Rule rule) =>
       rule.tags.isNotEmpty || rule.content != null || rule.pubkey != null;
@@ -40,8 +71,8 @@ class RuleDetails extends StatelessWidget {
           ),
         if (pubkey != null)
           _Detail(
-            label: l10n.rulePubkey,
-            value: ProfileName(pubkey: pubkey),
+            label: otherPartyLabel(l10n, rule.method),
+            value: OtherPartyName(pubkey: pubkey, userPubkey: userPubkey),
           ),
       ],
     );

@@ -184,7 +184,7 @@ class RequestController extends Controller {
       context,
       rule: Rule.forRequest(original),
       isNew: true,
-      appName: this.app?.name,
+      app: this.app,
     );
     final app = this.app;
     if (rule == null || app == null || !context.mounted) return;

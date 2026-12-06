@@ -38,6 +38,7 @@ class RulesView extends StatelessWidget {
                   for (final rule in rules)
                     _RuleTile(
                       rule: rule,
+                      userPubkey: controller.app!.userPubkey,
                       onEdit: () => controller.editRule(context, rule),
                       onDelete: () => controller.deleteRule(rule),
                     ),
@@ -50,11 +51,13 @@ class RulesView extends StatelessWidget {
 
 class _RuleTile extends StatelessWidget {
   final Rule rule;
+  final String userPubkey;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _RuleTile({
     required this.rule,
+    required this.userPubkey,
     required this.onEdit,
     required this.onDelete,
   });
@@ -67,7 +70,9 @@ class _RuleTile extends StatelessWidget {
       contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
       leading: _ActionIcon(action: rule.action),
       title: Text(ruleTitle(context, rule)),
-      subtitle: RuleDetails.hasDetails(rule) ? RuleDetails(rule: rule) : null,
+      subtitle: RuleDetails.hasDetails(rule)
+          ? RuleDetails(rule: rule, userPubkey: userPubkey)
+          : null,
       trailing: IconButton(
         tooltip: l10n.deleteRule,
         onPressed: onDelete,

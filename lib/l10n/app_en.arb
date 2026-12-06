@@ -1953,10 +1953,6 @@
   "@ruleEmptyContent": {
     "description": "Value of the content condition of a rule when the event to sign has no content"
   },
-  "rulePubkey": "Other party",
-  "@rulePubkey": {
-    "description": "Condition of a rule on the other party of an encryption or a decryption: the recipient or the sender"
-  },
   "ruleAnswersPending": "Pending requests it matches are answered right away.",
   "@ruleAnswersPending": {
     "description": "Under the conditions of a new or edited rule"
@@ -2045,17 +2041,39 @@
   },
   "ruleAnyPubkey": "any other party",
   "@ruleAnyPubkey": {
-    "description": "In the summary of a rule: it matches an encryption or a decryption with any other party"
+    "description": "In the summary of a rule: it matches a decryption with any other party"
   },
   "ruleOnePubkey": "other party {name}",
   "@ruleOnePubkey": {
-    "description": "In the summary of a rule: it matches an encryption or a decryption with one other party",
+    "description": "In the summary of a rule: it matches a decryption with one other party",
     "placeholders": {
       "name": {
         "type": "String",
         "description": "The name of the other party, such as Alice"
       }
     }
+  },
+  "ruleAnyRecipient": "any recipient",
+  "@ruleAnyRecipient": {
+    "description": "In the summary of a rule: it matches an encryption for anyone"
+  },
+  "ruleOneRecipient": "recipient {name}",
+  "@ruleOneRecipient": {
+    "description": "In the summary of a rule: it matches an encryption for one person",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "The name of the recipient, such as Alice"
+      }
+    }
+  },
+  "ruleYourselfAsRecipient": "you as the recipient",
+  "@ruleYourselfAsRecipient": {
+    "description": "In the summary of a rule: it matches an encryption for the account itself"
+  },
+  "ruleYourselfAsOtherParty": "you as the other party",
+  "@ruleYourselfAsOtherParty": {
+    "description": "In the summary of a rule: it matches a decryption of a text the account encrypted for itself"
   },
   "decisionRule": "Rule: {rule}",
   "@decisionRule": {
