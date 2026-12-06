@@ -35,14 +35,22 @@ import 'package:peridot/controllers/repository.dart';
 class RequestPage extends StatefulWidget {
   final String requestKey;
 
-  const RequestPage({super.key, required this.requestKey});
+  /// Called once the user answered, in place of going back. The page then
+  /// leads nowhere else.
+  final VoidCallback? onAnswered;
+
+  const RequestPage({super.key, required this.requestKey, this.onAnswered});
 
   @override
   State<RequestPage> createState() => _RequestPageState();
 }
 
 class _RequestPageState extends State<RequestPage> {
-  late final c = RequestController(Repository.of(context), widget.requestKey);
+  late final c = RequestController(
+    Repository.of(context),
+    widget.requestKey,
+    onAnswered: widget.onAnswered,
+  );
 
   // the settings of the app, such as App.removeClientTag, change what it shows
   late final listenable = Listenable.merge([c, c.repository]);
@@ -79,8 +87,11 @@ class _RequestPageState extends State<RequestPage> {
         };
         return Scaffold(
           appBar: AppBar(
-            title: app == null
-                ? Text(l10n.deletedApp, overflow: TextOverflow.ellipsis)
+            title: app == null || widget.onAnswered != null
+                ? Text(
+                    app == null ? l10n.deletedApp : app.name ?? l10n.unnamedApp,
+                    overflow: TextOverflow.ellipsis,
+                  )
                 : Tooltip(
                     message: l10n.manageApplication,
                     child: Semantics(

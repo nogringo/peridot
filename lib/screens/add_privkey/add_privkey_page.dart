@@ -198,7 +198,7 @@ class _SignerLoginView extends StatelessWidget {
         ],
         if (c.canUseSignerApp) ...[
           OutlinedButton.icon(
-            onPressed: isIdle ? c.loginWithSignerApp : null,
+            onPressed: isIdle ? () => c.loginWithSignerApp(context) : null,
             icon: Icon(Icons.phone_android),
             label: Text(l10n.signerApp),
           ),

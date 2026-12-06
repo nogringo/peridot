@@ -25,20 +25,20 @@ class AdvancedView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BorderAreaView(
-            padding: const EdgeInsets.all(8),
-            child: Column(
-              children: [
-                SwitchListTile(
-                  shape: borderAreaTileShape,
-                  title: Text(l10n.removeClientTag),
-                  subtitle: Text(l10n.removeClientTagDescription),
-                  value: app.removeClientTag,
-                  onChanged: controller.removeClientTagChange,
-                ),
-                if (app.connection case Nip46Connection(
-                  :final listenOnUserPubkey,
-                ))
+          if (app.connection case Nip46Connection(
+            :final listenOnUserPubkey,
+          )) ...[
+            BorderAreaView(
+              padding: const EdgeInsets.all(8),
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    shape: borderAreaTileShape,
+                    title: Text(l10n.removeClientTag),
+                    subtitle: Text(l10n.removeClientTagDescription),
+                    value: app.removeClientTag,
+                    onChanged: controller.removeClientTagChange,
+                  ),
                   SwitchListTile(
                     shape: borderAreaTileShape,
                     title: Text(l10n.listenOnUserPubkey),
@@ -54,10 +54,11 @@ class AdvancedView extends StatelessWidget {
                         ? controller.listenOnUserPubkeyChange
                         : null,
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(height: 16),
+            SizedBox(height: 16),
+          ],
           FoldedArea(
             title: l10n.connectionDetails,
             child: DetailsTable(

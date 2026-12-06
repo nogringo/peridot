@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
@@ -14,6 +16,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
+import 'package:peridot/services/android_signer.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/request_window.dart';
@@ -61,13 +64,24 @@ void main() async {
   );
   await repository.loadApp();
 
+  AndroidSigner? androidSigner;
+  if (AndroidSigner.isSupported) {
+    androidSigner = AndroidSigner(repository);
+    await androidSigner.listen();
+    await _untilShown();
+  }
+  repository.bunker.start();
+
   TrayService.to = await TrayService().init();
   NotificationService.to = await NotificationService().init();
 
   SettingsController.to = SettingsController(repository);
   SettingsController.to.checkAutoStartStatus();
 
-  final router = AppRoutes.createRouter(repository);
+  final router = AppRoutes.createRouter(
+    repository,
+    androidSigner: androidSigner,
+  );
   if (TrayService.isSupported) {
     RequestWindow.to = await RequestWindow(
       repository: repository,
@@ -77,6 +91,23 @@ void main() async {
   }
 
   runApp(MainApp(repository: repository, router: router));
+}
+
+/// Waits for an activity: without one, Android started Peridot to answer the
+/// other apps, which needs neither the relays nor the interface.
+Future<void> _untilShown() async {
+  bool isShown(AppLifecycleState? state) =>
+      state != null && state != AppLifecycleState.detached;
+  if (isShown(WidgetsBinding.instance.lifecycleState)) return;
+
+  final shown = Completer<void>();
+  final listener = AppLifecycleListener(
+    onStateChange: (state) {
+      if (isShown(state) && !shown.isCompleted) shown.complete();
+    },
+  );
+  await shown.future;
+  listener.dispose();
 }
 
 class MainApp extends StatelessWidget {

@@ -18,9 +18,12 @@ class RequestWindow {
   static RequestWindow? to;
 
   /// Allow and Reject wait [lockDuration] once the window or the page changed
-  /// by itself, so that a click meant for another app does not answer.
+  /// by itself, so that a click meant for another app does not answer. See
+  /// [lockAnswers].
   static final answersLocked = ValueNotifier(false);
   static const lockDuration = Duration(seconds: 1);
+
+  static Timer? _unlockTimer;
 
   static const _enabledKey = 'show_window_on_request';
 
@@ -44,8 +47,6 @@ class RequestWindow {
 
   /// Counts the requests shown, to tell that one came during a query.
   int _shown = 0;
-
-  Timer? _unlockTimer;
 
   RequestWindow({
     required this.repository,
@@ -84,10 +85,10 @@ class RequestWindow {
       _raisedFrom ??= place;
       hasMoved = true;
     }
-    if (hasMoved) _lockAnswers();
+    if (hasMoved) lockAnswers();
   }
 
-  void _lockAnswers() {
+  static void lockAnswers() {
     answersLocked.value = true;
     _unlockTimer?.cancel();
     _unlockTimer = Timer(lockDuration, () => answersLocked.value = false);

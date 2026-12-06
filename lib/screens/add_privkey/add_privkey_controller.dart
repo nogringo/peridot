@@ -9,6 +9,8 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/signer_login.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/signer_account.dart';
+import 'package:peridot/screens/add_privkey/signer_app_dialog.dart';
+import 'package:peridot/services/android_signer.dart';
 import 'package:peridot/utils/parse_private_key.dart';
 import 'package:peridot/controllers/repository.dart';
 
@@ -159,18 +161,25 @@ class AddPrivkeyController extends Controller with SignerLogin {
     });
   }
 
-  Future<void> loginWithSignerApp() async {
-    if (!await const Nip55SignerApp().isAppInstalled()) {
+  /// Asks the user which signer app to use when there are several: the dialog
+  /// of Android would also offer Peridot.
+  Future<void> loginWithSignerApp(BuildContext context) async {
+    final apps = await AndroidSigner.otherSignerApps();
+    if (apps.isEmpty) {
       showSignerError(SignerLoginError.noSignerApp);
       return;
     }
+    if (!context.mounted) return;
+    final app = apps.length == 1
+        ? apps.single
+        : await SignerAppDialog.show(context, apps);
+    if (app == null) return;
+
     await loginWithSigner(() async {
-      final login = await const Nip55SignerApp().login();
-      final signer = Nip55Signer(
-        publicKey: login.pubkey,
-        signerApp: Nip55SignerApp(package: login.package),
-      );
-      return (Nip55Account(signer.publicKey, package: login.package), signer);
+      final signerApp = Nip55SignerApp(package: app.package);
+      final login = await signerApp.login();
+      final signer = Nip55Signer(publicKey: login.pubkey, signerApp: signerApp);
+      return (Nip55Account(signer.publicKey, package: app.package), signer);
     });
   }
 

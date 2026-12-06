@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/screens/add_application/account_picker.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
 
 class ChooseAccountView extends StatelessWidget {
@@ -13,31 +13,11 @@ class ChooseAccountView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ...controller.repository.usersPubkeys.map((pubkey) {
-          TextStyle? titleStyle;
-          Widget? trailing;
-          void Function()? onTap;
-
-          final isSelected = controller.selectedPubkey == pubkey;
-          if (isSelected) {
-            titleStyle = TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-            );
-            trailing = Icon(
-              Icons.check_circle,
-              color: Theme.of(context).colorScheme.primary,
-            );
-          } else {
-            onTap = () => controller.selectAccount(pubkey);
-          }
-
-          return ListTile(
-            leading: ProfilePicture(pubkey: pubkey),
-            title: ProfileName(pubkey: pubkey, style: titleStyle),
-            trailing: trailing,
-            onTap: onTap,
-          );
-        }),
+        AccountPicker(
+          pubkeys: controller.repository.usersPubkeys,
+          selected: controller.selectedPubkey,
+          onSelected: controller.selectAccount,
+        ),
         SizedBox(height: 16),
         TextButton(
           onPressed: controller.chooseAccountStepDone,

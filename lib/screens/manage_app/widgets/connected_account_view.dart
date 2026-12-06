@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
@@ -20,11 +21,14 @@ class ConnectedAccountView extends StatelessWidget {
         child: ListTile(
           leading: ProfilePicture(pubkey: userPubkey),
           title: ProfileName(pubkey: userPubkey),
-          trailing: IconButton(
-            tooltip: l10n.switchAccount,
-            onPressed: () => controller.openSwitchAccountDialog(context),
-            icon: Icon(Icons.swap_horiz),
-          ),
+          // An Android app logs in with another account by itself.
+          trailing: controller.app!.connection is Nip55Connection
+              ? null
+              : IconButton(
+                  tooltip: l10n.switchAccount,
+                  onPressed: () => controller.openSwitchAccountDialog(context),
+                  icon: Icon(Icons.swap_horiz),
+                ),
         ),
       ),
     );

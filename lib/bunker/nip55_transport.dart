@@ -118,19 +118,27 @@ class Nip55Transport {
     return (request: read.request, answer: answer);
   }
 
+  /// Whether apps can ask for [method], such as `sign_event`.
+  static bool supports(String method) =>
+      _commands.contains(Nip46Commands.fromMethod(method));
+
+  /// The account [call] is for, null when it has none or no known method.
+  static String? accountOf(Nip55Call call) =>
+      supports(call.type) ? _toHex(call.currentUser) : null;
+
   ({AppRequest request, App app})? _read(Nip55Call call) {
-    final command = Nip46Commands.fromMethod(call.type);
-    final userPubkey = _toHex(call.currentUser);
-    if (!_commands.contains(command) || userPubkey == null) return null;
+    final userPubkey = accountOf(call);
+    if (userPubkey == null) return null;
 
     final appId = call.connection.appId(userPubkey);
     final app = _apps.where((app) => app.id == appId).firstOrNull;
     if (app == null) return null;
 
+    final command = Nip46Commands.fromMethod(call.type)!;
     final params = command == Nip46Commands.signEvent
         ? [call.payload]
         : [_toHex(call.pubkey) ?? '', call.payload];
-    checkParams(command!, params);
+    checkParams(command, params);
     return (
       request: AppRequest(
         // not the one of the app, which may send none or the same one again

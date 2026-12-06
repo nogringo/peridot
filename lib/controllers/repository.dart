@@ -88,6 +88,7 @@ class Repository extends Controller {
   late RequestLog requestLog;
   late ReplacedVersions _replacedVersions;
 
+  /// Restores everything. The apps over relays wait for [Bunker.start].
   Future<void> loadApp() async {
     if (isAppLoaded) return;
     isAppLoaded = true;
@@ -96,7 +97,12 @@ class Repository extends Controller {
     await loadSignerAccounts();
     await open(await openAppStorage());
     update();
+    listenToBunker();
+  }
 
+  /// Logs the requests of the bunker and saves its changes.
+  @visibleForTesting
+  void listenToBunker() {
     // The bunker also edits its apps itself, on a connect, logout or switch_relays.
     bunkerChangesSub = bunker.changes.listen((_) {
       update();
@@ -104,7 +110,6 @@ class Repository extends Controller {
       syncAppImages();
     });
     unawaited(syncAppImages());
-    bunker.start();
 
     receivedRequestsSub = bunker.receivedRequestsStream.listen(
       (request) => _replacedVersions.received(request).ignore(),
@@ -383,7 +388,12 @@ class Repository extends Controller {
 
   Future<void> _fetchAppImage(String appId, String url) async {
     final image = await downloadAppImage(url);
-    if (image == null || !bunker.apps.any((app) => app.id == appId)) return;
+    if (image != null) await setAppImage(appId, image);
+  }
+
+  /// Keeps [image] as the picture of the app with [appId], unless it is gone.
+  Future<void> setAppImage(String appId, Uint8List image) async {
+    if (bunker.appWithId(appId) == null) return;
 
     appImages[appId] = image;
     update();

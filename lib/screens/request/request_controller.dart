@@ -15,6 +15,10 @@ import 'package:peridot/widgets/rule_dialog.dart';
 
 class RequestController extends Controller {
   final Repository repository;
+
+  /// What to do once the user answered, in place of going back.
+  final VoidCallback? onAnswered;
+
   BunkerRequest? request;
   bool isLoading = true;
 
@@ -164,8 +168,10 @@ class RequestController extends Controller {
     BunkerRequestStatus.blocked => false,
   };
 
-  /// [App.removeClientTag] can change from here while the request waits.
-  bool get canChangeClientTag => hasClientTag && isRequestPending;
+  /// [App.removeClientTag] can change from here while the request waits. Not
+  /// for an Android app, which may add the signature to the event it sent.
+  bool get canChangeClientTag =>
+      hasClientTag && isRequestPending && app?.connection is Nip46Connection;
 
   /// The id the event has once signed, when it already has a date.
   String? get eventId {
@@ -201,7 +207,7 @@ class RequestController extends Controller {
   /// The text to encrypt or to decrypt with [otherParty].
   String get cipherText => request!.originalRequest.params[1];
 
-  RequestController(this.repository, String requestKey) {
+  RequestController(this.repository, String requestKey, {this.onAnswered}) {
     _loadRequest(requestKey);
   }
 
@@ -361,8 +367,16 @@ class RequestController extends Controller {
     update();
   }
 
+  void _leave(BuildContext context) {
+    if (onAnswered case final onAnswered?) {
+      onAnswered();
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
   void allowOnce(BuildContext context) {
-    Navigator.pop(context);
+    _leave(context);
 
     repository.bunker.processRequest(
       request!.originalRequest,
@@ -371,7 +385,7 @@ class RequestController extends Controller {
   }
 
   void rejectOnce(BuildContext context) {
-    Navigator.pop(context);
+    _leave(context);
 
     repository.bunker.rejectRequest(
       request!.originalRequest,
@@ -397,7 +411,7 @@ class RequestController extends Controller {
         isRequestPending &&
         edited.isEnabled &&
         repository.bunker.decide(original) != null;
-    if (answersThis) Navigator.pop(context);
+    if (answersThis) _leave(context);
     await repository.answerPendingRequests(edited, rule);
   }
 

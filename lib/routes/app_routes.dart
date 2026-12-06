@@ -4,6 +4,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 import 'package:peridot/screens/add_remote_signer/add_remote_signer_page.dart';
 import 'package:peridot/screens/add_application/add_application_page.dart';
+import 'package:peridot/screens/android_app/android_app_page.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/home_tab_page.dart';
 import 'package:peridot/screens/request/request_page.dart';
@@ -11,6 +12,7 @@ import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/screens/backup_account/backup_account_page.dart';
 import 'package:peridot/screens/manage_app/app_activity_page.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
+import 'package:peridot/services/android_signer.dart';
 
 class AppRoutes {
   static final navigatorKey = GlobalKey<NavigatorState>();
@@ -21,6 +23,9 @@ class AppRoutes {
   static const String logs = '/logs';
   static const tabs = [applications, requests, logs];
   static const String addPrivkey = '/add-nsec';
+
+  /// Shows an Android app that opened Peridot what it needs, and nothing else.
+  static const String androidApp = '/android-app';
   static const String addApplication = '/add-application';
   static const String settings = '/settings';
   static const String settingsAddPrivkey = '/settings/add-nsec';
@@ -45,22 +50,35 @@ class AppRoutes {
       location.path.contains('/request/');
 
   /// The router of the app, which sends to [addPrivkey] while [repository]
-  /// has no account.
-  static GoRouter createRouter(Repository repository) {
+  /// has no account, and to [androidApp] while [androidSigner] is open.
+  static GoRouter createRouter(
+    Repository repository, {
+    AndroidSigner? androidSigner,
+  }) {
     // Repository notifies on every bunker request, the redirect only cares about this.
     final hasAccounts = ValueNotifier(repository.usersPubkeys.isNotEmpty);
     repository.addListener(
       () => hasAccounts.value = repository.usersPubkeys.isNotEmpty,
     );
 
+    final isForAndroidApp = ValueNotifier(androidSigner?.isOpen ?? false);
+    androidSigner?.addListener(
+      () => isForAndroidApp.value = androidSigner.isOpen,
+    );
+    var returnLocation = applications;
+
     return GoRouter(
       navigatorKey: navigatorKey,
-      refreshListenable: hasAccounts,
+      refreshListenable: Listenable.merge([hasAccounts, isForAndroidApp]),
       redirect: (context, state) {
-        if (hasAccounts.value || state.matchedLocation.startsWith(addPrivkey)) {
-          return null;
-        }
-        return addPrivkey;
+        final location = state.matchedLocation;
+        // also once the account is added, to back it up
+        if (location.startsWith(addPrivkey)) return null;
+        if (!hasAccounts.value) return addPrivkey;
+        if (isForAndroidApp.value == (location == androidApp)) return null;
+        if (!isForAndroidApp.value) return returnLocation;
+        returnLocation = state.uri.toString();
+        return androidApp;
       },
       onException: (context, state, router) => router.go(applications),
       routes: [
@@ -141,6 +159,13 @@ class AppRoutes {
             ),
           ],
         ),
+        if (androidSigner != null)
+          GoRoute(
+            path: androidApp,
+            // without a transition, which would show the page the app covers
+            pageBuilder: (context, state) =>
+                NoTransitionPage(child: AndroidAppPage(signer: androidSigner)),
+          ),
         GoRoute(
           path: addPrivkey,
           builder: (context, state) => const AddPrivkeyPage(),
