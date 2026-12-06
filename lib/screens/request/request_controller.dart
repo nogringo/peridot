@@ -16,11 +16,11 @@ class RequestController extends Controller {
   BunkerRequest? request;
   bool isLoading = true;
 
-  /// The event to sign of a `sign_event` request, null for other commands.
+  /// The event to sign of a `sign_event` request, as the app sent it, null for
+  /// other commands.
   Map<String, dynamic>? event;
 
-  /// The id the event will have once signed, when it already has a date.
-  String? eventId;
+  bool _signedWithoutClientTag = false;
 
   /// The raw message indented for reading, null when it was not kept.
   List<CodeLine>? rawLines;
@@ -72,6 +72,38 @@ class RequestController extends Controller {
     _ => null,
   };
 
+  bool get hasClientTag => eventTags.any(isClientTag);
+
+  /// The signed event leaves out the client tags of [event]. A pending request
+  /// follows [App.removeClientTag] as it is now, since the bunker applies it at
+  /// signing.
+  bool get removesClientTag => switch (request!.status) {
+    BunkerRequestStatus.pending => app?.removeClientTag ?? false,
+    BunkerRequestStatus.processed => _signedWithoutClientTag,
+    BunkerRequestStatus.blocked => false,
+  };
+
+  /// [App.removeClientTag] can change from here while the request waits.
+  bool get canChangeClientTag => hasClientTag && isRequestPending;
+
+  /// The id the event has once signed, when it already has a date.
+  String? get eventId {
+    // Without a date the event is dated when signed, so its id is not known yet.
+    if (eventCreatedAt == null) return null;
+    final userPubkey = app?.userPubkey;
+    if (userPubkey == null) return null;
+    final original = request!.originalRequest;
+    // a processed request already holds the event as signed
+    final signed = isRequestPending && removesClientTag
+        ? original.withoutClientTag()
+        : original;
+    try {
+      return eventToSign(signed.params.first, pubkey: userPubkey).id;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// The other party of an encryption or a decryption, see [Rule.pubkey].
   String? get otherParty => switch (request!.originalRequest) {
     Nip46Request(
@@ -100,9 +132,13 @@ class RequestController extends Controller {
 
   Future<void> _loadRequest(String requestKey) async {
     request = await repository.requestLog.get(requestKey);
-    event = _decodeEvent(request?.originalRequest);
-    eventId = _eventId();
-    rawLines = _rawLines(request?.originalRequest.raw);
+    final original = request?.originalRequest;
+    event = _decodeEvent(original, asSent: true);
+    _signedWithoutClientTag =
+        request?.status == BunkerRequestStatus.processed &&
+        hasClientTag &&
+        !_hasClientTag(_decodeEvent(original));
+    rawLines = _rawLines(original?.raw);
     await _previewDecryption();
     isLoading = false;
     update();
@@ -118,14 +154,29 @@ class RequestController extends Controller {
     }
   }
 
-  static Map<String, dynamic>? _decodeEvent(Nip46Request? request) {
+  /// The event to sign that [request] holds, or with [asSent] the one in the
+  /// message the app sent, when it was kept.
+  static Map<String, dynamic>? _decodeEvent(
+    Nip46Request? request, {
+    bool asSent = false,
+  }) {
     if (request?.command != Nip46Commands.signEvent) return null;
     try {
-      return jsonDecode(request!.params.first) as Map<String, dynamic>;
+      final params = switch (asSent ? request!.raw : null) {
+        final raw? => (jsonDecode(raw) as Map)['params'] as List,
+        null => request!.params,
+      };
+      return jsonDecode(params.first as String) as Map<String, dynamic>;
     } catch (_) {
       return null;
     }
   }
+
+  static bool _hasClientTag(Map<String, dynamic>? event) =>
+      switch (event?['tags']) {
+        final List tags => tags.any((tag) => tag is List && isClientTag(tag)),
+        _ => false,
+      };
 
   /// Also unfolds the params that hold JSON, such as the event to sign,
   /// which NIP-46 sends as a string.
@@ -155,19 +206,9 @@ class RequestController extends Controller {
     }
   }
 
-  String? _eventId() {
-    // Without a date the event is dated when signed, so its id is not known yet.
-    if (eventCreatedAt == null) return null;
-    final userPubkey = app?.userPubkey;
-    if (userPubkey == null) return null;
-    try {
-      return eventToSign(
-        request!.originalRequest.params.first,
-        pubkey: userPubkey,
-      ).id;
-    } catch (_) {
-      return null;
-    }
+  void removeClientTagChange(bool value) {
+    repository.bunker.updateApp(app!.copyWith(removeClientTag: value));
+    update();
   }
 
   Future<void> copyRaw() async {

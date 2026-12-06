@@ -41,6 +41,9 @@ class RequestPage extends StatefulWidget {
 class _RequestPageState extends State<RequestPage> {
   late final c = RequestController(Repository.of(context), widget.requestKey);
 
+  // the settings of the app, such as App.removeClientTag, change what it shows
+  late final listenable = Listenable.merge([c, c.repository]);
+
   @override
   void dispose() {
     c.dispose();
@@ -51,7 +54,7 @@ class _RequestPageState extends State<RequestPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return ListenableBuilder(
-      listenable: c,
+      listenable: listenable,
       builder: (context, _) {
         if (c.isLoading) return Scaffold();
         if (c.request == null) {
@@ -499,6 +502,7 @@ class _EventView extends StatelessWidget {
       for (final tag in controller.eventTags)
         if (!_isShownApart(controller.eventKind, tag.first)) tag,
     ];
+    final app = controller.app;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -518,9 +522,33 @@ class _EventView extends StatelessWidget {
         if (tags.isNotEmpty)
           PageSection(
             title: l10n.tags,
-            child: ValuesTable(
-              rows: [for (final tag in tags) (tag.first, tag.sublist(1))],
-              valueStyle: monospace,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ValuesTable(
+                  rows: [for (final tag in tags) (tag.first, tag.sublist(1))],
+                  valueStyle: monospace,
+                  struckRows: {
+                    if (controller.removesClientTag)
+                      for (final (i, tag) in tags.indexed)
+                        if (isClientTag(tag)) i,
+                  },
+                  struckNote: l10n.clientTagRemoved,
+                ),
+                if (controller.canChangeClientTag && app != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: SwitchListTile(
+                      shape: borderAreaTileShape,
+                      title: Text(l10n.removeClientTag),
+                      subtitle: Text(
+                        l10n.removeClientTagForApp(app.name ?? l10n.unnamedApp),
+                      ),
+                      value: app.removeClientTag,
+                      onChanged: controller.removeClientTagChange,
+                    ),
+                  ),
+              ],
             ),
           ),
       ],

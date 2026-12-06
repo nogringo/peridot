@@ -123,8 +123,10 @@
   "useTor": "Käytä Toria",
   "useTorDescription": "Ohjaa yhteydet Tor-verkon kautta paremman yksityisyyden vuoksi",
   "useTorComingSoon": "Ohjaa yhteydet Tor-verkon kautta paremman yksityisyyden vuoksi (tulossa pian)",
-  "removeClientTag": "Poista client-tagi",
-  "removeClientTagDescription": "Poista client-tagi automaattisesti tämän sovelluksen tapahtumista ennen allekirjoitusta",
+  "removeClientTag": "Piilota, mitä sovellusta käytät",
+  "removeClientTagDescription": "Poistaa client-tagin, joka kertoo muille, millä sovelluksella julkaiset",
+  "removeClientTagForApp": "Jokaiseen tapahtumaan, jonka {appName} pyytää sinua allekirjoittamaan",
+  "clientTagRemoved": "Poistetaan allekirjoitettaessa",
   "listenOnUserPubkey": "Hyväksy julkiseen avaimeesi lähetetyt pyynnöt",
   "listenOnUserPubkeyDescription": "Sovelluksille, jotka lähettävät pyyntönsä julkiseen avaimeesi bunkerin avaimen sijaan. Tämän sovelluksen releet näkevät julkisen avaimesi.",
 

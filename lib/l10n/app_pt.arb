@@ -123,8 +123,10 @@
   "useTor": "Utilizar o Tor",
   "useTorDescription": "Encaminhar as ligações pela rede Tor para mais privacidade",
   "useTorComingSoon": "Encaminhar as ligações pela rede Tor para mais privacidade (em breve)",
-  "removeClientTag": "Remover a tag client",
-  "removeClientTagDescription": "Remover automaticamente a tag client dos eventos antes de os assinar, para esta aplicação",
+  "removeClientTag": "Ocultar a aplicação que utiliza",
+  "removeClientTagDescription": "Remove a etiqueta client, que indica aos outros com que aplicação publica",
+  "removeClientTagForApp": "Para cada evento que {appName} lhe pede para assinar",
+  "clientTagRemoved": "Removida ao assinar",
   "listenOnUserPubkey": "Aceitar pedidos enviados para a sua chave pública",
   "listenOnUserPubkeyDescription": "Para aplicações que se dirigem à sua chave pública em vez da chave do bunker. Os relays desta aplicação vão ver a sua chave pública.",
 

@@ -12,7 +12,18 @@ class ValuesTable extends StatefulWidget {
   final List<(String? label, List<String> values)> rows;
   final TextStyle? valueStyle;
 
-  const ValuesTable({super.key, required this.rows, this.valueStyle});
+  /// The indexes of the [rows] to strike through, each with [struckNote] under
+  /// its values, such as the tags left out of the signed event.
+  final Set<int> struckRows;
+  final String? struckNote;
+
+  const ValuesTable({
+    super.key,
+    required this.rows,
+    this.valueStyle,
+    this.struckRows = const {},
+    this.struckNote,
+  });
 
   @override
   State<ValuesTable> createState() => _ValuesTableState();
@@ -30,17 +41,32 @@ class _ValuesTableState extends State<ValuesTable> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final mutedColor = theme.colorScheme.onSurfaceVariant;
     final labelStyle = monospace.copyWith(
       color: theme.colorScheme.primary,
       fontWeight: FontWeight.bold,
     );
+    final struckNote = widget.struckNote;
 
-    Widget values(List<String> values) => Column(
+    TextStyle? style(TextStyle? base, bool isStruck) => isStruck
+        ? (base ?? const TextStyle()).copyWith(
+            decoration: TextDecoration.lineThrough,
+            color: mutedColor,
+          )
+        : base;
+
+    Widget values(List<String> values, bool isStruck) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       // A gap, so that a value wrapped on two lines reads as one.
       spacing: 6,
       children: [
-        for (final value in values) Text(value, style: widget.valueStyle),
+        for (final value in values)
+          Text(value, style: style(widget.valueStyle, isStruck)),
+        if (isStruck && struckNote != null)
+          Text(
+            struckNote,
+            style: theme.textTheme.bodySmall?.copyWith(color: mutedColor),
+          ),
       ],
     );
 
@@ -64,11 +90,17 @@ class _ValuesTableState extends State<ValuesTable> {
                       ),
                       child: label == null
                           ? null
-                          : Text(label, style: labelStyle),
+                          : Text(
+                              label,
+                              style: style(
+                                labelStyle,
+                                widget.struckRows.contains(i),
+                              ),
+                            ),
                     ),
                     Padding(
                       padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
-                      child: values(rowValues),
+                      child: values(rowValues, widget.struckRows.contains(i)),
                     ),
                   ],
                 ),

@@ -123,8 +123,10 @@
   "useTor": "Tor verwenden",
   "useTorDescription": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten",
   "useTorComingSoon": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten (Demnächst)",
-  "removeClientTag": "Client-Tag entfernen",
-  "removeClientTagDescription": "Client-Tag automatisch aus Ereignissen vor dem Signieren für diese Anwendung entfernen",
+  "removeClientTag": "Verbergen, welche App Sie nutzen",
+  "removeClientTagDescription": "Entfernt das Client-Tag, das anderen zeigt, mit welcher App Sie veröffentlichen",
+  "removeClientTagForApp": "Für jedes Ereignis, das {appName} Ihnen zum Signieren schickt",
+  "clientTagRemoved": "Beim Signieren entfernt",
   "listenOnUserPubkey": "Anfragen an Ihren öffentlichen Schlüssel annehmen",
   "listenOnUserPubkeyDescription": "Für Apps, die Ihren öffentlichen Schlüssel statt des Bunker-Schlüssels ansprechen. Die Relays dieser App sehen dann Ihren öffentlichen Schlüssel.",
 

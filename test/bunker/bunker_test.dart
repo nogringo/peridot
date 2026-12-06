@@ -997,7 +997,7 @@ void main() {
   );
 
   test(
-    "A request keeps the message the app sent, client tag included",
+    "The client tag goes when the event is signed, as the app is set then",
     () async {
       final userKeyPair = Bip340.generateKeyPair();
       final bunkerKeyPair = Bip340.generateKeyPair();
@@ -1010,16 +1010,12 @@ void main() {
             bunkerPubkey: bunkerKeyPair.publicKey,
             userPubkey: userKeyPair.publicKey,
             allowEverything: false,
-            removeClientTag: true,
           ),
         ],
         privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
       );
-      final pending = <Nip46Request>[];
-      bunker.pendingRequestsStream.listen((request) {
-        pending.add(request);
-        bunker.rejectRequest(request, decision: RequestDecision.user);
-      });
+      final pending = bunker.pendingRequestsStream.first;
+      final processed = bunker.processedRequestsStream.first;
 
       bunker.start();
       await waitForBunkerSubscriptions();
@@ -1028,25 +1024,84 @@ void main() {
         "kind": 1,
         "content": "",
         "tags": [
+          ["t", "nostr"],
           ["client", "Some client"],
         ],
         "created_at": 0,
       });
-      await sendRawNip46Request(
+      final response = sendRawNip46Request(
         appPrivateKey: appKeyPair.privateKey,
         bunkerPubkey: bunkerKeyPair.publicKey,
         method: "sign_event",
         params: [event],
       );
 
-      expect(pending, hasLength(1));
-      expect(pending.single.params.single, isNot(contains("client")));
-      final raw = jsonDecode(pending.single.raw!);
-      expect(raw["id"], pending.single.id);
+      final request = await pending;
+      expect(request.params, [event]);
+
+      bunker.updateApp(bunker.apps.single.copyWith(removeClientTag: true));
+      await bunker.processRequest(request, decision: RequestDecision.user);
+
+      final signed = jsonDecode((await response)!["result"]);
+      expect(signed["tags"], [
+        ["t", "nostr"],
+      ]);
+      final answered = (await processed).request;
+      expect(jsonDecode(answered.params.single)["tags"], signed["tags"]);
+      final raw = jsonDecode(answered.raw!);
+      expect(raw["id"], answered.id);
       expect(raw["method"], "sign_event");
       expect(raw["params"], [event]);
     },
   );
+
+  test("A rule sees the client tag that the bunker removes", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+
+    final bunker = createBunker(
+      apps: [
+        trustedApp(
+          appPubkey: appKeyPair.publicKey,
+          bunkerPubkey: bunkerKeyPair.publicKey,
+          userPubkey: userKeyPair.publicKey,
+          rules: [
+            Rule(
+              method: "sign_event",
+              tags: [
+                ["client", "Some client"],
+              ],
+            ),
+          ],
+          allowEverything: false,
+          removeClientTag: true,
+        ),
+      ],
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+    );
+
+    bunker.start();
+    await waitForBunkerSubscriptions();
+
+    final response = await sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      method: "sign_event",
+      params: [
+        jsonEncode({
+          "kind": 1,
+          "content": "",
+          "tags": [
+            ["client", "Some client"],
+          ],
+          "created_at": 0,
+        }),
+      ],
+    );
+
+    expect(jsonDecode(response!["result"])["tags"], isEmpty);
+  });
 
   test("A NIP-04 request gets a NIP-04 response", () async {
     final userKeyPair = Bip340.generateKeyPair();

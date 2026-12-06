@@ -49,6 +49,29 @@ class Nip46Request {
     this.raw,
   });
 
+  /// This request without the client tags of its event to sign, see
+  /// `App.removeClientTag`. It keeps [raw], the message as the app sent it.
+  Nip46Request withoutClientTag() {
+    if (command != Nip46Commands.signEvent) return this;
+    final event = jsonDecode(params.first) as Map;
+    final tags = event['tags'] as List? ?? const [];
+    final kept = [
+      for (final tag in tags)
+        if (!isClientTag(tag as List)) tag,
+    ];
+    if (kept.length == tags.length) return this;
+    event['tags'] = kept;
+    return Nip46Request(
+      id: id,
+      command: command,
+      params: [jsonEncode(event), ...params.skip(1)],
+      appPubkey: appPubkey,
+      bunkerPubkey: bunkerPubkey,
+      useNip44: useNip44,
+      raw: raw,
+    );
+  }
+
   factory Nip46Request.fromJson(Map<String, dynamic> json) {
     return Nip46Request(
       id: json['id'],
@@ -73,6 +96,9 @@ class Nip46Request {
     };
   }
 }
+
+/// The NIP-89 tag that names the app an event was made with.
+bool isClientTag(List tag) => tag.firstOrNull == 'client';
 
 /// The event that the [json] param of a `sign_event` asks [pubkey] to sign.
 Nip01Event eventToSign(String json, {required String pubkey}) {

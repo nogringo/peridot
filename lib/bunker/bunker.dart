@@ -452,10 +452,6 @@ class Bunker {
       return;
     }
 
-    if (app.removeClientTag && request.command == Nip46Commands.signEvent) {
-      _removeClientTag(request);
-    }
-
     if (_skipsPermissions(request, app)) {
       await processRequest(
         request,
@@ -504,19 +500,9 @@ class Bunker {
         _ => false,
       };
 
-  void _removeClientTag(Nip46Request request) {
-    final event = jsonDecode(request.params.first) as Map;
-    if (event['tags'] case final List tags) {
-      event['tags'] = [
-        for (final tag in tags)
-          if ((tag as List).firstOrNull != 'client') tag,
-      ];
-    }
-    request.params[0] = jsonEncode(event);
-  }
-
   /// Runs [request], typically a pending one the user accepted, and answers
-  /// the app.
+  /// the app. The processed request it emits holds what was run, such as the
+  /// event signed without its client tag.
   Future<void> processRequest(
     Nip46Request request, {
     required RequestDecision decision,
@@ -525,13 +511,16 @@ class Bunker {
     if (app == null) return;
 
     final userSigner = _signers[app.userPubkey];
+    var ran = request;
     String? result;
     String? error;
     if (userSigner == null) {
       error = 'The bunker has no key for this account';
     } else {
       try {
-        result = await _run(request, app, userSigner);
+        // at signing, so a request waiting for the user gets the setting it is allowed with
+        if (app.removeClientTag) ran = request.withoutClientTag();
+        result = await _run(ran, app, userSigner);
       } catch (e) {
         error = 'Error executing command: $e';
       }
@@ -560,7 +549,7 @@ class Bunker {
         ),
       );
     }
-    _emit(_processedRequestsController, (request: request, decision: decision));
+    _emit(_processedRequestsController, (request: ran, decision: decision));
   }
 
   /// Answers [request], typically a pending one, with [error] instead of

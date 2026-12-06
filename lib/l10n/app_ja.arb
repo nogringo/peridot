@@ -121,8 +121,10 @@
   "useTor": "Torを使用",
   "useTorDescription": "プライバシー強化のためTorネットワーク経由で接続をルーティング",
   "useTorComingSoon": "プライバシー強化のためTorネットワーク経由で接続をルーティング（近日公開）",
-  "removeClientTag": "クライアントタグを削除",
-  "removeClientTagDescription": "このアプリの署名前にイベントからクライアントタグを自動的に削除",
+  "removeClientTag": "使っているアプリを隠す",
+  "removeClientTagDescription": "どのアプリで投稿したかを他の人に知らせるクライアントタグを削除します",
+  "removeClientTagForApp": "{appName} が署名を求めるすべてのイベントに適用",
+  "clientTagRemoved": "署名時に削除",
   "listenOnUserPubkey": "公開鍵宛てのリクエストを受け付ける",
   "listenOnUserPubkeyDescription": "バンカーの鍵ではなくあなたの公開鍵宛てにリクエストを送るアプリ向けです。このアプリのリレーにあなたの公開鍵が見えるようになります。",
 

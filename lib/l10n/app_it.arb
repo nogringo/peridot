@@ -123,8 +123,10 @@
   "useTor": "Usa Tor",
   "useTorDescription": "Instrada le connessioni attraverso la rete Tor per una maggiore privacy",
   "useTorComingSoon": "Instrada le connessioni attraverso la rete Tor per una maggiore privacy (Prossimamente)",
-  "removeClientTag": "Rimuovi il tag client",
-  "removeClientTagDescription": "Rimuovi automaticamente il tag client dagli eventi prima di firmarli per questa app",
+  "removeClientTag": "Nascondi quale app usi",
+  "removeClientTagDescription": "Rimuove il tag client, che indica agli altri con quale app pubblichi",
+  "removeClientTagForApp": "Per ogni evento che {appName} ti chiede di firmare",
+  "clientTagRemoved": "Rimosso alla firma",
   "listenOnUserPubkey": "Accetta le richieste inviate alla tua chiave pubblica",
   "listenOnUserPubkeyDescription": "Per le app che si rivolgono alla tua chiave pubblica invece che alla chiave del bunker. I relay di questa app vedranno la tua chiave pubblica.",
 
