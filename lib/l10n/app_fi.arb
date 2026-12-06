@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "Käynnistä Peridot automaattisesti, kun tietokone käynnistyy",
   "closeToTray": "Sulje ilmoitusalueelle",
   "closeToTrayDescription": "Pidä Peridot käynnissä ilmoitusalueella, kun ikkuna suljetaan",
+  "showWindowOnRequest": "Näytä ikkuna pyynnöille",
+  "showWindowOnRequestDescription": "Tuo ikkuna eteen viemättä kohdistusta, kun pyyntö odottaa vastaustasi",
   "trayShow": "Näytä Peridot",
   "trayQuit": "Lopeta Peridot",
   "desktopNotifications": "Työpöytäilmoitukset",

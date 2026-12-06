@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "コンピューターの起動時に自動的にPeridotを起動する",
   "closeToTray": "トレイに格納",
   "closeToTrayDescription": "ウィンドウを閉じてもPeridotをシステムトレイで実行し続ける",
+  "showWindowOnRequest": "リクエスト時にウィンドウを表示",
+  "showWindowOnRequestDescription": "リクエストが応答を待っているとき、フォーカスを奪わずにウィンドウを前面に表示する",
   "trayShow": "Peridotを表示",
   "trayQuit": "Peridotを終了",
   "desktopNotifications": "デスクトップ通知",

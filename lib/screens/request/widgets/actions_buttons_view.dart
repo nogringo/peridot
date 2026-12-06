@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/request/request_controller.dart';
+import 'package:peridot/services/request_window.dart';
 
 class ActionsButtonsView extends StatelessWidget {
   final RequestController controller;
@@ -19,30 +20,36 @@ class ActionsButtonsView extends StatelessWidget {
             label: Text(l10n.createRule),
           )
         : null;
-    final allow = FilledButton(
-      style: c.erases ? _destructive(context) : null,
-      onPressed: () => _allow(context),
-      child: Text(l10n.allow),
-    );
-    final Widget? answers;
-    if (c.isRequestProcessed) {
-      answers = null;
-    } else if (c.isRequestBlocked) {
-      answers = _Buttons(primary: allow);
-    } else {
-      answers = _Buttons(
-        secondary: OutlinedButton(
-          onPressed: () => c.rejectOnce(context),
-          child: Text(l10n.reject),
-        ),
-        primary: allow,
-      );
-    }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 4,
-      children: [?createRule, ?answers],
+    return ValueListenableBuilder(
+      valueListenable: RequestWindow.answersLocked,
+      builder: (context, isLocked, _) {
+        final allow = FilledButton(
+          style: c.erases ? _destructive(context) : null,
+          onPressed: isLocked ? null : () => _allow(context),
+          child: Text(l10n.allow),
+        );
+        final Widget? answers;
+        if (c.isRequestProcessed) {
+          answers = null;
+        } else if (c.isRequestBlocked) {
+          answers = _Buttons(primary: allow);
+        } else {
+          answers = _Buttons(
+            secondary: OutlinedButton(
+              onPressed: isLocked ? null : () => c.rejectOnce(context),
+              child: Text(l10n.reject),
+            ),
+            primary: allow,
+          );
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 4,
+          children: [?createRule, ?answers],
+        );
+      },
     );
   }
 

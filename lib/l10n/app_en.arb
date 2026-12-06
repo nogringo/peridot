@@ -444,6 +444,14 @@
   "@closeToTrayDescription": {
     "description": "Description for the close to tray setting"
   },
+  "showWindowOnRequest": "Show the window for requests",
+  "@showWindowOnRequest": {
+    "description": "Setting to bring the window forward when a request waits for the user"
+  },
+  "showWindowOnRequestDescription": "Bring the window to the front, without taking the focus, when a request waits for your answer",
+  "@showWindowOnRequestDescription": {
+    "description": "Description for the setting that brings the window forward on a request"
+  },
   "trayShow": "Show Peridot",
   "@trayShow": {
     "description": "Tray menu item that shows the main window"

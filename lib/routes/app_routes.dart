@@ -37,6 +37,13 @@ class AppRoutes {
   static String pendingRequest(String requestKey) => '$requests/$requestKey';
   static String loggedRequest(String requestKey) => '$logs/$requestKey';
 
+  /// Whether [location] is the requests tab or the page of a request to
+  /// answer.
+  static bool showsPendingRequests(Uri location) =>
+      location.path == requests ||
+      location.path.startsWith('$requests/') ||
+      location.path.contains('/request/');
+
   /// The router of the app, which sends to [addPrivkey] while [repository]
   /// has no account.
   static GoRouter createRouter(Repository repository) {

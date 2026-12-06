@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "Lancer Peridot automatiquement au démarrage de votre ordinateur",
   "closeToTray": "Réduire dans la barre système",
   "closeToTrayDescription": "Garder Peridot actif dans la barre système à la fermeture de sa fenêtre",
+  "showWindowOnRequest": "Afficher la fenêtre pour les requêtes",
+  "showWindowOnRequestDescription": "Mettre la fenêtre au premier plan, sans prendre le focus, quand une requête attend votre réponse",
   "trayShow": "Afficher Peridot",
   "trayQuit": "Quitter Peridot",
   "desktopNotifications": "Notifications de bureau",

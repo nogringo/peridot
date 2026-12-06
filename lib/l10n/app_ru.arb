@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "Автоматически запускать Peridot при включении компьютера",
   "closeToTray": "Сворачивать в трей",
   "closeToTrayDescription": "Оставлять Peridot работать в системном трее при закрытии окна",
+  "showWindowOnRequest": "Показывать окно при запросах",
+  "showWindowOnRequestDescription": "Выводить окно на передний план, не забирая фокус, когда запрос ждёт вашего ответа",
   "trayShow": "Показать Peridot",
   "trayQuit": "Выйти из Peridot",
   "desktopNotifications": "Уведомления на рабочем столе",

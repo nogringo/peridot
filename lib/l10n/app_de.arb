@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "Peridot automatisch beim Computerstart ausführen",
   "closeToTray": "In die Systemleiste schließen",
   "closeToTrayDescription": "Peridot läuft in der Systemleiste weiter, wenn das Fenster geschlossen wird",
+  "showWindowOnRequest": "Fenster bei Anfragen anzeigen",
+  "showWindowOnRequestDescription": "Das Fenster in den Vordergrund holen, ohne den Fokus zu übernehmen, wenn eine Anfrage auf Ihre Antwort wartet",
   "trayShow": "Peridot anzeigen",
   "trayQuit": "Peridot beenden",
   "desktopNotifications": "Desktop-Benachrichtigungen",

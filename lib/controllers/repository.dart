@@ -73,6 +73,11 @@ class Repository extends Controller {
   StreamSubscription<AnsweredRequest>? blockedRequestsSub;
   StreamSubscription<AnsweredRequest>? processedRequestsSub;
 
+  final _newPendingRequests = StreamController<BunkerRequest>.broadcast();
+
+  /// The requests that start to wait for the user, once in [requestLog].
+  Stream<BunkerRequest> get newPendingRequests => _newPendingRequests.stream;
+
   late AppStorage storage;
   late RequestLog requestLog;
 
@@ -94,15 +99,14 @@ class Repository extends Controller {
     unawaited(syncAppImages());
     bunker.start();
 
-    pendingRequestsSub = bunker.pendingRequestsStream.listen((req) {
+    pendingRequestsSub = bunker.pendingRequestsStream.listen((req) async {
       final app = bunker.getApp(req);
-      requestLog.put(
-        BunkerRequest(
-          originalRequest: req,
-          appId: app?.id,
-          status: BunkerRequestStatus.pending,
-        ),
+      final pending = BunkerRequest(
+        originalRequest: req,
+        appId: app?.id,
+        status: BunkerRequestStatus.pending,
       );
+      final logged = requestLog.put(pending);
 
       final context = AppRoutes.navigatorKey.currentContext;
       if (context != null && context.mounted) {
@@ -114,6 +118,8 @@ class Repository extends Controller {
         );
       }
       update();
+      await logged;
+      _newPendingRequests.add(pending);
     });
 
     blockedRequestsSub = bunker.blockedRequestsStream.listen(

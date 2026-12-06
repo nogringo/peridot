@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/request_window.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/widgets/border_area_view.dart';
 
@@ -33,6 +34,16 @@ class SystemSettingsView extends StatelessWidget {
             subtitle: Text(l10n.closeToTrayDescription),
             value: closeToTray,
             onChanged: TrayService.to.setCloseToTray,
+          ),
+        ),
+      if (RequestWindow.to case final requestWindow?)
+        ValueListenableBuilder(
+          valueListenable: requestWindow.isEnabled,
+          builder: (context, isEnabled, _) => SwitchListTile(
+            title: Text(l10n.showWindowOnRequest),
+            subtitle: Text(l10n.showWindowOnRequestDescription),
+            value: isEnabled,
+            onChanged: requestWindow.setEnabled,
           ),
         ),
       if (NotificationService.isSupported)

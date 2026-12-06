@@ -112,6 +112,8 @@
   "startOnSystemStartupDescription": "Abrir o Peridot automaticamente quando o computador iniciar",
   "closeToTray": "Minimizar para a bandeja",
   "closeToTrayDescription": "Manter o Peridot em execução na bandeja do sistema quando a janela for fechada",
+  "showWindowOnRequest": "Mostrar a janela nas solicitações",
+  "showWindowOnRequestDescription": "Trazer a janela para a frente, sem tirar o foco, quando uma solicitação aguarda sua resposta",
   "trayShow": "Mostrar o Peridot",
   "trayQuit": "Sair do Peridot",
   "desktopNotifications": "Notificações na área de trabalho",
