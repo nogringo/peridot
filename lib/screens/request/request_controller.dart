@@ -56,6 +56,16 @@ class RequestController extends Controller {
   bool get isRequestProcessed =>
       request!.status == BunkerRequestStatus.processed;
 
+  /// The quota of the rule that would allow this pending request, when that
+  /// rule already allowed as many as it lets.
+  RuleQuota? get reachedQuota {
+    final app = this.app;
+    if (!isRequestPending || app == null || !app.isEnabled) return null;
+    final rule = app.decidingRule(request!.originalRequest);
+    if (rule == null || rule.action != RuleAction.allow) return null;
+    return repository.bunker.reachedQuota(app, rule) ? rule.quota : null;
+  }
+
   /// The bunker answers these commands without looking at the rules.
   bool get canCreateRule => switch (request!.originalRequest.command) {
     Nip46Commands.switchRelays || Nip46Commands.logout => false,
@@ -371,7 +381,9 @@ class RequestController extends Controller {
     repository.bunker.setRule(app: app, rule: rule);
     final edited = this.app!;
     final answersThis =
-        isRequestPending && edited.isEnabled && edited.decide(original) != null;
+        isRequestPending &&
+        edited.isEnabled &&
+        repository.bunker.decide(original) != null;
     if (answersThis) Navigator.pop(context);
     await repository.answerPendingRequests(edited, rule);
   }

@@ -6,6 +6,19 @@ import 'package:peridot/bunker/nip46_request.dart';
 /// user, even when a broader rule would allow them.
 enum RuleAction { allow, reject, ask }
 
+enum QuotaPeriod {
+  minute(Duration(minutes: 1)),
+  hour(Duration(hours: 1)),
+  day(Duration(days: 1));
+
+  final Duration duration;
+
+  const QuotaPeriod(this.duration);
+}
+
+/// At most [count] requests in any [period], see [Rule.quota].
+typedef RuleQuota = ({int count, QuotaPeriod period});
+
 /// A choice of the user for the requests of an app that meet all its
 /// conditions. A condition left null, or [tags] left empty, matches anything.
 ///
@@ -28,6 +41,18 @@ class Rule {
   /// The other party of an encryption or a decryption.
   final String? pubkey;
 
+  /// When the rule stops deciding, null for never. [replaced] then decides in
+  /// its place.
+  final DateTime? expiresAt;
+
+  /// The most requests an allowing rule allows: beyond, they wait for the
+  /// user. The bunker counts them, see `Bunker.ruleUses`.
+  final RuleQuota? quota;
+
+  /// The rule with the same conditions that this rule with [expiresAt] took
+  /// the place of, which comes back when it expires. The bunker sets it.
+  final Rule? replaced;
+
   Rule({
     this.action = RuleAction.allow,
     required this.method,
@@ -35,9 +60,19 @@ class Rule {
     List<List<String>> tags = const [],
     this.content,
     this.pubkey,
+    DateTime? expiresAt,
+    this.quota,
+    this.replaced,
   }) : tags = List.unmodifiable([
          for (final tag in tags) List<String>.unmodifiable(tag),
-       ]);
+       ]),
+       // the precision it is saved with, so that a saved rule equals itself
+       expiresAt = switch (expiresAt) {
+         final date? => DateTime.fromMillisecondsSinceEpoch(
+           date.millisecondsSinceEpoch,
+         ),
+         null => null,
+       };
 
   /// The rule of a NIP-46 permission, such as `sign_event:1` or `ping`.
   factory Rule.fromPermission(
@@ -107,6 +142,24 @@ class Rule {
     ],
     content: json['content'],
     pubkey: json['pubkey'],
+    expiresAt: switch (json['expiresAt']) {
+      final int milliseconds => DateTime.fromMillisecondsSinceEpoch(
+        milliseconds,
+      ),
+      _ => null,
+    },
+    quota: switch (json['quota']) {
+      {'count': final int count, 'period': final String period} => (
+        count: count,
+        // a longer period is the stricter one
+        period: QuotaPeriod.values.asNameMap()[period] ?? QuotaPeriod.day,
+      ),
+      _ => null,
+    },
+    replaced: switch (json['replaced']) {
+      final Map<String, dynamic> rule => Rule.fromJson(rule),
+      _ => null,
+    },
   );
 
   Map<String, dynamic> toJson() => {
@@ -116,6 +169,10 @@ class Rule {
     if (tags.isNotEmpty) 'tags': tags,
     'content': ?content,
     'pubkey': ?pubkey,
+    'expiresAt': ?expiresAt?.millisecondsSinceEpoch,
+    if (quota case final quota?)
+      'quota': {'count': quota.count, 'period': quota.period.name},
+    'replaced': ?replaced?.toJson(),
   };
 
   Rule copyWith({RuleAction? action}) => Rule(
@@ -125,7 +182,28 @@ class Rule {
     tags: tags,
     content: content,
     pubkey: pubkey,
+    expiresAt: expiresAt,
+    quota: quota,
+    replaced: replaced,
   );
+
+  /// This rule taking the place of [replaced], or of nothing.
+  Rule withReplaced(Rule? replaced) => Rule(
+    action: action,
+    method: method,
+    kind: kind,
+    tags: tags,
+    content: content,
+    pubkey: pubkey,
+    expiresAt: expiresAt,
+    quota: quota,
+    replaced: replaced,
+  );
+
+  bool isExpiredAt(DateTime time) => switch (expiresAt) {
+    final expiresAt? => !time.isBefore(expiresAt),
+    null => false,
+  };
 
   bool matches(Nip46Request request) => covers(Rule.forRequest(request));
 
@@ -152,6 +230,9 @@ class Rule {
       other.kind == kind &&
       other.content == content &&
       other.pubkey == pubkey &&
+      other.expiresAt == expiresAt &&
+      other.quota == quota &&
+      other.replaced == replaced &&
       other.tags.length == tags.length &&
       Iterable.generate(tags.length)
           .every((i) => _sameTag(tags[i], other.tags[i]));
@@ -164,6 +245,9 @@ class Rule {
     content,
     pubkey,
     Object.hashAll([for (final tag in tags) Object.hashAll(tag)]),
+    expiresAt,
+    quota,
+    replaced,
   );
 
   @override

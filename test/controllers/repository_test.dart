@@ -429,5 +429,57 @@ void main() {
 
       expect(rejected, ['note']);
     });
+
+    test('a quota counts what its rule allowed before a restart', () async {
+      final rule = Rule(
+        method: 'sign_event',
+        kind: 1,
+        quota: (count: 5, period: QuotaPeriod.hour),
+      );
+      setBunkerApps(repository, [
+        App(
+          appPubkey: 'app1',
+          bunkerPubkey: 'bunker',
+          userPubkey: 'user',
+          relays: const [],
+          rules: [rule],
+          isEnabled: true,
+        ),
+      ]);
+      await repository.saveApps();
+      final now = DateTime.now();
+      final note = jsonEncode({'kind': 1, 'content': ''});
+      for (final (id, minutesAgo, decision) in [
+        ('recent', 10, RequestDecision.rule(rule)),
+        ('older', 50, RequestDecision.rule(rule)),
+        ('beforeThePeriod', 70, RequestDecision.rule(rule)),
+        ('byTheUser', 5, RequestDecision.user),
+        (
+          'beforeTheQuota',
+          5,
+          RequestDecision.rule(Rule(method: 'sign_event', kind: 1)),
+        ),
+      ]) {
+        final date = now.subtract(Duration(minutes: minutesAgo));
+        await repository.requestLog.put(
+          bunkerRequest(
+              id: id,
+              appPubkey: 'app1',
+              command: Nip46Commands.signEvent,
+              params: [note],
+              status: BunkerRequestStatus.processed,
+              date: date,
+            )
+            ..decision = decision
+            ..answeredAt = date,
+        );
+      }
+
+      final restarted = testRepository(relayManager: relayManager);
+      await restarted.open(storage);
+
+      final app = restarted.bunker.apps.single;
+      expect(restarted.bunker.ruleUses(app, rule), 2);
+    });
   });
 }

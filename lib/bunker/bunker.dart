@@ -32,6 +32,7 @@ class Bunker {
   final RelayReqs _relayReqs;
   final RelayPublishes _relayPublishes;
   final LocalSignerFactory _signerFactory;
+  final DateTime Function() _clock;
   final List<App> _apps = [];
   final List<String> defaultBunkerRelays = [];
 
@@ -68,6 +69,16 @@ class Bunker {
   static const _maxRequestAge = Duration(minutes: 5);
 
   bool _disposed = false;
+
+  /// When the rules with a quota allowed a request, by [App.id]. Each rule
+  /// gets the uses of its conditions, see [ruleUses].
+  final Map<String, List<({Rule rule, List<DateTime> times})>> _ruleUses = {};
+
+  /// Ends the rules that expire, see [_endExpiredRules].
+  Timer? _expiryTimer;
+
+  // a browser fires a timeout beyond 24.8 days at once
+  static const _maxTimerDelay = Duration(days: 1);
 
   final _pendingRequestsController = StreamController<Nip46Request>.broadcast();
   final _blockedRequestsController =
@@ -110,6 +121,7 @@ class Bunker {
     required this._relayPublishes,
     required this._signerFactory,
     this._relayRetryDelay = const Duration(minutes: 1),
+    this._clock = DateTime.now,
     List<String> privateKeys = const <String>[],
     List<NostrSigner> signers = const <NostrSigner>[],
     List<App> apps = const <App>[],
@@ -126,21 +138,22 @@ class Bunker {
     for (final privateKey in privateKeys) {
       _keepPrivateKey(privateKey);
     }
+    _scheduleExpiry();
   }
 
   /// Gives [rule] to [app], in place of the rule with the same conditions or
   /// of [replacing], such as a rule the user edited. The pending requests it
   /// decides wait for [answerAsDecided].
+  ///
+  /// A rule with [Rule.expiresAt] keeps the rule it takes the place of, to
+  /// give it back when it expires, see [Rule.replaced].
   void setRule({required App app, required Rule rule, Rule? replacing}) =>
-      _editApp(app, (current) {
-        bool replaced(Rule existing) =>
-            existing.hasSameConditions(rule) ||
-            (replacing != null && existing.hasSameConditions(replacing));
-        final index = current.rules.indexWhere(replaced);
-        final rules = [...current.rules.where((e) => !replaced(e))];
-        rules.insert(index == -1 ? rules.length : index, rule);
-        return current.copyWith(rules: rules);
-      });
+      _editApp(
+        app,
+        (current) => current.copyWith(
+          rules: current.rulesWith(rule, replacing: replacing),
+        ),
+      );
 
   /// Gives [app] the [allowEverythingRules] it has no rule with the same
   /// conditions for, and returns them. Its other rules stay and still win
@@ -154,13 +167,17 @@ class Bunker {
     return added;
   }
 
-  /// Removes the rule of [app] that has the conditions of [rule].
+  /// Removes the rule of [app] that has the conditions of [rule]. A rule with
+  /// an end gives back the rule it replaced, see [Rule.replaced].
   void removeRule({required App app, required Rule rule}) => _editApp(
     app,
     (current) => current.copyWith(
       rules: [
         for (final existing in current.rules)
-          if (!existing.hasSameConditions(rule)) existing,
+          if (!existing.hasSameConditions(rule))
+            existing
+          else
+            ?existing.replaced,
       ],
     ),
   );
@@ -276,6 +293,7 @@ class Bunker {
     if (index == -1) return;
     _apps.removeAt(index);
     _awaitingPublicKey.remove(app.bunkerPubkey);
+    _ruleUses.remove(app.id);
 
     final keyStillUsed =
         app.bunkerPubkey == app.userPubkey ||
@@ -474,8 +492,29 @@ class Bunker {
     return _answerAsDecided(request, app);
   }
 
+  /// The answer the settings of the app of [request] give it now, without
+  /// answering it, as [App.decide]. Null also when the rule that would allow
+  /// it reached its quota.
+  ({bool isAllowed, RequestDecision decision})? decide(Nip46Request request) {
+    final app = getApp(request);
+    return app == null ? null : _decide(request, app);
+  }
+
+  ({bool isAllowed, RequestDecision decision})? _decide(
+    Nip46Request request,
+    App app,
+  ) {
+    final decided = app.decide(request, time: _clock());
+    if (decided case (isAllowed: true, decision: RequestDecision(:final rule?))
+        when reachedQuota(app, rule)) {
+      return null;
+    }
+    return decided;
+  }
+
   Future<bool> _answerAsDecided(Nip46Request request, App app) async {
-    switch (app.decide(request)) {
+    // nothing awaits before the use is counted, so two requests cannot both take the last one
+    switch (_decide(request, app)) {
       case null:
         return false;
       case (isAllowed: false, :final decision):
@@ -485,9 +524,80 @@ class Bunker {
           error: 'Permission denied for ${request.commandString}',
         );
       case (isAllowed: true, :final decision):
+        if (decision.rule case final rule? when rule.quota != null) {
+          _usesOf(app, rule).add(_clock());
+        }
         await processRequest(request, decision: decision);
     }
     return true;
+  }
+
+  /// How many requests [rule] of [app], or a rule with its conditions,
+  /// allowed in the last period of its quota. Null without a quota.
+  int? ruleUses(App app, Rule rule) {
+    final quota = rule.quota;
+    if (quota == null) return null;
+    final since = _clock().subtract(quota.period.duration);
+    final times = _usesOf(app, rule)
+      ..removeWhere((time) => !time.isAfter(since));
+    return times.length;
+  }
+
+  /// Whether [rule] of [app] allowed as many requests as its quota lets it.
+  bool reachedQuota(App app, Rule rule) => switch (rule.quota) {
+    final quota? => ruleUses(app, rule)! >= quota.count,
+    null => false,
+  };
+
+  /// Counts [times] in the quota of [rule] of [app], such as the requests it
+  /// allowed before the bunker started, which it does not keep.
+  void restoreRuleUses(App app, Rule rule, Iterable<DateTime> times) =>
+      _usesOf(app, rule).addAll(times);
+
+  List<DateTime> _usesOf(App app, Rule rule) {
+    final uses = _ruleUses.putIfAbsent(app.id, () => []);
+    for (final use in uses) {
+      if (use.rule.hasSameConditions(rule)) return use.times;
+    }
+    final times = <DateTime>[];
+    uses.add((rule: rule, times: times));
+    return times;
+  }
+
+  void _scheduleExpiry() {
+    _expiryTimer?.cancel();
+    if (_disposed) return;
+    final next =
+        [
+          for (final app in _apps)
+            for (final rule in app.rules) ?rule.expiresAt,
+        ].fold<DateTime?>(
+          null,
+          (next, date) => next == null || date.isBefore(next) ? date : next,
+        );
+    if (next == null) return;
+    final delay = next.difference(_clock());
+    _expiryTimer = Timer(
+      delay > _maxTimerDelay ? _maxTimerDelay : delay,
+      _endExpiredRules,
+    );
+  }
+
+  /// Gives the apps back the rules that their expired rules replaced, see
+  /// [App.rulesAt]. Until then, the expired rules already decide nothing.
+  void _endExpiredRules() {
+    final now = _clock();
+    var changed = false;
+    for (final (i, app) in _apps.indexed) {
+      if (!app.rules.any((rule) => rule.isExpiredAt(now))) continue;
+      _apps[i] = app.copyWith(rules: app.rulesAt(now));
+      changed = true;
+    }
+    if (changed) {
+      _changed();
+    } else {
+      _scheduleExpiry();
+    }
   }
 
   bool _skipsPermissions(Nip46Request request, App app) =>
@@ -856,13 +966,17 @@ class Bunker {
     if (!controller.isClosed) controller.add(value);
   }
 
-  void _changed() => _emit<void>(_changesController, null);
+  void _changed() {
+    _scheduleExpiry();
+    _emit<void>(_changesController, null);
+  }
 
   /// Closes the REQs of the bunker and disposes the signers it created. Await
   /// it before disposing the [RelayManager].
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    _expiryTimer?.cancel();
 
     _pendingRequestsController.close();
     _blockedRequestsController.close();

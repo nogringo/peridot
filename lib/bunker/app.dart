@@ -182,15 +182,19 @@ class App {
     };
   }
 
-  /// The answer the settings of the app give to [request], null when they
-  /// leave it to the user, such as when no rule matches it. See
-  /// [decidingRule].
-  ({bool isAllowed, RequestDecision decision})? decide(Nip46Request request) {
+  /// The answer the settings of the app give to [request] at [time], now by
+  /// default, null when they leave it to the user, such as when no rule
+  /// matches it. See [decidingRule]. The quotas of the rules are left to the
+  /// bunker, see `Bunker.decide`.
+  ({bool isAllowed, RequestDecision decision})? decide(
+    Nip46Request request, {
+    DateTime? time,
+  }) {
     if (!isEnabled) {
       return (isAllowed: false, decision: RequestDecision.appDisabled);
     }
 
-    if (decidingRule(request) case final rule?) {
+    if (decidingRule(request, time: time) case final rule?) {
       return switch (rule.action) {
         RuleAction.allow => (
           isAllowed: true,
@@ -216,14 +220,62 @@ class App {
   App withMissingRules(Iterable<Rule> rules) =>
       copyWith(rules: [...this.rules, ...missingRules(rules)]);
 
-  /// The rule that decides [request], null when none matches it. Among the
-  /// rules that match, the narrowest decide: `sign_event` kind 1 over
-  /// `sign_event`. When they disagree, refusing wins over asking, which wins
-  /// over allowing.
-  Rule? decidingRule(Nip46Request request) {
-    final target = Rule.forRequest(request);
+  /// The rules of this app once [rule] takes the place of the rule with its
+  /// conditions or of [replacing], see `Bunker.setRule`.
+  List<Rule> rulesWith(Rule rule, {Rule? replacing}) {
+    final edited = replacing == null
+        ? null
+        : rules.where(replacing.hasSameConditions).firstOrNull;
+    bool replaced(Rule existing) =>
+        existing.hasSameConditions(rule) ||
+        (replacing != null && existing.hasSameConditions(replacing));
+    final index = rules.indexWhere(replaced);
+    final result = [...rules.where((e) => !replaced(e))];
+    final position = index == -1 ? result.length : index;
+    result.insert(
+      position,
+      rule.withReplaced(_replacedBy(rule, replacing: replacing)),
+    );
+    // a rule that leaves the conditions of the rule it replaced ends early
+    if (edited?.replaced case final restored?
+        when !restored.hasSameConditions(rule)) {
+      result.insert(position + 1, restored);
+    }
+    return result;
+  }
+
+  /// The rule that [rule] takes the place of until it expires: the rule with
+  /// its conditions, or the one that rule itself replaced. An edited rule
+  /// keeps the one it replaced, rather than its own previous version.
+  Rule? _replacedBy(Rule rule, {Rule? replacing}) {
+    if (rule.expiresAt == null) return null;
+    final previous = rules.where(rule.hasSameConditions).firstOrNull;
+    if (previous == null) return null;
+    final isEdited = replacing != null && previous.hasSameConditions(replacing);
+    return isEdited || previous.expiresAt != null
+        ? previous.replaced
+        : previous;
+  }
+
+  /// The rules that decide at [time]: an expired rule gives way to the rule
+  /// it replaced, see [Rule.replaced].
+  List<Rule> rulesAt(DateTime time) => [
+    for (final rule in rules)
+      if (!rule.isExpiredAt(time)) rule else ?rule.replaced,
+  ];
+
+  /// The rule that decides [request] at [time], now by default, null when
+  /// none matches it. Among the rules that match, the narrowest decide:
+  /// `sign_event` kind 1 over `sign_event`. When they disagree, refusing wins
+  /// over asking, which wins over allowing.
+  Rule? decidingRule(Nip46Request request, {DateTime? time}) =>
+      decidingRuleFor(Rule.forRequest(request), time: time);
+
+  /// The rule that decides the requests that have all the conditions of
+  /// [target], as [decidingRule] does. A narrower rule may decide some of them.
+  Rule? decidingRuleFor(Rule target, {DateTime? time}) {
     final matching = [
-      for (final rule in rules)
+      for (final rule in rulesAt(time ?? DateTime.now()))
         if (rule.covers(target)) rule,
     ];
     final narrowest = [

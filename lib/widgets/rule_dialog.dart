@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -6,6 +7,10 @@ import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/widgets/rule_details.dart';
+
+/// When a rule ends: [duration] from now, never without one, or with
+/// [keepsEnd] the end the edited rule has.
+typedef _End = ({Duration? duration, bool keepsEnd});
 
 /// Edits [rule]: the user picks the action and the conditions to keep. Full
 /// screen on a narrow window, where a dialog leaves too little width.
@@ -48,7 +53,22 @@ class RuleDialog extends StatefulWidget {
 }
 
 class _RuleDialogState extends State<RuleDialog> {
+  static const _durations = [
+    Duration(minutes: 15),
+    Duration(hours: 1),
+    Duration(days: 1),
+    Duration(days: 7),
+  ];
+
   late var _action = widget.rule.action;
+
+  late _End _end = (duration: null, keepsEnd: widget.rule.expiresAt != null);
+
+  late var _limits = widget.rule.quota != null;
+  late var _period = widget.rule.quota?.period ?? QuotaPeriod.hour;
+  late final _count = TextEditingController(
+    text: '${widget.rule.quota?.count ?? 20}',
+  );
   var _keepsKind = true;
   late final _keptTags = [
     for (final tag in widget.rule.tags) !widget.isNew || _keptByDefault(tag),
@@ -62,6 +82,23 @@ class _RuleDialogState extends State<RuleDialog> {
   bool _keptByDefault(List<String> tag) =>
       tag.first == 'd' || (_isAuthentication && tag.first == 'relay');
 
+  /// The most requests the rule allows in [_period], null when not a whole
+  /// number above 0.
+  int? get _quotaCount => switch (int.tryParse(_count.text)) {
+    final count? when count > 0 => count,
+    _ => null,
+  };
+
+  bool get _hasQuota => _action == RuleAction.allow && _limits;
+
+  bool get _canConfirm => !_hasQuota || _quotaCount != null;
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
+
   Rule get _edited {
     final rule = widget.rule;
     return Rule(
@@ -74,7 +111,44 @@ class _RuleDialogState extends State<RuleDialog> {
       ],
       content: _keepsContent ? rule.content : null,
       pubkey: _keepsPubkey ? rule.pubkey : null,
+      expiresAt: switch (_end) {
+        (keepsEnd: true, duration: _) => rule.expiresAt,
+        (duration: final duration?, keepsEnd: false) => DateTime.now().add(
+          duration,
+        ),
+        (duration: null, keepsEnd: false) => null,
+      },
+      quota: _hasQuota && _quotaCount != null
+          ? (count: _quotaCount!, period: _period)
+          : null,
     );
+  }
+
+  /// When the rule ends and what decides its requests then, null for a rule
+  /// without an end.
+  String? _endSummary(BuildContext context, Rule rule) {
+    final l10n = AppLocalizations.of(context)!;
+    final end = switch (_end) {
+      (keepsEnd: true, duration: _) => l10n.ruleUntil(
+        formatRuleEnd(context, widget.rule.expiresAt!),
+      ),
+      (duration: final duration?, keepsEnd: false) => l10n.ruleFor(
+        describeDuration(l10n, duration),
+      ),
+      (duration: null, keepsEnd: false) => null,
+    };
+    final app = widget.app;
+    final expiresAt = rule.expiresAt;
+    if (end == null || expiresAt == null) return null;
+    final after = app
+        ?.copyWith(
+          rules: app.rulesWith(
+            rule,
+            replacing: widget.isNew ? null : widget.rule,
+          ),
+        )
+        .decidingRuleFor(rule, time: expiresAt);
+    return describeEnd(context, end, after);
   }
 
   /// Warns of an allowing rule that leaves nothing out.
@@ -164,6 +238,7 @@ class _RuleDialogState extends State<RuleDialog> {
     final pubkey = rule.pubkey;
     final edited = _edited;
     final warning = _warning(l10n, edited);
+    final endSummary = _endSummary(context, edited);
     final fullscreen = !isWideLayout(context);
 
     final margin = fullscreen ? 16.0 : 24.0;
@@ -276,11 +351,113 @@ class _RuleDialogState extends State<RuleDialog> {
       SizedBox(height: 16),
       Padding(
         padding: padding,
+        child: Semantics(
+          header: true,
+          child: Text(l10n.ruleDuration, style: theme.textTheme.titleSmall),
+        ),
+      ),
+      SizedBox(height: 8),
+      Padding(
+        padding: padding,
+        child: DropdownMenu<_End>(
+          initialSelection: _end,
+          expandedInsets: EdgeInsets.zero,
+          requestFocusOnTap: false,
+          onSelected: (end) {
+            if (end != null) setState(() => _end = end);
+          },
+          dropdownMenuEntries: [
+            DropdownMenuEntry(
+              value: (duration: null, keepsEnd: false),
+              label: l10n.rulePermanent,
+            ),
+            for (final duration in _durations)
+              DropdownMenuEntry(
+                value: (duration: duration, keepsEnd: false),
+                label: describeDuration(l10n, duration),
+              ),
+            if (rule.expiresAt case final end?)
+              DropdownMenuEntry(
+                value: (duration: null, keepsEnd: true),
+                label: l10n.ruleUntil(formatRuleEnd(context, end)),
+              ),
+          ],
+        ),
+      ),
+      if (_action == RuleAction.allow) ...[
+        SizedBox(height: 16),
+        Padding(
+          padding: padding,
+          child: Semantics(
+            header: true,
+            child: Text(l10n.ruleLimit, style: theme.textTheme.titleSmall),
+          ),
+        ),
+        CheckboxListTile(
+          contentPadding: conditionPadding,
+          value: _limits,
+          onChanged: (value) => setState(() => _limits = value!),
+          title: Text(l10n.ruleQuota),
+          subtitle: Text(l10n.ruleQuotaHint),
+        ),
+        if (_limits)
+          Padding(
+            padding: padding.copyWith(top: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _count,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: l10n.ruleQuotaCount,
+                      errorText: _quotaCount == null
+                          ? l10n.ruleQuotaInvalid
+                          : null,
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: DropdownMenu<QuotaPeriod>(
+                    initialSelection: _period,
+                    label: Text(l10n.ruleQuotaPeriod),
+                    expandedInsets: EdgeInsets.zero,
+                    requestFocusOnTap: false,
+                    onSelected: (period) {
+                      if (period != null) setState(() => _period = period);
+                    },
+                    dropdownMenuEntries: [
+                      for (final period in QuotaPeriod.values)
+                        DropdownMenuEntry(
+                          value: period,
+                          label: l10n.quotaPeriod(period.name),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+      SizedBox(height: 16),
+      Padding(
+        padding: padding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
             ?_summary(context, edited),
+            if (endSummary != null) Text(endSummary),
+            if (edited.quota case final quota?)
+              Text(l10n.ruleQuotaSummary(quota.count, quota.period.name)),
             if (warning != null)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,7 +491,7 @@ class _RuleDialogState extends State<RuleDialog> {
       ),
     ];
 
-    void confirm() => Navigator.pop(context, _edited);
+    final confirm = _canConfirm ? () => Navigator.pop(context, _edited) : null;
     final confirmLabel = Text(widget.isNew ? l10n.create : l10n.save);
 
     if (fullscreen) {

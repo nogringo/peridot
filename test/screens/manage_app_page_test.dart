@@ -227,6 +227,84 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a rule can last an hour and limit what it allows', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+    await tester.tap(find.text(l10n.permission_ping));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(l10n.rulePermanent));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.durationHours(1)).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.ruleQuota));
+    await tester.pumpAndSettle();
+    // an edited rule does not come back after its own end
+    expect(
+      find.text(l10n.ruleEndAsks(l10n.ruleFor(l10n.durationHours(1)))),
+      findsOneWidget,
+    );
+
+    final count = find.widgetWithText(TextField, l10n.ruleQuotaCount);
+    ButtonStyleButton saveButton() => tester.widget(
+      find.ancestor(
+        of: find.text(l10n.save),
+        matching: find.bySubtype<ButtonStyleButton>(),
+      ),
+    );
+    await tester.enterText(count, '0');
+    await tester.pump();
+    expect(find.text(l10n.ruleQuotaInvalid), findsOneWidget);
+    expect(saveButton().enabled, isFalse);
+
+    await tester.enterText(count, '5');
+    await tester.tap(find.byType(DropdownMenu<QuotaPeriod>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.quotaPeriod('minute')).last);
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.ruleQuotaSummary(5, 'minute')), findsOneWidget);
+    await tester.tap(find.text(l10n.save));
+    await tester.pumpAndSettle();
+
+    final rule = alphaApp().rules.single;
+    expect(rule.quota, (count: 5, period: QuotaPeriod.minute));
+    expect(rule.replaced, isNull);
+    expect(
+      rule.expiresAt!.difference(DateTime.now()).inMinutes,
+      inInclusiveRange(59, 60),
+    );
+    final end = DateFormat.MMMd('en').add_jm().format(rule.expiresAt!);
+    expect(find.text(l10n.ruleEndAsks(l10n.ruleUntil(end))), findsOneWidget);
+    expect(find.text(l10n.ruleQuotaUses(5, 0, 'minute')), findsOneWidget);
+
+    // ends the timer of the bunker
+    repository.bunker.removeRule(app: alphaApp(), rule: rule);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a rule with an end says which rule decides after it', (
+    tester,
+  ) async {
+    final end = DateTime.now().add(const Duration(hours: 1));
+    repository.bunker.setRule(
+      app: alphaApp(),
+      rule: Rule(method: 'ping', action: RuleAction.reject, expiresAt: end),
+    );
+    await pumpPage(tester);
+
+    final date = DateFormat.MMMd('en').add_jm().format(end);
+    expect(
+      find.text(l10n.ruleEndAllows(l10n.ruleUntil(date), l10n.permission_ping)),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byTooltip(l10n.deleteRule));
+    await tester.pump();
+    expect(alphaApp().rules, [Rule(method: 'ping')]);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('a new app has no activity', (tester) async {
     await pumpPage(tester);
 

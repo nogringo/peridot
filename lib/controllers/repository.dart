@@ -201,7 +201,56 @@ class Repository extends Controller {
             app.id: time,
       };
     }
+    await _restoreRuleUses();
   }
+
+  /// Gives the bunker the requests that the rules with a quota allowed in
+  /// their last period, which it forgot when it stopped.
+  Future<void> _restoreRuleUses() async {
+    final now = DateTime.now();
+    for (final app in bunker.apps) {
+      for (final rule in app.rules) {
+        final quota = rule.quota ?? rule.replaced?.quota;
+        if (quota == null) continue;
+        final since = now.subtract(quota.period.duration);
+        final query = RequestQuery(
+          appId: app.id,
+          status: BunkerRequestStatus.processed,
+          command: _logCommand(rule),
+        );
+
+        final uses = <DateTime>[];
+        const pageSize = 100;
+        for (var offset = 0; ; offset += pageSize) {
+          final page = await requestLog.find(
+            query,
+            offset: offset,
+            limit: pageSize,
+          );
+          for (final request in page) {
+            final time = request.answeredAt ?? request.date;
+            if (request.decision?.rule case final decided?
+                when decided.quota != null &&
+                    decided.hasSameConditions(rule) &&
+                    time.isAfter(since)) {
+              uses.add(time);
+            }
+          }
+          if (page.length < pageSize || page.last.date.isBefore(since)) break;
+        }
+        bunker.restoreRuleUses(app, rule, uses);
+      }
+    }
+  }
+
+  /// The command the log keeps for the requests [rule] matches, null when
+  /// they can have several.
+  static String? _logCommand(Rule rule) => switch (rule) {
+    Rule(:final method, :final kind?) => '$method:$kind',
+    // the log keeps the kind of every sign_event in its command
+    Rule(method: 'sign_event') => null,
+    Rule(:final method) => method,
+  };
 
   Future<void> addAccount(String privateKey) async {
     final pubkey = Bip340.getPublicKey(privateKey);
@@ -279,12 +328,7 @@ class Repository extends Controller {
     final query = RequestQuery(
       appId: app.id,
       status: BunkerRequestStatus.pending,
-      command: switch (rule) {
-        Rule(:final method, :final kind?) => '$method:$kind',
-        // the log keeps the kind of every sign_event in its command
-        Rule(method: 'sign_event') => null,
-        Rule(:final method) => method,
-      },
+      command: _logCommand(rule),
     );
 
     // Read before answering, which moves requests out of the query.

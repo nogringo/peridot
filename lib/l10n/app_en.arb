@@ -2121,6 +2121,184 @@
   "@ruleYourselfAsOtherParty": {
     "description": "In the summary of a rule: it matches a decryption of a text the account encrypted for itself"
   },
+  "ruleDuration": "Duration",
+  "@ruleDuration": {
+    "description": "Header above the choice of how long a rule lasts, in the rule dialog"
+  },
+  "rulePermanent": "Permanent",
+  "@rulePermanent": {
+    "description": "Choice of a rule that lasts until it is removed, next to durations such as 1 hour"
+  },
+  "durationMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@durationMinutes": {
+    "description": "A duration, on a choice of how long a rule lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@durationHours": {
+    "description": "A duration, on a choice of how long a rule lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@durationDays": {
+    "description": "A duration, on a choice of how long a rule lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "durationWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@durationWeeks": {
+    "description": "A duration, on a choice of how long a rule lasts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleUntil": "Until {date}",
+  "@ruleUntil": {
+    "description": "When a rule ends, on its choice in the rule dialog and on its line in the rules of an app",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "A date and a time, such as Dec 6 3:30 PM"
+      }
+    }
+  },
+  "ruleFor": "For {duration}",
+  "@ruleFor": {
+    "description": "How long a new rule lasts, at the bottom of the rule dialog",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "description": "A duration, such as 1 hour"
+      }
+    }
+  },
+  "ruleEndAsks": "{end}, then these requests wait for your answer.",
+  "@ruleEndAsks": {
+    "description": "At the bottom of the rule dialog: a rule with an end, after which no rule, or a rule that asks, decides its requests",
+    "placeholders": {
+      "end": {
+        "type": "String",
+        "description": "ruleFor or ruleUntil, such as For 1 hour"
+      }
+    }
+  },
+  "ruleEndAllows": "{end}, then the rule {rule} allows them without asking.",
+  "@ruleEndAllows": {
+    "description": "At the bottom of the rule dialog: a rule with an end, after which another rule allows its requests",
+    "placeholders": {
+      "end": {
+        "type": "String",
+        "description": "ruleFor or ruleUntil, such as For 1 hour"
+      },
+      "rule": {
+        "type": "String",
+        "description": "The rule that decides once this one ends, such as Sign Event: Short Text Note"
+      }
+    }
+  },
+  "ruleEndRejects": "{end}, then the rule {rule} rejects them.",
+  "@ruleEndRejects": {
+    "description": "At the bottom of the rule dialog: a rule with an end, after which another rule rejects its requests",
+    "placeholders": {
+      "end": {
+        "type": "String",
+        "description": "ruleFor or ruleUntil, such as For 1 hour"
+      },
+      "rule": {
+        "type": "String",
+        "description": "The rule that decides once this one ends, such as Sign Event: Short Text Note"
+      }
+    }
+  },
+  "ruleQuota": "Set a maximum per period",
+  "@ruleQuota": {
+    "description": "Checkbox under ruleLimit in the rule dialog: limits how many requests an allowing rule allows in a period"
+  },
+  "ruleQuotaHint": "Beyond it, requests wait for your answer.",
+  "@ruleQuotaHint": {
+    "description": "Under ruleQuota"
+  },
+  "ruleLimit": "Limit",
+  "@ruleLimit": {
+    "description": "Header above the limit of the requests an allowing rule allows in a period, in the rule dialog"
+  },
+  "ruleQuotaSummary": "At most {count} per {period, select, minute{minute} hour{hour} other{day}}; the next ones wait for your answer.",
+  "@ruleQuotaSummary": {
+    "description": "At the bottom of the rule dialog: the limit of the rule",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleQuotaCount": "Maximum",
+  "@ruleQuotaCount": {
+    "description": "Label of the field of the most requests a rule allows in a period"
+  },
+  "ruleQuotaPeriod": "Period",
+  "@ruleQuotaPeriod": {
+    "description": "Label of the menu of the period of the limit of a rule: a minute, an hour or a day"
+  },
+  "ruleQuotaInvalid": "At least 1",
+  "@ruleQuotaInvalid": {
+    "description": "Error under ruleQuotaCount when it is not a whole number above 0"
+  },
+  "quotaPeriod": "{period, select, minute{Minute} hour{Hour} other{Day}}",
+  "@quotaPeriod": {
+    "description": "An item of the ruleQuotaPeriod menu",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleQuotaUses": "At most {count} per {period, select, minute{minute} hour{hour} other{day}}, {used} in the last {period, select, minute{minute} hour{hour} other{24 hours}}",
+  "@ruleQuotaUses": {
+    "description": "On the line of a rule with a limit in the rules of an app: the limit, then how many requests it allowed in its last period",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "quotaReachedTitle": "Rule limit reached",
+  "@quotaReachedTitle": {
+    "description": "Title of a banner on a pending request that a rule would allow, but which already allowed as many as its limit"
+  },
+  "quotaReachedMessage": "The rule for these requests allows at most {count} per {period, select, minute{minute} hour{hour} other{day}}. This one waits for your answer.",
+  "@quotaReachedMessage": {
+    "description": "Under quotaReachedTitle",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
   "decisionRule": "Rule: {rule}",
   "@decisionRule": {
     "description": "Why Peridot answered a request on its own: a rule of the app",

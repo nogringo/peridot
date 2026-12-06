@@ -253,6 +253,34 @@ void main() {
     repository.bunker.addPrivateKey(userKeys.privateKey);
   });
 
+  testWidgets('a request that its rule would allow past its limit says so', (
+    tester,
+  ) async {
+    final bunker = repository.bunker;
+    final rule = Rule(
+      method: 'sign_event',
+      kind: 1,
+      quota: (count: 2, period: QuotaPeriod.hour),
+    );
+    bunker.setRule(app: bunker.apps.single, rule: rule);
+    bunker.enableApp(bunker.apps.single);
+    await pumpRequest(
+      tester,
+      signRequest(BunkerRequestStatus.pending, sentEvent),
+    );
+    expect(find.text(l10n.quotaReachedTitle), findsNothing);
+
+    bunker.restoreRuleUses(bunker.apps.single, rule, [
+      DateTime.now(),
+      DateTime.now(),
+    ]);
+    repository.update();
+    await tester.pump();
+
+    expect(find.text(l10n.quotaReachedTitle), findsOneWidget);
+    expect(find.text(l10n.quotaReachedMessage(2, 'hour')), findsOneWidget);
+  });
+
   testWidgets(
     'a pending request strikes the client tag once the app hides it',
     (tester) async {

@@ -38,7 +38,11 @@ class RulesView extends StatelessWidget {
                   for (final rule in rules)
                     _RuleTile(
                       rule: rule,
-                      userPubkey: controller.app!.userPubkey,
+                      app: controller.app!,
+                      uses: controller.repository.bunker.ruleUses(
+                        controller.app!,
+                        rule,
+                      ),
                       onEdit: () => controller.editRule(context, rule),
                       onDelete: () => controller.deleteRule(rule),
                     ),
@@ -51,13 +55,17 @@ class RulesView extends StatelessWidget {
 
 class _RuleTile extends StatelessWidget {
   final Rule rule;
-  final String userPubkey;
+  final App app;
+
+  /// See [Bunker.ruleUses].
+  final int? uses;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _RuleTile({
     required this.rule,
-    required this.userPubkey,
+    required this.app,
+    required this.uses,
     required this.onEdit,
     required this.onDelete,
   });
@@ -65,13 +73,31 @@ class _RuleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final limits = [
+      if (rule.expiresAt case final end?)
+        describeEnd(
+          context,
+          l10n.ruleUntil(formatRuleEnd(context, end)),
+          app.decidingRuleFor(rule, time: end),
+        ),
+      if (rule.quota case final quota? when rule.action == RuleAction.allow)
+        l10n.ruleQuotaUses(quota.count, uses ?? 0, quota.period.name),
+    ];
+    final hasDetails = RuleDetails.hasDetails(rule);
     return ListTile(
       shape: borderAreaTileShape,
       contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
       leading: _ActionIcon(action: rule.action),
       title: Text(ruleTitle(context, rule)),
-      subtitle: RuleDetails.hasDetails(rule)
-          ? RuleDetails(rule: rule, userPubkey: userPubkey)
+      subtitle: hasDetails || limits.isNotEmpty
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasDetails)
+                  RuleDetails(rule: rule, userPubkey: app.userPubkey),
+                for (final limit in limits) Text(limit),
+              ],
+            )
           : null,
       trailing: IconButton(
         tooltip: l10n.deleteRule,
@@ -93,10 +119,11 @@ class _ActionIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colorScheme = Theme.of(context).colorScheme;
-    final (label, color, icon) = switch (action) {
-      RuleAction.allow => (l10n.allow, colorScheme.primary, Icons.check_circle),
-      RuleAction.reject => (l10n.reject, colorScheme.error, Icons.block),
-      RuleAction.ask => (l10n.ruleAsk, colorScheme.tertiary, Icons.access_time),
+    final label = actionLabel(l10n, action);
+    final (color, icon) = switch (action) {
+      RuleAction.allow => (colorScheme.primary, Icons.check_circle),
+      RuleAction.reject => (colorScheme.error, Icons.block),
+      RuleAction.ask => (colorScheme.tertiary, Icons.access_time),
     };
     return Tooltip(
       message: label,

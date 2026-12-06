@@ -56,6 +56,7 @@ void main() {
     // gives up a relay as soon as it drops, rather than after an hour
     bool givesUpRelays = false,
     Duration relayRetryDelay = const Duration(minutes: 1),
+    DateTime Function() clock = DateTime.now,
   }) {
     final relayManager = RelayManager(
       nostrTransportFactory: webSocketTransportFactory(),
@@ -72,6 +73,7 @@ void main() {
       relayPublishes: RelayPublishes(relayManager: relayManager),
       signerFactory: signerFactory,
       relayRetryDelay: relayRetryDelay,
+      clock: clock,
       privateKeys: privateKeys,
       signers: signers,
       apps: apps,
@@ -2349,6 +2351,193 @@ void main() {
       App.fromJson(saved..remove("previousRelays")).previousRelays,
       isEmpty,
     );
+  });
+  test(
+    "A rule keeps its end, its quota and the rule it replaced when saved",
+    () {
+      final rule = Rule(
+        method: "sign_event",
+        kind: 1,
+        expiresAt: DateTime.now().add(const Duration(hours: 1)),
+        quota: (count: 20, period: QuotaPeriod.hour),
+        replaced: Rule(method: "sign_event", kind: 1, action: RuleAction.ask),
+      );
+      final saved =
+          jsonDecode(jsonEncode(rule.toJson())) as Map<String, dynamic>;
+      expect(Rule.fromJson(saved), rule);
+    },
+  );
+
+  test("An expired rule gives way to the rule it replaced", () {
+    final now = DateTime(2026, 12, 6, 12);
+    final ask = Rule(method: "sign_event", kind: 1, action: RuleAction.ask);
+    final app = trustedApp(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      rules: [
+        Rule(method: "sign_event"),
+        Rule(
+          method: "sign_event",
+          kind: 1,
+          expiresAt: now.add(const Duration(hours: 1)),
+          replaced: ask,
+        ),
+        Rule(
+          method: "sign_event",
+          kind: 7,
+          action: RuleAction.reject,
+          expiresAt: now,
+        ),
+      ],
+      allowEverything: false,
+    );
+
+    expect(app.decide(signEventRequest(kind: 1), time: now)?.isAllowed, isTrue);
+    final later = now.add(const Duration(hours: 1));
+    expect(app.decidingRule(signEventRequest(kind: 1), time: later), ask);
+    expect(app.decide(signEventRequest(kind: 1), time: later), isNull);
+    // with no rule to come back, the broader rule decides
+    expect(app.decide(signEventRequest(kind: 7), time: now)?.isAllowed, isTrue);
+  });
+
+  test("A rule with an end gives back the rule it took the place of", () {
+    final ask = Rule(method: "sign_event", kind: 5, action: RuleAction.ask);
+    final anyKind = Rule(method: "sign_event");
+    final app = App(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      relays: relayUrls,
+      rules: [anyKind, ask],
+    );
+    final bunker = createBunker(apps: [app]);
+    final end = DateTime.now().add(const Duration(hours: 1));
+    final forAnHour = Rule(method: "sign_event", kind: 5, expiresAt: end);
+
+    bunker.setRule(app: app, rule: forAnHour);
+    expect(bunker.apps.single.rules, [anyKind, forAnHour.withReplaced(ask)]);
+
+    final forADay = Rule(
+      method: "sign_event",
+      kind: 5,
+      expiresAt: end.add(const Duration(days: 1)),
+    );
+    bunker.setRule(app: app, rule: forADay, replacing: forAnHour);
+    expect(bunker.apps.single.rules, [anyKind, forADay.withReplaced(ask)]);
+
+    bunker.removeRule(app: app, rule: forADay);
+    expect(bunker.apps.single.rules, [anyKind, ask]);
+
+    // a rule without an end takes its place for good
+    bunker.setRule(app: app, rule: forAnHour);
+    final allow = Rule(method: "sign_event", kind: 5);
+    bunker.setRule(app: app, rule: allow, replacing: forAnHour);
+    expect(bunker.apps.single.rules, [anyKind, allow]);
+
+    // an edited rule given an end does not come back after it
+    final kind1 = Rule(method: "sign_event", kind: 1);
+    bunker.setRule(app: app, rule: kind1);
+    final kind1ForAnHour = Rule(method: "sign_event", kind: 1, expiresAt: end);
+    bunker.setRule(app: app, rule: kind1ForAnHour, replacing: kind1);
+    expect(bunker.apps.single.rules.last, kind1ForAnHour);
+    bunker.removeRule(app: app, rule: kind1ForAnHour);
+
+    // a rule edited into other conditions gives back the rule it replaced
+    bunker.setRule(app: app, rule: ask);
+    bunker.setRule(app: app, rule: forAnHour);
+    final anyKindForAnHour = Rule(method: "sign_event", expiresAt: end);
+    bunker.setRule(app: app, rule: anyKindForAnHour, replacing: forAnHour);
+    expect(bunker.apps.single.rules, [
+      anyKindForAnHour.withReplaced(anyKind),
+      ask,
+    ]);
+  });
+
+  test("The bunker gives back the replaced rule once the end passes", () async {
+    final ask = Rule(method: "sign_event", kind: 1, action: RuleAction.ask);
+    final app = App(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      relays: relayUrls,
+      rules: [ask],
+    );
+    final bunker = createBunker(apps: [app]);
+    bunker.setRule(
+      app: app,
+      rule: Rule(
+        method: "sign_event",
+        kind: 1,
+        expiresAt: DateTime.now().add(const Duration(milliseconds: 200)),
+      ),
+    );
+    var changes = 0;
+    bunker.changes.listen((_) => changes++);
+
+    await waitUntil(
+      () => bunker.apps.single.rules.single == ask,
+      "The rule never expired",
+    );
+    await pumpEventQueue();
+    expect(changes, 1);
+
+    final expired = createBunker(
+      apps: [
+        app.copyWith(
+          rules: [
+            Rule(method: "ping", expiresAt: DateTime(2026)),
+            Rule(
+              method: "sign_event",
+              expiresAt: DateTime(2026),
+              replaced: ask,
+            ),
+          ],
+        ),
+      ],
+    );
+    await waitUntil(
+      () => expired.apps.single.rules.length == 1,
+      "The rules that expired while stopped were kept",
+    );
+    expect(expired.apps.single.rules, [ask]);
+  });
+
+  test("Beyond its quota, a rule leaves the requests to the user", () async {
+    var now = DateTime(2026, 12, 6, 12);
+    final rule = Rule(
+      method: "sign_event",
+      kind: 1,
+      quota: (count: 2, period: QuotaPeriod.minute),
+    );
+    final app = App(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      relays: relayUrls,
+      rules: [rule],
+      isEnabled: true,
+    );
+    final bunker = createBunker(apps: [app], clock: () => now);
+
+    final answered = await Future.wait([
+      for (var i = 0; i < 3; i++)
+        bunker.answerAsDecided(signEventRequest(kind: 1)),
+    ]);
+    expect(answered, [true, true, false]);
+    expect(bunker.ruleUses(app, rule), 2);
+    expect(bunker.reachedQuota(app, rule), isTrue);
+    expect(bunker.decide(signEventRequest(kind: 1)), isNull);
+    // the app still decides it, without the quotas the bunker keeps
+    expect(app.decide(signEventRequest(kind: 1), time: now)?.isAllowed, isTrue);
+
+    now = now.add(const Duration(minutes: 1));
+    expect(bunker.ruleUses(app, rule), 0);
+    expect(await bunker.answerAsDecided(signEventRequest(kind: 1)), isTrue);
+
+    bunker.restoreRuleUses(app, rule, [now]);
+    expect(bunker.ruleUses(app, rule), 2);
+    expect(await bunker.answerAsDecided(signEventRequest(kind: 1)), isFalse);
   });
 }
 

@@ -155,6 +155,17 @@ class _RequestPageState extends State<RequestPage> {
                               subtitle: message,
                             ),
                           ),
+                        if (c.reachedQuota case final quota?)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: WarningBannerView(
+                              title: l10n.quotaReachedTitle,
+                              subtitle: l10n.quotaReachedMessage(
+                                quota.count,
+                                quota.period.name,
+                              ),
+                            ),
+                          ),
                         _Summary(controller: c),
                         if (c.eventKind == 62) _VanishRelays(controller: c),
                         if (c.event != null)
