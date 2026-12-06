@@ -100,6 +100,19 @@ class Nip46Request {
 /// The NIP-89 tag that names the app an event was made with.
 bool isClientTag(List tag) => tag.firstOrNull == 'client';
 
+/// The id of the event that [request] asks [pubkey] to sign. Null for another
+/// command, and for an event without a date, which gets it when signed.
+String? eventIdOf(Nip46Request request, {required String pubkey}) {
+  if (request.command != Nip46Commands.signEvent) return null;
+  try {
+    final json = request.params.first;
+    if ((jsonDecode(json) as Map)['created_at'] == null) return null;
+    return eventToSign(json, pubkey: pubkey).id;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// The event that the [json] param of a `sign_event` asks [pubkey] to sign.
 Nip01Event eventToSign(String json, {required String pubkey}) {
   final unsigned = jsonDecode(json) as Map;

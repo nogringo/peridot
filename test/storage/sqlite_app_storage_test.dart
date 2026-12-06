@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/app_storage.dart';
@@ -99,6 +100,7 @@ void main() {
       await version2.close();
       final db = sqlite3.open(path());
       db.execute('DROP TABLE app_images');
+      _dropLinks(db);
       db.userVersion = 2;
       db.close();
 
@@ -110,11 +112,52 @@ void main() {
       });
       await storage.close();
       final reopened = sqlite3.open(path());
-      expect(reopened.userVersion, 3);
+      expect(reopened.userVersion, 4);
       reopened.close();
     });
+
+    test(
+      'a version 3 database keeps its copies, and links from then on',
+      () async {
+        final first = signedList('first', 'bob');
+        final second = signedList('second', 'carol', replacing: first);
+        final version3 = await SqliteAppStorage.open(path());
+        await version3.putRequest(second);
+        await version3.close();
+        final db = sqlite3.open(path());
+        _dropLinks(db);
+        db.userVersion = 3;
+        db.close();
+
+        final storage = await SqliteAppStorage.open(path());
+        expect(
+          (await storage.getRequest(second.key))!.replaced,
+          isA<EventFound>(),
+        );
+        await storage.putRequest(first);
+        await storage.putRequest(second);
+        await storage.close();
+
+        final reopened = sqlite3.open(path());
+        final rows = reopened.select(
+          'SELECT json, link_id FROM requests WHERE key = ?',
+          [second.key],
+        );
+        expect(rows.single['link_id'], first.signedId);
+        expect(rows.single['json'], isNot(contains('list of bob')));
+        reopened.close();
+      },
+    );
   });
 }
+
+/// Takes away what version 4 added.
+void _dropLinks(Database db) => db.execute('''
+  DROP INDEX requests_by_signed_id;
+  DROP INDEX requests_by_link_id;
+  ALTER TABLE requests DROP COLUMN signed_id;
+  ALTER TABLE requests DROP COLUMN link_id;
+''');
 
 void _createVersion1(String path, List<BunkerRequest> requests) {
   final db = sqlite3.open(path);

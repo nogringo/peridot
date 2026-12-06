@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/storage/setting_keys.dart';
@@ -17,6 +18,11 @@ abstract interface class AppStorage {
 
   Future<void> writeSettings(Map<String, Object?> values);
 
+  // Often, another kept request signed the version that a request replaced.
+  // The request then keeps only a link to it, see [linkedJson], which the
+  // storage follows when it reads the request, and turns into a copy before
+  // the other one goes.
+
   /// The request of [BunkerRequest.key].
   Future<BunkerRequest?> getRequest(String key);
 
@@ -31,7 +37,8 @@ abstract interface class AppStorage {
     BunkerRequest? Function(BunkerRequest? request) change,
   );
 
-  /// The requests matching [query], the newest first.
+  /// The requests matching [query], the newest first, without the versions
+  /// they replaced, see [BunkerRequest.replaced].
   Future<List<BunkerRequest>> findRequests(
     RequestQuery query, {
     int offset = 0,
@@ -95,6 +102,34 @@ Iterable<BunkerRequest> readableRequests(AppData data) sync* {
     }
     yield request;
   }
+}
+
+/// The id of the version [request] replaced, see [BunkerRequest.replaced].
+String? replacedIdOf(BunkerRequest request) => switch (request.replaced) {
+  EventFound(:final event) => event.id,
+  _ => null,
+};
+
+/// [request] without the content and the tags of the version it replaced,
+/// for [followLink] to take from the request that signed it.
+Map<String, dynamic> linkedJson(BunkerRequest request) {
+  final json = request.toJson();
+  (json['replaced']['event'] as Map)
+    ..remove('content')
+    ..remove('tags');
+  return json;
+}
+
+/// The request of [json], made by [linkedJson], with the version it replaced,
+/// which [signer] signed.
+BunkerRequest followLink(Map<String, dynamic> json, BunkerRequest signer) {
+  final link = json['replaced']['event'] as Map<String, dynamic>;
+  final signed = eventToSign(
+    signer.originalRequest.params.first,
+    pubkey: link['pubkey'],
+  );
+  link.addAll({'content': signed.content, 'tags': signed.tags});
+  return BunkerRequest.fromJson(json);
 }
 
 /// [Nip46Request.commandString], or the bare method when the event to sign

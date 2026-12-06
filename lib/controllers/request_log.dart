@@ -30,27 +30,34 @@ class RequestLog extends Controller {
 
   /// Saves the answer to a request, which keeps the date it came and its app
   /// if it was pending, and once signed the version it replaced. Otherwise
-  /// it came to the app of [appId], see [BunkerRequest.appId].
+  /// it came to the app of [appId], see [BunkerRequest.appId]. [userPubkey]
+  /// is the account that signed, see [BunkerRequest.signedId].
   Future<void> putAnswer(
     AnsweredRequest answered,
     BunkerRequestStatus status, {
     String? appId,
+    String? userPubkey,
   }) async {
     final (:request, :decision) = answered;
-    await _storage.updateRequest(
-      request.key,
-      (pending) => BunkerRequest(
+    final isSigned = status == BunkerRequestStatus.processed;
+    await _storage.updateRequest(request.key, (stored) {
+      // an answered one is another request, whose id the app used again
+      final pending = stored?.status == BunkerRequestStatus.pending
+          ? stored
+          : null;
+      return BunkerRequest(
         originalRequest: request,
         appId: pending?.appId ?? appId,
         date: pending?.date,
         status: status,
         decision: decision,
         answeredAt: DateTime.now(),
-        replaced: status == BunkerRequestStatus.processed
-            ? pending?.replaced
+        replaced: isSigned ? pending?.replaced : null,
+        signedId: isSigned && userPubkey != null
+            ? eventIdOf(request, pubkey: userPubkey)
             : null,
-      ),
-    );
+      );
+    });
     update();
   }
 

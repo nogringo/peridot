@@ -6,13 +6,14 @@ import 'package:peridot/storage/app_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 class SqliteAppStorage implements AppStorage {
-  static const _schemaVersion = 3;
+  static const _schemaVersion = 4;
 
   final Database _db;
 
   late final _putRequest = _db.prepare(
-    'INSERT OR REPLACE INTO requests (key, app_id, status, command, date, json) '
-    'VALUES (?, ?, ?, ?, ?, ?)',
+    'INSERT OR REPLACE INTO requests '
+    '(key, app_id, status, command, date, json, signed_id, link_id) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   late final _putSetting = _db.prepare(
     'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
@@ -32,11 +33,8 @@ class SqliteAppStorage implements AppStorage {
     switch (storage._db.userVersion) {
       case 0:
         storage._create(await initialData?.call());
-      case 1:
-        storage._migrateFrom1();
-        storage._migrateFrom2();
-      case 2:
-        storage._migrateFrom2();
+      case final version when version < _schemaVersion:
+        storage._migrateFrom(version);
     }
     return storage;
   }
@@ -68,13 +66,25 @@ class SqliteAppStorage implements AppStorage {
       status TEXT NOT NULL,
       command TEXT NOT NULL,
       date INTEGER NOT NULL,
-      json TEXT NOT NULL
+      json TEXT NOT NULL,
+      signed_id TEXT,
+      link_id TEXT
     ) STRICT;
     CREATE INDEX IF NOT EXISTS requests_by_date ON requests (date);
     CREATE INDEX IF NOT EXISTS requests_by_app
       ON requests (app_id, status, date);
     CREATE INDEX IF NOT EXISTS requests_by_status ON requests (status, date);
+    $_createLinkIndexes
   ''');
+
+  /// `signed_id` is [BunkerRequest.signedId]. `link_id` is the one of the
+  /// request that [linkedJson] left the version to.
+  static const _createLinkIndexes = '''
+    CREATE INDEX requests_by_signed_id ON requests (signed_id)
+      WHERE signed_id IS NOT NULL;
+    CREATE INDEX requests_by_link_id ON requests (link_id)
+      WHERE link_id IS NOT NULL;
+  ''';
 
   void _createAppImagesTable() => _db.execute('''
     CREATE TABLE IF NOT EXISTS app_images (
@@ -83,9 +93,24 @@ class SqliteAppStorage implements AppStorage {
     ) STRICT;
   ''');
 
+  void _migrateFrom(int version) => _transaction(() {
+    if (version == 1) _migrateFrom1();
+    // version 2 kept no app pictures
+    if (version <= 2) _createAppImagesTable();
+    // version 3 kept a copy of every version replaced, which stays
+    if (version == 2 || version == 3) {
+      _db.execute('''
+        ALTER TABLE requests ADD COLUMN signed_id TEXT;
+        ALTER TABLE requests ADD COLUMN link_id TEXT;
+        $_createLinkIndexes
+      ''');
+    }
+    _db.userVersion = _schemaVersion;
+  });
+
   /// Version 1 kept the requests by the id their app gave them, and by the
   /// pubkey of that app.
-  void _migrateFrom1() => _transaction(() {
+  void _migrateFrom1() {
     final apps = appsIn(_readSettings());
     _db.execute('''
       DROP INDEX requests_by_date;
@@ -113,14 +138,7 @@ class SqliteAppStorage implements AppStorage {
     }
 
     _db.execute('DROP TABLE requests_v1');
-    _db.userVersion = 2;
-  });
-
-  /// Version 2 kept no app pictures.
-  void _migrateFrom2() => _transaction(() {
-    _createAppImagesTable();
-    _db.userVersion = _schemaVersion;
-  });
+  }
 
   @override
   Future<Map<String, Object?>> readSettings() async => _readSettings();
@@ -135,22 +153,18 @@ class SqliteAppStorage implements AppStorage {
       _transaction(() => values.forEach(_writeSetting));
 
   @override
-  Future<BunkerRequest?> getRequest(String key) async {
-    final rows = _db.select('SELECT json FROM requests WHERE key = ?', [key]);
-    return rows.isEmpty ? null : _decode(rows.single);
-  }
+  Future<BunkerRequest?> getRequest(String key) async => _readRequest(key);
 
   @override
   Future<void> putRequest(BunkerRequest request) async =>
-      _writeRequest(request);
+      _transaction(() => _writeRequest(request));
 
   @override
   Future<void> updateRequest(
     String key,
     BunkerRequest? Function(BunkerRequest? request) change,
   ) async => _transaction(() {
-    final rows = _db.select('SELECT json FROM requests WHERE key = ?', [key]);
-    final changed = change(rows.isEmpty ? null : _decode(rows.single));
+    final changed = change(_readRequest(key));
     if (changed != null) _writeRequest(changed);
   });
 
@@ -165,7 +179,7 @@ class SqliteAppStorage implements AppStorage {
       'SELECT json FROM requests $where ORDER BY date DESC LIMIT ? OFFSET ?',
       [...arguments, limit ?? -1, offset],
     );
-    return rows.map(_decode).toList();
+    return [for (final row in rows) _decode(row)..replaced = null];
   }
 
   @override
@@ -179,16 +193,38 @@ class SqliteAppStorage implements AppStorage {
   }
 
   @override
-  Future<void> deleteRequests(Iterable<String> keys) async => _transaction(() {
-    for (final key in keys) {
-      _db.execute('DELETE FROM requests WHERE key = ?', [key]);
-    }
-  });
+  Future<void> deleteRequests(Iterable<String> keys) async => _delete(
+    'WHERE key IN (SELECT value FROM json_each(?))',
+    [jsonEncode(keys.toList())],
+  );
 
   @override
   Future<void> deleteRequestsWhere(RequestQuery query) async {
     final (where, arguments) = _where(query);
+    _delete(where, arguments);
+  }
+
+  void _delete(String where, List<Object?> arguments) => _transaction(() {
+    // without a condition, no request stays
+    if (where.isNotEmpty) _copyLinks(where, arguments);
     _db.execute('DELETE FROM requests $where', arguments);
+  });
+
+  /// Gives a copy of the version they replaced to the requests that link to
+  /// those of [where], which go, unless they go too.
+  void _copyLinks(String where, List<Object?> arguments) {
+    final links = _db.select(
+      '''
+      SELECT DISTINCT linked.key FROM requests gone
+      JOIN requests linked ON linked.link_id = gone.signed_id
+      WHERE gone.key IN (SELECT key FROM requests $where)
+        AND linked.key NOT IN (SELECT key FROM requests $where)
+      ''',
+      [...arguments, ...arguments],
+    );
+    for (final row in links) {
+      _insertRequest(_readRequest(row['key'] as String)!);
+    }
   }
 
   @override
@@ -221,14 +257,54 @@ class SqliteAppStorage implements AppStorage {
   void _writeSetting(String key, Object? value) =>
       _putSetting.execute([key, jsonEncode(value)]);
 
-  void _writeRequest(BunkerRequest request) => _putRequest.execute([
-    request.key,
-    request.appId,
-    request.status.name,
-    commandOf(request),
-    request.date.microsecondsSinceEpoch,
-    jsonEncode(request.toJson()),
-  ]);
+  BunkerRequest? _readRequest(String key) {
+    final rows = _db.select(
+      'SELECT json, link_id FROM requests WHERE key = ?',
+      [key],
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final linkId = row['link_id'];
+    if (linkId == null) return _decode(row);
+
+    final signer = _db.select(
+      'SELECT json FROM requests WHERE signed_id = ? LIMIT 1',
+      [linkId],
+    );
+    return followLink(
+      jsonDecode(row['json'] as String),
+      _decode(signer.single),
+    );
+  }
+
+  /// Adds [request], or replaces the one with its key, in a transaction.
+  void _writeRequest(BunkerRequest request) {
+    _copyLinks('WHERE key = ? AND signed_id IS NOT ?', [
+      request.key,
+      request.signedId,
+    ]);
+
+    final replacedId = replacedIdOf(request);
+    final isSigned =
+        replacedId != null &&
+        _db.select(
+          'SELECT 1 FROM requests WHERE signed_id = ? AND key != ? LIMIT 1',
+          [replacedId, request.key],
+        ).isNotEmpty;
+    _insertRequest(request, linkId: isSigned ? replacedId : null);
+  }
+
+  void _insertRequest(BunkerRequest request, {String? linkId}) =>
+      _putRequest.execute([
+        request.key,
+        request.appId,
+        request.status.name,
+        commandOf(request),
+        request.date.microsecondsSinceEpoch,
+        jsonEncode(linkId == null ? request.toJson() : linkedJson(request)),
+        request.signedId,
+        linkId,
+      ]);
 
   static BunkerRequest _decode(Row row) =>
       BunkerRequest.fromJson(jsonDecode(row['json'] as String));

@@ -12,7 +12,7 @@ import 'package:web/web.dart' as web;
 /// Keeps the settings, the requests and the app pictures in IndexedDB. The requests are indexed
 /// so that a query only walks what it returns.
 class IndexedDbAppStorage implements AppStorage {
-  static const _version = 3;
+  static const _version = 4;
 
   static const _settings = 'settings';
   static const _requests = 'requests';
@@ -24,6 +24,8 @@ class IndexedDbAppStorage implements AppStorage {
   static const _byApp = 'by_app';
   static const _byAppAndStatus = 'by_app_and_status';
   static const _byStatus = 'by_status';
+  static const _bySignedId = 'by_signed_id';
+  static const _byLinkId = 'by_link_id';
 
   final web.IDBDatabase _db;
 
@@ -48,6 +50,9 @@ class IndexedDbAppStorage implements AppStorage {
         case 2:
           db.createObjectStore(_appImages);
       }
+      final requests = request.transaction!.objectStore(_requests);
+      requests.createIndex(_bySignedId, 'signedId'.toJS);
+      requests.createIndex(_byLinkId, 'linkId'.toJS);
     }).toJS;
     final storage = IndexedDbAppStorage._(
       await idbResult(request) as web.IDBDatabase,
@@ -148,33 +153,97 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
-  Future<BunkerRequest?> getRequest(String key) async {
-    final store = _db.transaction(_requests.toJS).objectStore(_requests);
-    final row = await idbResult(store.get(key.toJS)) as _Row?;
-    return row?.request;
-  }
+  Future<BunkerRequest?> getRequest(String key) =>
+      _read(_db.transaction(_requests.toJS).objectStore(_requests), key);
 
   @override
-  Future<void> putRequest(BunkerRequest request) {
-    final transaction = _db.transaction(_requests.toJS, 'readwrite');
-    transaction.objectStore(_requests).put(_Row.of(request), request.key.toJS);
-    return _completion(transaction);
-  }
+  Future<void> putRequest(BunkerRequest request) =>
+      _write((requests) => _put(requests, request));
 
   @override
   Future<void> updateRequest(
     String key,
     BunkerRequest? Function(BunkerRequest? request) change,
-  ) {
+  ) => _write((requests) async {
+    final changed = change(await _read(requests, key));
+    if (changed != null) await _put(requests, changed);
+  });
+
+  /// Runs [write] in one transaction, which it must keep active: it awaits
+  /// nothing but the requests it makes to the store.
+  Future<void> _write(
+    Future<void> Function(web.IDBObjectStore requests) write,
+  ) async {
     final transaction = _db.transaction(_requests.toJS, 'readwrite');
-    final store = transaction.objectStore(_requests);
-    final read = store.get(key.toJS);
-    // in the callback, where the transaction is still active
-    read.onsuccess = ((web.Event _) {
-      final changed = change((read.result as _Row?)?.request);
-      if (changed != null) store.put(_Row.of(changed), changed.key.toJS);
-    }).toJS;
-    return _completion(transaction);
+    final completion = _completion(transaction)..ignore();
+    try {
+      await write(transaction.objectStore(_requests));
+    } catch (_) {
+      // it has an error when it already aborted by itself
+      if (transaction.error == null) transaction.abort();
+      rethrow;
+    }
+    await completion;
+  }
+
+  static Future<BunkerRequest?> _read(
+    web.IDBObjectStore requests,
+    String key,
+  ) async {
+    final row = await idbResult(requests.get(key.toJS)) as _Row?;
+    final linkId = row?.linkId;
+    if (row == null || linkId == null) return row?.request;
+
+    final signer = requests.index(_bySignedId).get(linkId.toJS);
+    return followLink(
+      jsonDecode(row.json),
+      (await idbResult(signer) as _Row).request,
+    );
+  }
+
+  /// Adds [request], or replaces the one with its key.
+  static Future<void> _put(
+    web.IDBObjectStore requests,
+    BunkerRequest request,
+  ) async {
+    final key = request.key;
+    final old = await idbResult(requests.get(key.toJS)) as _Row?;
+    if (old != null && old.signedId != request.signedId) {
+      await _copyLinks(requests, old, goes: (linked, _) => linked == key);
+    }
+
+    String? linkId;
+    if (replacedIdOf(request) case final replacedId?) {
+      final signers = await idbResult(
+        requests.index(_bySignedId).getAllKeys(replacedId.toJS),
+      );
+      final isSigned = (signers as JSArray<JSString>).toDart.any(
+        (signer) => signer.toDart != key,
+      );
+      if (isSigned) linkId = replacedId;
+    }
+    requests.put(_Row.of(request, linkId: linkId), key.toJS);
+  }
+
+  /// Gives a copy of the version they replaced to the requests that link to
+  /// the one of [row], which goes, unless each [goes] too.
+  static Future<void> _copyLinks(
+    web.IDBObjectStore requests,
+    _Row row, {
+    required bool Function(String key, _Row linked) goes,
+  }) async {
+    final signedId = row.signedId;
+    if (signedId == null) return;
+    await _walkCursor(requests.index(_byLinkId).openCursor(signedId.toJS), (
+      cursor,
+      linked,
+    ) {
+      if (!goes((cursor.primaryKey as JSString).toDart, linked)) {
+        final copied = followLink(jsonDecode(linked.json), row.request);
+        cursor.update(_Row.of(copied));
+      }
+      return true;
+    });
   }
 
   @override
@@ -192,7 +261,7 @@ class IndexedDbAppStorage implements AppStorage {
         skipped++;
         return true;
       }
-      found.add(row.request);
+      found.add(row.request..replaced = null);
       return limit == null || found.length < limit;
     });
     return found;
@@ -217,29 +286,41 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
-  Future<void> deleteRequests(Iterable<String> keys) {
-    final transaction = _db.transaction(_requests.toJS, 'readwrite');
-    final store = transaction.objectStore(_requests);
-    for (final key in keys) {
-      store.delete(key.toJS);
-    }
-    return _completion(transaction);
-  }
+  Future<void> deleteRequests(Iterable<String> keys) =>
+      _write((requests) async {
+        final gone = keys.toSet();
+        for (final key in gone) {
+          final row = await idbResult(requests.get(key.toJS)) as _Row?;
+          if (row == null) continue;
+          await _copyLinks(
+            requests,
+            row,
+            goes: (linked, _) => gone.contains(linked),
+          );
+          requests.delete(key.toJS);
+        }
+      });
 
   @override
-  Future<void> deleteRequestsWhere(RequestQuery query) async {
-    final transaction = _db.transaction(_requests.toJS, 'readwrite');
-    final completion = _completion(transaction);
+  Future<void> deleteRequestsWhere(RequestQuery query) => _write((
+    requests,
+  ) async {
     if (query.appId == null && query.status == null && query.command == null) {
-      transaction.objectStore(_requests).clear();
-    } else {
-      await _walk(transaction, query, (cursor, _) {
-        cursor.delete();
-        return true;
-      });
+      requests.clear();
+      return;
     }
-    await completion;
-  }
+    final copies = <Future<void>>[];
+    await _walk(requests.transaction, query, (cursor, row) {
+      if (row.signedId != null) {
+        copies.add(
+          _copyLinks(requests, row, goes: (_, linked) => linked.matches(query)),
+        );
+      }
+      cursor.delete();
+      return true;
+    });
+    await Future.wait(copies);
+  });
 
   @override
   Future<Map<String, Uint8List>> readAppImages() async {
@@ -295,19 +376,24 @@ class IndexedDbAppStorage implements AppStorage {
     bool Function(web.IDBCursorWithValue cursor, _Row row) visit,
   ) {
     final (index, range) = _indexFor(query);
-    final request = transaction
-        .objectStore(_requests)
-        .index(index)
-        .openCursor(range, 'prev');
+    return _walkCursor(
+      transaction.objectStore(_requests).index(index).openCursor(range, 'prev'),
+      (cursor, row) => !row.matches(query) || visit(cursor, row),
+    );
+  }
 
+  /// Gives [visit] each row of the cursor that [request] opens, until it
+  /// returns false.
+  static Future<void> _walkCursor(
+    web.IDBRequest request,
+    bool Function(web.IDBCursorWithValue cursor, _Row row) visit,
+  ) {
     final completer = Completer<void>();
     request.onsuccess = ((web.Event _) {
       final cursor = request.result as web.IDBCursorWithValue?;
       if (cursor == null) return completer.complete();
 
-      final row = cursor.value as _Row;
-      final matches = query.command == null || row.command == query.command;
-      if (matches && !visit(cursor, row)) return completer.complete();
+      if (!visit(cursor, cursor.value as _Row)) return completer.complete();
       cursor.continue_();
     }).toJS;
     request.onerror = ((web.Event _) => completer.completeError(
@@ -361,18 +447,33 @@ extension type _Row._(JSObject _) implements JSObject {
     String command,
     int date,
     String json,
+    String? signedId,
+    String? linkId,
   });
 
-  factory _Row.of(BunkerRequest request) => _Row(
+  /// With [linkId], the [BunkerRequest.signedId] of the request that
+  /// [linkedJson] leaves the version to.
+  factory _Row.of(BunkerRequest request, {String? linkId}) => _Row(
     appId: request.appId,
     status: request.status.name,
     command: commandOf(request),
     date: request.date.microsecondsSinceEpoch,
-    json: jsonEncode(request.toJson()),
+    json: jsonEncode(linkId == null ? request.toJson() : linkedJson(request)),
+    signedId: request.signedId,
+    linkId: linkId,
   );
 
+  external String get appId;
+  external String get status;
   external String get command;
   external String get json;
+  external String? get signedId;
+  external String? get linkId;
+
+  bool matches(RequestQuery query) =>
+      (query.appId == null || query.appId == appId) &&
+      (query.status == null || query.status!.name == status) &&
+      (query.command == null || query.command == command);
 
   BunkerRequest get request => BunkerRequest.fromJson(jsonDecode(json));
 }

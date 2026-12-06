@@ -169,8 +169,6 @@ class RequestController extends Controller {
 
   /// The id the event has once signed, when it already has a date.
   String? get eventId {
-    // Without a date the event is dated when signed, so its id is not known yet.
-    if (eventCreatedAt == null) return null;
     final userPubkey = app?.userPubkey;
     if (userPubkey == null) return null;
     final original = request!.originalRequest;
@@ -178,11 +176,7 @@ class RequestController extends Controller {
     final signed = isRequestPending && removesClientTag
         ? original.withoutClientTag()
         : original;
-    try {
-      return eventToSign(signed.params.first, pubkey: userPubkey).id;
-    } catch (_) {
-      return null;
-    }
+    return eventIdOf(signed, pubkey: userPubkey);
   }
 
   /// The other party of an encryption or a decryption, see [Rule.pubkey].

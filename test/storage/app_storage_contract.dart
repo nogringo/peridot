@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -30,6 +33,49 @@ String appIdOf(String appPubkey) => App.idOf(appPubkey, 'bunker');
 List<String> idsOf(List<BunkerRequest> requests) => [
   for (final request in requests) request.originalRequest.id,
 ];
+
+/// The account that signs each [signedList].
+const testUser =
+    '79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798';
+
+/// A request of [appPubkey] that signed a follow list of [follow], which
+/// replaced the one that [replacing] signed.
+BunkerRequest signedList(
+  String id,
+  String follow, {
+  String appPubkey = 'app1',
+  BunkerRequest? replacing,
+}) {
+  final original = Nip46Request(
+    id: id,
+    command: Nip46Commands.signEvent,
+    params: [
+      jsonEncode({
+        'kind': 3,
+        'content': 'list of $follow',
+        'tags': [
+          ['p', follow],
+        ],
+        'created_at': 1700000000,
+      }),
+    ],
+    appPubkey: appPubkey,
+    bunkerPubkey: 'bunker',
+    useNip44: true,
+  );
+  return BunkerRequest(
+    originalRequest: original,
+    status: BunkerRequestStatus.processed,
+    date: DateTime(2026),
+    signedId: eventIdOf(original, pubkey: testUser),
+    replaced: replacing == null ? null : EventFound(_signedBy(replacing)),
+  );
+}
+
+Nip01Event _signedBy(BunkerRequest request) => eventToSign(
+  request.originalRequest.params.first,
+  pubkey: testUser,
+).copyWith(sig: 'sig of ${request.signedId}');
 
 /// What every [AppStorage] must do, run against a new one each time.
 void appStorageContract(Future<AppStorage> Function() open) {
@@ -102,6 +148,85 @@ void appStorageContract(Future<AppStorage> Function() open) {
     final updated = await storage.getRequest(request('req1').key);
     expect(updated!.status, BunkerRequestStatus.processed);
     expect(updated.decision, isNull);
+  });
+
+  group('the version a request replaced', () {
+    final first = signedList('first', 'bob');
+    final second = signedList(
+      'second',
+      'carol',
+      appPubkey: 'app2',
+      replacing: first,
+    );
+    final third = signedList('third', 'dave', replacing: second);
+
+    Future<void> expectReplaced(BunkerRequest request) async {
+      final stored = await storage.getRequest(request.key);
+      expect(
+        (stored!.replaced as EventFound).event.toJson(),
+        (request.replaced as EventFound).event.toJson(),
+      );
+    }
+
+    setUp(() async {
+      for (final request in [first, second, third]) {
+        await storage.putRequest(request);
+      }
+    });
+
+    test('comes back whole, but not in a list', () async {
+      await expectReplaced(second);
+      await expectReplaced(third);
+
+      final listed = await storage.findRequests(const RequestQuery());
+      expect(listed.map((request) => request.replaced), everyElement(isNull));
+    });
+
+    test('stays when its request changes', () async {
+      await storage.updateRequest(
+        second.key,
+        (stored) => stored!..decision = RequestDecision.user,
+      );
+
+      await expectReplaced(second);
+      await expectReplaced(third);
+    });
+
+    test('stays when the request that signed it is deleted', () async {
+      await storage.deleteRequests([first.key]);
+      await expectReplaced(second);
+
+      await storage.deleteRequests([second.key, 'missing']);
+      await expectReplaced(third);
+    });
+
+    test('stays when the app that signed it is deleted', () async {
+      await storage.deleteRequestsWhere(RequestQuery(appId: appIdOf('app2')));
+
+      await expectReplaced(third);
+      expect(await storage.countRequests(const RequestQuery()), 2);
+    });
+
+    test('stays when another request takes the id of the one that signed '
+        'it', () async {
+      final again = signedList('first', 'erin', replacing: first);
+      await storage.putRequest(again);
+
+      await expectReplaced(again);
+      await expectReplaced(second);
+    });
+
+    test('goes with its request, even deleted along with the one that signed '
+        'it', () async {
+      await storage.deleteRequests([first.key, second.key]);
+      expect(await storage.countRequests(const RequestQuery()), 1);
+      await expectReplaced(third);
+
+      await storage.deleteRequestsWhere(
+        const RequestQuery(status: BunkerRequestStatus.processed),
+      );
+      expect(await storage.countRequests(const RequestQuery()), 0);
+    });
   });
 
   test('two apps can send the same request id', () async {

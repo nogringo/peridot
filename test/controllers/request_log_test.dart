@@ -115,6 +115,25 @@ void main() {
       expect(await kept(), isA<EventNotFound>());
     });
 
+    test(
+      'does not pass to a request that takes the id of a signed one',
+      () async {
+        final log = RequestLog(SqliteAppStorage.inMemory());
+        final signed = request(
+          'req1',
+          kind: 3,
+          status: BunkerRequestStatus.processed,
+        );
+        await log.put(signed..replaced = version);
+
+        await log.putAnswer(answerTo(signed), BunkerRequestStatus.processed);
+
+        final again = await log.get(signed.key);
+        expect(again!.replaced, isNull);
+        expect(again.date, isNot(signed.date));
+      },
+    );
+
     test('is not kept for a refused request', () async {
       final log = RequestLog(SqliteAppStorage.inMemory());
       final refused = request(
@@ -145,6 +164,24 @@ void main() {
         expect(answered!.status, BunkerRequestStatus.processed);
       },
     );
+  });
+
+  test('a signed request keeps the id of its event, once dated', () async {
+    final log = RequestLog(SqliteAppStorage.inMemory());
+    final dated = signedList('dated', 'bob');
+    final undated = request('undated', kind: 3);
+
+    for (final BunkerRequest(:originalRequest) in [dated, undated]) {
+      await log.putAnswer(
+        (request: originalRequest, decision: RequestDecision.user),
+        BunkerRequestStatus.processed,
+        userPubkey: testUser,
+      );
+    }
+
+    expect(dated.signedId, isNotNull);
+    expect((await log.get(dated.key))!.signedId, dated.signedId);
+    expect((await log.get(undated.key))!.signedId, isNull);
   });
 
   test('an automatic answer is dated when it is given', () async {

@@ -151,6 +151,7 @@ class Repository extends Controller {
         answered,
         BunkerRequestStatus.processed,
         appId: app?.id,
+        userPubkey: app?.userPubkey,
       );
       _replacedVersions.logged(answered.request.key);
       if (app == null) return;

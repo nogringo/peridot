@@ -37,6 +37,10 @@ class BunkerRequest {
   /// account had none. A refused request keeps none.
   EventLookup? replaced;
 
+  /// The id of the event it signed, see [eventIdOf]. Null also for a request
+  /// answered before it was kept.
+  String? signedId;
+
   /// Without [appId], the request came to the app with the key it was sent
   /// to.
   BunkerRequest({
@@ -47,6 +51,7 @@ class BunkerRequest {
     this.decision,
     this.answeredAt,
     this.replaced,
+    this.signedId,
   }) : appId =
            appId ??
            App.idOf(originalRequest.appPubkey, originalRequest.bunkerPubkey),
@@ -87,6 +92,7 @@ class BunkerRequest {
         },
         _ => null,
       },
+      signedId: json['signedId'],
     );
   }
 
@@ -103,6 +109,7 @@ class BunkerRequest {
         EventNotFound() => {'event': null},
         _ => null,
       },
+      'signedId': ?signedId,
     };
   }
 }

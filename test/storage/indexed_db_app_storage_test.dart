@@ -106,10 +106,39 @@ void main() {
     });
     await storage.close();
   });
+
+  test(
+    'a version 3 database keeps its requests, and links from then on',
+    () async {
+      final name = _newName();
+      await _createVersion2(name, version: 3);
+      final first = signedList('first', 'bob');
+      final second = signedList('second', 'carol', replacing: first);
+
+      final storage = await IndexedDbAppStorage.open(name);
+      expect(await storage.readSettings(), isNotEmpty);
+      await storage.putRequest(first);
+      await storage.putRequest(second);
+      await storage.close();
+
+      final db =
+          await idbResult(web.window.indexedDB.open(name)) as web.IDBDatabase;
+      final row = await idbResult(
+        db
+            .transaction('requests'.toJS)
+            .objectStore('requests')
+            .get(second.key.toJS),
+      ) as JSObject;
+      db.close();
+      expect((row['linkId'] as JSString).toDart, first.signedId);
+      expect((row['json'] as JSString).toDart, isNot(contains('list of bob')));
+    },
+  );
 }
 
-Future<void> _createVersion2(String name) async {
-  final open = web.window.indexedDB.open(name, 2);
+/// Version 3 only added the app pictures.
+Future<void> _createVersion2(String name, {int version = 2}) async {
+  final open = web.window.indexedDB.open(name, version);
   open.onupgradeneeded = ((web.Event _) {
     final db = open.result as web.IDBDatabase;
     db
@@ -124,6 +153,7 @@ Future<void> _createVersion2(String name) async {
       ['appId', 'status', 'date'].jsify()!,
     );
     store.createIndex('by_status', ['status', 'date'].jsify()!);
+    if (version == 3) db.createObjectStore('app_images');
   }).toJS;
   (await idbResult(open) as web.IDBDatabase).close();
 }
