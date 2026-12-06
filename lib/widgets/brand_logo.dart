@@ -7,10 +7,12 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Icon(
-      Icons.album,
-      color: Theme.of(context).colorScheme.primary,
-      size: size,
+    return Image.asset(
+      'assets/brand/logo.png',
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
     );
   }
 }

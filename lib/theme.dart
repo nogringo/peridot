@@ -19,7 +19,7 @@ const menuShape = RoundedRectangleBorder(
 ThemeData appTheme(Brightness brightness) =>
     ThemeData.from(
       colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.teal,
+        seedColor: const Color(0xFFB4C424),
         brightness: brightness,
       ),
     ).copyWith(
