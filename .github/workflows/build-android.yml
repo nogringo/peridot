@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '21'
@@ -28,7 +28,7 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
-      # 1.7.0 gives 10700. Zapstore refuses a version code that does not increase.
+      # 1.7.0 gives 12700, as --split-per-abi adds 2000 for arm64. Zapstore refuses a version code that does not increase.
       - name: Get version from pubspec
         id: version
         run: |
