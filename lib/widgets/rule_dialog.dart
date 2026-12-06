@@ -15,8 +15,9 @@ class RuleDialog extends StatefulWidget {
   final Rule rule;
 
   /// A new rule starts with the conditions that a later request is likely
-  /// to share: the kind, the `d` tag of an addressable event and the other
-  /// party. An edited rule starts with all of its own.
+  /// to share: the kind, the `d` tag of an addressable event, the relay and
+  /// the content of an authentication and the other party. An edited rule
+  /// starts with all of its own.
   final bool isNew;
 
   final String? appName;
@@ -49,10 +50,16 @@ class _RuleDialogState extends State<RuleDialog> {
   late var _action = widget.rule.action;
   var _keepsKind = true;
   late final _keptTags = [
-    for (final tag in widget.rule.tags) !widget.isNew || tag.first == 'd',
+    for (final tag in widget.rule.tags) !widget.isNew || _keptByDefault(tag),
   ];
-  late var _keepsContent = !widget.isNew;
+  late var _keepsContent = !widget.isNew || _isAuthentication;
   var _keepsPubkey = true;
+
+  /// A NIP-42 authentication, whose content is always empty.
+  bool get _isAuthentication => widget.rule.kind == 22242;
+
+  bool _keptByDefault(List<String> tag) =>
+      tag.first == 'd' || (_isAuthentication && tag.first == 'relay');
 
   Rule get _edited {
     final rule = widget.rule;
