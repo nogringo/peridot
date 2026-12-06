@@ -153,11 +153,10 @@
   "password": "Mot de passe",
   "copyEncryptedVersion": "Copier la version chiffrée",
   "copyUnencryptedVersion": "Copier la version non chiffrée",
-  "yourPassword": "Votre mot de passe",
-  "createOne": "En créer une",
+  "newAccount": "Nouveau compte",
   "create": "Créer",
   "or": "OU",
-  "importOne": "En importer une",
+  "existingAccount": "Compte existant",
   "nsecNcryptsecOrHex": "Nsec, ncryptsec ou hex",
   "ncryptsecPassword": "Mot de passe ncryptsec",
   "importKey": "Importer la clé",
@@ -435,6 +434,7 @@
   "nostrConnectUrl": "URL Nostr Connect",
   "showMore": "Afficher plus",
   "useASigner": "Utiliser un signeur",
+  "useASignerDescription": "Votre clé reste dans l'autre signeur.",
   "browserExtension": "Extension de navigateur",
   "signerApp": "Application de signature",
   "remoteSigner": "Signeur distant",
@@ -558,5 +558,7 @@
   "eventDatedAfterRequest": "Daté de plus d'une heure après l'arrivée de la requête",
   "outdatedEventWarning": "Les relais garderont la version actuelle",
   "outdatedEventWarningMessage": "Cet événement n'est pas daté après la version actuelle du compte ({date}), les relais l'ignoreront donc.",
-  "copyEventId": "Copier l'ID"
+  "copyEventId": "Copier l'ID",
+  "newAccountBackupMessage": "Votre compte est créé. Sauvegardez sa clé maintenant : sans sauvegarde, perdre cet appareil, c'est perdre le compte.",
+  "later": "Plus tard"
 }

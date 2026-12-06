@@ -127,7 +127,7 @@ class AppRoutes {
                     GoRoute(
                       path: 'add-nsec',
                       builder: (context, state) => const AddPrivkeyPage(),
-                      routes: [_remoteSignerRoute()],
+                      routes: [_remoteSignerRoute(), _newAccountBackupRoute()],
                     ),
                     GoRoute(
                       path: 'backup-account/:pubkey',
@@ -144,7 +144,7 @@ class AppRoutes {
         GoRoute(
           path: addPrivkey,
           builder: (context, state) => const AddPrivkeyPage(),
-          routes: [_remoteSignerRoute()],
+          routes: [_remoteSignerRoute(), _newAccountBackupRoute()],
         ),
       ],
     );
@@ -153,6 +153,14 @@ class AppRoutes {
   static GoRoute _remoteSignerRoute() => GoRoute(
     path: 'remote-signer',
     builder: (context, state) => const AddRemoteSignerPage(),
+  );
+
+  static GoRoute _newAccountBackupRoute() => GoRoute(
+    path: 'backup/:pubkey',
+    builder: (context, state) => BackupAccountPage(
+      pubkey: state.pathParameters['pubkey']!,
+      isNewAccount: true,
+    ),
   );
 
   static GoRoute _requestRoute(String path) => GoRoute(

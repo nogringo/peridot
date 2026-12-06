@@ -153,11 +153,10 @@
   "password": "Salasana",
   "copyEncryptedVersion": "Kopioi salattu versio",
   "copyUnencryptedVersion": "Kopioi salaamaton versio",
-  "yourPassword": "Salasanasi",
-  "createOne": "Luo uusi",
+  "newAccount": "Uusi tili",
   "create": "Luo",
   "or": "TAI",
-  "importOne": "Tuo olemassa oleva",
+  "existingAccount": "Olemassa oleva tili",
   "nsecNcryptsecOrHex": "Nsec, ncryptsec tai hex",
   "ncryptsecPassword": "Ncryptsec-salasana",
   "importKey": "Tuo avain",
@@ -435,6 +434,7 @@
   "nostrConnectUrl": "Nostr Connect -osoite",
   "showMore": "Näytä lisää",
   "useASigner": "Käytä allekirjoittajaa",
+  "useASignerDescription": "Avaimesi pysyy toisessa allekirjoittajassa.",
   "browserExtension": "Selainlaajennus",
   "signerApp": "Allekirjoitussovellus",
   "remoteSigner": "Etäallekirjoittaja",
@@ -558,5 +558,7 @@
   "eventDatedAfterRequest": "Päivätty yli tunti pyynnön saapumisen jälkeen",
   "outdatedEventWarning": "Releet säilyttävät nykyisen version",
   "outdatedEventWarningMessage": "Tätä tapahtumaa ei ole päivätty tilin nykyisen version ({date}) jälkeen, joten releet ohittavat sen.",
-  "copyEventId": "Kopioi ID"
+  "copyEventId": "Kopioi ID",
+  "newAccountBackupMessage": "Tilisi on luotu. Varmuuskopioi sen avain nyt: ilman varmuuskopiota menetät tilin, jos menetät tämän laitteen.",
+  "later": "Myöhemmin"
 }

@@ -151,13 +151,12 @@
   "password": "パスワード",
   "copyEncryptedVersion": "暗号化されたバージョンをコピー",
   "copyUnencryptedVersion": "暗号化されていないバージョンをコピー",
-  "yourPassword": "あなたのパスワード",
   "notifications": "通知",
   "notificationsDescription": "権限リクエストの通知を表示",
-  "createOne": "新規作成",
+  "newAccount": "新しいアカウント",
   "create": "作成",
   "or": "または",
-  "importOne": "インポート",
+  "existingAccount": "既存のアカウント",
   "nsecNcryptsecOrHex": "Nsec、ncryptsecまたはhex",
   "ncryptsecPassword": "Ncryptsecパスワード",
   "importKey": "鍵をインポート",
@@ -435,6 +434,7 @@
   "nostrConnectUrl": "Nostr コネクト URL",
   "showMore": "さらに表示",
   "useASigner": "サイナーを使う",
+  "useASignerDescription": "鍵はもう一方のサイナーに残ります。",
   "browserExtension": "ブラウザ拡張機能",
   "signerApp": "署名アプリ",
   "remoteSigner": "リモートサイナー",
@@ -558,5 +558,7 @@
   "eventDatedAfterRequest": "リクエストの受信より1時間以上後の日付です",
   "outdatedEventWarning": "リレーは現在のバージョンを保持します",
   "outdatedEventWarningMessage": "このイベントはアカウントの現在のバージョン（{date}）より後の日付ではないため、リレーに無視されます。",
-  "copyEventId": "IDをコピー"
+  "copyEventId": "IDをコピー",
+  "newAccountBackupMessage": "アカウントを作成しました。今すぐ鍵をバックアップしてください。バックアップがないと、この端末を失ったときにアカウントも失われます。",
+  "later": "後で"
 }

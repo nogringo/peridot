@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/screens/backup_account/backup_account_page.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/screens/manage_app/app_activity_page.dart';
@@ -17,6 +20,7 @@ import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
+import 'package:toastification/toastification.dart';
 
 import '../helpers/fixtures.dart';
 
@@ -45,6 +49,7 @@ void main() {
   });
 
   setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
     await repository.open(SqliteAppStorage.inMemory());
     repository
       ..usersPubkeys = {user}
@@ -67,10 +72,12 @@ void main() {
     await tester.pumpWidget(
       RepositoryScope(
         repository: repository,
-        child: MaterialApp.router(
-          routerConfig: router,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        child: ToastificationWrapper(
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
         ),
       ),
     );
@@ -184,6 +191,92 @@ void main() {
       await tester.tap(find.byType(BackButton));
       await settle(tester);
       expect(router.state.uri.path, AppRoutes.logs);
+      await unmount(tester);
+    });
+  });
+
+  group('a created account', () {
+    const size = Size(400, 1200);
+
+    Future<void> createAccount(WidgetTester tester, String location) async {
+      await pumpRouter(tester, size: size, location: location);
+      await tester.tap(find.widgetWithText(OutlinedButton, l10n.create));
+      // The storage writes outside of the fake clock.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await settle(tester);
+    }
+
+    for (final location in [
+      AppRoutes.addPrivkey,
+      AppRoutes.settingsAddPrivkey,
+    ]) {
+      testWidgets('is offered a backup from $location', (tester) async {
+        await createAccount(tester, location);
+
+        final created = repository.usersPubkeys.difference({user}).single;
+        expect(router.state.uri.path, '$location/backup/$created');
+        expect(find.text(l10n.newAccountBackupMessage), findsOneWidget);
+        expect(find.byType(BackButton), findsNothing);
+
+        await tester.tap(find.text(l10n.later));
+        await settle(tester);
+        expect(router.state.uri.path, AppRoutes.applications);
+        await unmount(tester);
+      });
+
+      testWidgets('goes back to the applications from $location', (
+        tester,
+      ) async {
+        await createAccount(tester, location);
+        expect(find.byType(BackupAccountPage), findsOneWidget);
+
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+
+        expect(router.state.uri.path, AppRoutes.applications);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('can show the password of its backup', (tester) async {
+      await createAccount(tester, AppRoutes.addPrivkey);
+      bool isObscured() =>
+          tester.widget<TextField>(find.byType(TextField)).obscureText;
+      expect(isObscured(), isTrue);
+
+      await tester.tap(find.byTooltip(l10n.showPassword));
+      await tester.pump();
+      expect(isObscured(), isFalse);
+
+      await tester.tap(find.byTooltip(l10n.hidePassword));
+      await tester.pump();
+      expect(isObscured(), isTrue);
+      await unmount(tester);
+    });
+
+    testWidgets('can continue once its backup is copied', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (_) async => null,
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await createAccount(tester, AppRoutes.addPrivkey);
+      expect(find.text(l10n.continueButton), findsNothing);
+
+      await tester.tap(find.text(l10n.copyUnencryptedVersion));
+      await settle(tester);
+
+      expect(find.text(l10n.later), findsNothing);
+      await tester.tap(find.text(l10n.continueButton));
+      await settle(tester);
+      expect(router.state.uri.path, AppRoutes.applications);
       await unmount(tester);
     });
   });

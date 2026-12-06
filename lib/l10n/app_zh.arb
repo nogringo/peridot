@@ -151,13 +151,12 @@
   "password": "密码",
   "copyEncryptedVersion": "复制加密版本",
   "copyUnencryptedVersion": "复制未加密版本",
-  "yourPassword": "您的密码",
   "notifications": "通知",
   "notificationsDescription": "显示权限请求通知",
-  "createOne": "创建一个",
+  "newAccount": "新账户",
   "create": "创建",
   "or": "或",
-  "importOne": "导入一个",
+  "existingAccount": "现有账户",
   "nsecNcryptsecOrHex": "Nsec、ncryptsec 或 hex",
   "ncryptsecPassword": "Ncryptsec 密码",
   "importKey": "导入密钥",
@@ -436,6 +435,7 @@
   "nostrConnectUrl": "Nostr 连接 URL",
   "showMore": "显示更多",
   "useASigner": "使用签名器",
+  "useASignerDescription": "你的密钥保留在另一个签名器中。",
   "browserExtension": "浏览器扩展",
   "signerApp": "签名应用",
   "remoteSigner": "远程签名器",
@@ -559,5 +559,7 @@
   "eventDatedAfterRequest": "日期比收到请求晚一小时以上",
   "outdatedEventWarning": "中继将保留当前版本",
   "outdatedEventWarningMessage": "此事件的日期不晚于账户当前版本（{date}），因此中继将忽略它。",
-  "copyEventId": "复制 ID"
+  "copyEventId": "复制 ID",
+  "newAccountBackupMessage": "账户已创建。请立即备份密钥：如果没有备份，丢失此设备就会丢失账户。",
+  "later": "稍后"
 }

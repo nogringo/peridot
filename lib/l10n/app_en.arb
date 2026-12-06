@@ -611,12 +611,8 @@
   "@copyUnencryptedVersion": {
     "description": "Button to copy unencrypted version"
   },
-  "yourPassword": "Your password",
-  "@yourPassword": {
-    "description": "Placeholder for password input"
-  },
-  "createOne": "Create one",
-  "@createOne": {
+  "newAccount": "New account",
+  "@newAccount": {
     "description": "Section title for creating a new account"
   },
   "create": "Create",
@@ -627,8 +623,8 @@
   "@or": {
     "description": "Divider text between two options"
   },
-  "importOne": "Import one",
-  "@importOne": {
+  "existingAccount": "Existing account",
+  "@existingAccount": {
     "description": "Section title for importing an account"
   },
   "nsecNcryptsecOrHex": "Nsec, ncryptsec or hex",
@@ -1865,6 +1861,10 @@
   "@useASigner": {
     "description": "Title of the add account section that logs in with a signer, which keeps the private key"
   },
+  "useASignerDescription": "Your key stays in the other signer.",
+  "@useASignerDescription": {
+    "description": "Under the title of the add account section that logs in with a signer other than Peridot"
+  },
   "browserExtension": "Browser extension",
   "@browserExtension": {
     "description": "Button that logs in with a NIP-07 browser extension, also the type of such an account"
@@ -2535,5 +2535,13 @@
   "copyEventId": "Copy ID",
   "@copyEventId": {
     "description": "Tooltip of the button that copies the id of an event to sign"
+  },
+  "newAccountBackupMessage": "Your account is created. Back up its key now: without a backup, losing this device means losing the account.",
+  "@newAccountBackupMessage": {
+    "description": "Above the backup options shown right after an account is created"
+  },
+  "later": "Later",
+  "@later": {
+    "description": "Button that skips the backup of an account that was just created"
   }
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_nip49/dostr_nip49.dart';
@@ -7,6 +8,7 @@ import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
+import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../helpers/fixtures.dart';
 import '../helpers/localized_context.dart';
@@ -18,7 +20,11 @@ void main() {
 
   setUp(() {
     repository = testRepository();
-    controller = AddPrivkeyController(repository, onAccountAdded: () {});
+    controller = AddPrivkeyController(
+      repository,
+      onAccountAdded: () {},
+      onAccountCreated: (_) {},
+    );
   });
   tearDown(() => controller.dispose());
 
@@ -46,6 +52,15 @@ void main() {
       await Ncryptsec.decode(controller.privkey).decrypt(controller.password),
       privateKey,
     );
+  });
+
+  test('a double tap creates a single account', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await repository.open(SqliteAppStorage.inMemory());
+
+    await Future.wait([controller.createAccount(), controller.createAccount()]);
+
+    expect(repository.usersPubkeys, hasLength(1));
   });
 
   group('field errors', () {

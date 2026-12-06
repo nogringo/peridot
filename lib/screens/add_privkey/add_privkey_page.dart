@@ -4,6 +4,7 @@ import 'package:peridot/screens/add_privkey/add_privkey_controller.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/widgets/page_section.dart';
 
 class AddPrivkeyPage extends StatefulWidget {
   const AddPrivkeyPage({super.key});
@@ -17,6 +18,10 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
     Repository.of(context),
     onAccountAdded: () {
       if (mounted) context.go(AppRoutes.applications);
+    },
+    onAccountCreated: (pubkey) {
+      if (!mounted) return;
+      context.go('${GoRouterState.of(context).matchedLocation}/backup/$pubkey');
     },
   );
 
@@ -36,9 +41,9 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
           appBar: AppBar(title: Text(l10n.addAnAccount)),
           body: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              12,
+              16,
               0,
-              12,
+              16,
               MediaQuery.paddingOf(context).bottom,
             ),
             child: Center(
@@ -47,88 +52,26 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      l10n.createOne,
-                      style: Theme.of(context).textTheme.titleLarge,
+                    PageSection(
+                      title: l10n.existingAccount,
+                      child: _ImportKeyView(controller: c),
                     ),
-                    SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: c.createAccount,
-                      child: Text(l10n.create),
-                    ),
-                    SizedBox(height: 16),
+                    SizedBox(height: 24),
                     _OrDivider(),
-                    SizedBox(height: 16),
-                    Text(
-                      l10n.importOne,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    SizedBox(height: 8),
-                    TextField(
-                      controller: c.privkeyFieldController,
-                      obscureText: !c.isPrivkeyVisible,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      decoration: InputDecoration(
-                        labelText: l10n.nsecNcryptsecOrHex,
-                        errorText: c.privkeyError,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        suffixIcon: IconButton(
-                          onPressed: c.togglePrivkeyVisibility,
-                          tooltip: c.isPrivkeyVisible
-                              ? l10n.hidePrivateKey
-                              : l10n.showPrivateKey,
-                          icon: Icon(
-                            c.isPrivkeyVisible
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                        ),
+                    PageSection(
+                      title: l10n.newAccount,
+                      child: OutlinedButton(
+                        onPressed: c.createAccount,
+                        child: Text(l10n.create),
                       ),
-                      onChanged: c.onPrivkeyFieldChanged,
                     ),
-                    if (c.isNcryptsec)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          SizedBox(height: 8),
-                          Text(
-                            l10n.ncryptsecPassword,
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          TextField(
-                            controller: c.ncryptsecPasswordFieldController,
-                            obscureText: !c.isPasswordVisible,
-                            decoration: InputDecoration(
-                              labelText: l10n.yourPassword,
-                              errorText: c.passwordError,
-                              suffixIcon: IconButton(
-                                onPressed: c.togglePasswordVisibility,
-                                tooltip: c.isPasswordVisible
-                                    ? l10n.hidePassword
-                                    : l10n.showPassword,
-                                icon: Icon(
-                                  c.isPasswordVisible
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                ),
-                              ),
-                            ),
-                            onChanged: c.onPasswordFieldChanged,
-                          ),
-                        ],
-                      ),
-                    SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => c.importPrivateKey(context),
-                      child: Text(l10n.importKey),
-                    ),
-                    SizedBox(height: 16),
+                    SizedBox(height: 24),
                     _OrDivider(),
-                    SizedBox(height: 16),
-                    _SignerLoginView(controller: c),
+                    PageSection(
+                      title: l10n.useASigner,
+                      description: l10n.useASignerDescription,
+                      child: _SignerLoginView(controller: c),
+                    ),
                     SizedBox(height: kToolbarHeight),
                   ],
                 ),
@@ -137,6 +80,73 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _ImportKeyView extends StatelessWidget {
+  final AddPrivkeyController controller;
+
+  const _ImportKeyView({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final c = controller;
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(16));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: c.privkeyFieldController,
+          obscureText: !c.isPrivkeyVisible,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            labelText: l10n.nsecNcryptsecOrHex,
+            errorText: c.privkeyError,
+            border: border,
+            suffixIcon: IconButton(
+              onPressed: c.togglePrivkeyVisibility,
+              tooltip: c.isPrivkeyVisible
+                  ? l10n.hidePrivateKey
+                  : l10n.showPrivateKey,
+              icon: Icon(
+                c.isPrivkeyVisible ? Icons.visibility_off : Icons.visibility,
+              ),
+            ),
+          ),
+          onChanged: c.onPrivkeyFieldChanged,
+        ),
+        if (c.isNcryptsec) ...[
+          SizedBox(height: 12),
+          TextField(
+            controller: c.ncryptsecPasswordFieldController,
+            obscureText: !c.isPasswordVisible,
+            decoration: InputDecoration(
+              labelText: l10n.ncryptsecPassword,
+              errorText: c.passwordError,
+              border: border,
+              suffixIcon: IconButton(
+                onPressed: c.togglePasswordVisibility,
+                tooltip: c.isPasswordVisible
+                    ? l10n.hidePassword
+                    : l10n.showPassword,
+                icon: Icon(
+                  c.isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                ),
+              ),
+            ),
+            onChanged: c.onPasswordFieldChanged,
+          ),
+        ],
+        SizedBox(height: 8),
+        FilledButton(
+          onPressed: () => c.importPrivateKey(context),
+          child: Text(l10n.importKey),
+        ),
+      ],
     );
   }
 }
@@ -178,8 +188,6 @@ class _SignerLoginView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.useASigner, style: Theme.of(context).textTheme.titleLarge),
-        SizedBox(height: 8),
         if (c.canUseBrowserExtension) ...[
           OutlinedButton.icon(
             onPressed: isIdle ? c.loginWithBrowserExtension : null,

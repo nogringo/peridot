@@ -153,11 +153,10 @@
   "password": "Пароль",
   "copyEncryptedVersion": "Скопировать зашифрованную версию",
   "copyUnencryptedVersion": "Скопировать незашифрованную версию",
-  "yourPassword": "Ваш пароль",
-  "createOne": "Создать новый",
+  "newAccount": "Новая учетная запись",
   "create": "Создать",
   "or": "ИЛИ",
-  "importOne": "Импортировать",
+  "existingAccount": "Существующая учетная запись",
   "nsecNcryptsecOrHex": "Nsec, ncryptsec или hex",
   "ncryptsecPassword": "Пароль ncryptsec",
   "importKey": "Импортировать ключ",
@@ -436,6 +435,7 @@
   "nostrConnectUrl": "URL Nostr Connect",
   "showMore": "Показать ещё",
   "useASigner": "Использовать подписанта",
+  "useASignerDescription": "Ваш ключ остаётся у другого подписанта.",
   "browserExtension": "Расширение браузера",
   "signerApp": "Приложение для подписи",
   "remoteSigner": "Удалённый подписант",
@@ -559,5 +559,7 @@
   "eventDatedAfterRequest": "Датировано более чем через час после получения запроса",
   "outdatedEventWarning": "Реле сохранят текущую версию",
   "outdatedEventWarningMessage": "Это событие датировано не позже текущей версии учетной записи ({date}), поэтому реле его проигнорируют.",
-  "copyEventId": "Копировать ID"
+  "copyEventId": "Копировать ID",
+  "newAccountBackupMessage": "Учетная запись создана. Сохраните резервную копию ключа сейчас: без неё, потеряв это устройство, вы потеряете и учетную запись.",
+  "later": "Позже"
 }

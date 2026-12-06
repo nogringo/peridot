@@ -19,13 +19,21 @@ class AddPrivkeyController extends Controller with SignerLogin {
   @override
   final void Function() onAccountAdded;
 
-  AddPrivkeyController(this.repository, {required this.onAccountAdded});
+  /// Offers to back up the account of the pubkey, once [createAccount] added it.
+  final void Function(String pubkey) onAccountCreated;
+
+  AddPrivkeyController(
+    this.repository, {
+    required this.onAccountAdded,
+    required this.onAccountCreated,
+  });
 
   final privkeyFieldController = TextEditingController();
   final ncryptsecPasswordFieldController = TextEditingController();
   bool isNcryptsec = false;
   bool isPrivkeyVisible = false;
   bool isPasswordVisible = false;
+  bool _isCreatingAccount = false;
   String? privkeyError;
   String? passwordError;
 
@@ -110,7 +118,8 @@ class AddPrivkeyController extends Controller with SignerLogin {
       update();
       return;
     }
-    await addAccount(privateKey);
+    await repository.addAccount(privateKey);
+    onAccountAdded();
   }
 
   String _privateKeyErrorMessage(
@@ -127,13 +136,16 @@ class AddPrivkeyController extends Controller with SignerLogin {
     };
   }
 
-  Future<void> addAccount(String privateKey) async {
-    await repository.addAccount(privateKey);
-    onAccountAdded();
-  }
-
-  void createAccount() {
-    addAccount(Bip340.generateKeyPair().privateKey);
+  Future<void> createAccount() async {
+    if (_isCreatingAccount) return;
+    _isCreatingAccount = true;
+    try {
+      final keyPair = Bip340.generateKeyPair();
+      await repository.addAccount(keyPair.privateKey);
+      onAccountCreated(keyPair.publicKey);
+    } finally {
+      _isCreatingAccount = false;
+    }
   }
 
   Future<void> loginWithBrowserExtension() async {

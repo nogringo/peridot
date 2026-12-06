@@ -13,11 +13,18 @@ class BackupAccountController extends Controller {
   final String pubkey;
   final passwordFieldController = TextEditingController();
   bool canEncrypt = false;
+  bool isPasswordVisible = false;
+  bool hasCopiedBackup = false;
 
   BackupAccountController(this.repository, this.pubkey);
 
   void onPasswordFieldChanged(String value) {
     canEncrypt = value.trim().isNotEmpty;
+    update();
+  }
+
+  void togglePasswordVisibility() {
+    isPasswordVisible = !isPasswordVisible;
     update();
   }
 
@@ -55,6 +62,7 @@ class BackupAccountController extends Controller {
       // Clear password field for security
       passwordFieldController.clear();
       canEncrypt = false;
+      hasCopiedBackup = true;
       update();
     } catch (e) {
       if (!context.mounted) return;
@@ -84,6 +92,8 @@ class BackupAccountController extends Controller {
       // Copy to clipboard
       await Clipboard.setData(ClipboardData(text: nsec));
       showCopyToast();
+      hasCopiedBackup = true;
+      update();
     } catch (e) {
       if (!context.mounted) return;
       toastification.show(

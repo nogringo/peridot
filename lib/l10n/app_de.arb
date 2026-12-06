@@ -153,11 +153,10 @@
   "password": "Passwort",
   "copyEncryptedVersion": "Verschlüsselte Version kopieren",
   "copyUnencryptedVersion": "Unverschlüsselte Version kopieren",
-  "yourPassword": "Ihr Passwort",
-  "createOne": "Eines erstellen",
+  "newAccount": "Neues Konto",
   "create": "Erstellen",
   "or": "ODER",
-  "importOne": "Eines importieren",
+  "existingAccount": "Vorhandenes Konto",
   "nsecNcryptsecOrHex": "Nsec, ncryptsec oder hex",
   "ncryptsecPassword": "Ncryptsec-Passwort",
   "importKey": "Schlüssel importieren",
@@ -435,6 +434,7 @@
   "nostrConnectUrl": "Nostr Connect-URL",
   "showMore": "Mehr anzeigen",
   "useASigner": "Einen Signer verwenden",
+  "useASignerDescription": "Ihr Schlüssel bleibt im anderen Signer.",
   "browserExtension": "Browsererweiterung",
   "signerApp": "Signer-App",
   "remoteSigner": "Remote-Signer",
@@ -558,5 +558,7 @@
   "eventDatedAfterRequest": "Mehr als eine Stunde nach Eingang der Anfrage datiert",
   "outdatedEventWarning": "Relays behalten die aktuelle Version",
   "outdatedEventWarningMessage": "Dieses Ereignis ist nicht nach der aktuellen Version des Kontos ({date}) datiert, daher ignorieren Relays es.",
-  "copyEventId": "ID kopieren"
+  "copyEventId": "ID kopieren",
+  "newAccountBackupMessage": "Ihr Konto ist erstellt. Sichern Sie den Schlüssel jetzt: Ohne Sicherung verlieren Sie mit diesem Gerät auch das Konto.",
+  "later": "Später"
 }
