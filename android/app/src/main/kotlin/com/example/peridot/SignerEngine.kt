@@ -39,6 +39,10 @@ object SignerEngine {
                 "signerApps" -> result.success(
                     otherSignerApps(context).mapNotNull { describeApp(context, it) },
                 )
+                "copySecret" -> {
+                    copySecret(context, call.arguments as String)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

@@ -257,13 +257,14 @@ void main() {
     });
 
     testWidgets('can continue once its backup is copied', (tester) async {
+      const channel = MethodChannel('peridot/nip55');
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
+        channel,
         (_) async => null,
       );
       addTearDown(
         () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
+          channel,
           null,
         ),
       );

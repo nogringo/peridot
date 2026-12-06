@@ -217,6 +217,10 @@ class AndroidSigner extends Controller {
     return map == null ? null : AndroidAppInfo._fromMap(map);
   }
 
+  /// Copies [secret], which Android then hides in its preview of the clipboard.
+  static Future<void> copySecret(String secret) =>
+      _channel.invokeMethod<void>('copySecret', secret);
+
   /// The signer apps of this device, without Peridot.
   static Future<List<AndroidAppInfo>> otherSignerApps() async {
     final apps = await _channel.invokeListMethod<Map<Object?, Object?>>(

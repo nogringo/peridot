@@ -1,5 +1,5 @@
 import 'package:dostr_nip19/dostr_nip19.dart';
-import 'package:flutter/services.dart';
+import 'package:peridot/utils/copy_secret.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:toastification/toastification.dart';
@@ -56,7 +56,7 @@ class BackupAccountController extends Controller {
       )).encode();
 
       // Copy to clipboard
-      await Clipboard.setData(ClipboardData(text: encryptedKey));
+      await copySecret(encryptedKey);
       showCopyToast();
 
       // Clear password field for security
@@ -90,7 +90,7 @@ class BackupAccountController extends Controller {
       final nsec = Nsec(privateKey).encode();
 
       // Copy to clipboard
-      await Clipboard.setData(ClipboardData(text: nsec));
+      await copySecret(nsec);
       showCopyToast();
       hasCopiedBackup = true;
       update();
