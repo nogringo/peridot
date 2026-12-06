@@ -58,7 +58,10 @@ jobs:
         run: |
           cd "dist/$VERSION"
           "./peridot-$VERSION-linux-x64.AppImage" --appimage-extract > /dev/null
-          rm -f squashfs-root/usr/lib/{libstdc++.so.6,libgcc_s.so.1,libgpg-error.so.0}
+          # libjvm.so is the runner's Java, linked by a library that only Android uses.
+          rm -f squashfs-root/usr/lib/{libstdc++.so.6,libgcc_s.so.1,libgpg-error.so.0,libjvm.so}
+          # The extracted folders are only readable by their owner.
+          chmod -R a+rX squashfs-root
           appimagetool --no-appstream squashfs-root "peridot-$VERSION-x86_64.AppImage"
           rm -r squashfs-root "peridot-$VERSION-linux-x64.AppImage"
 
