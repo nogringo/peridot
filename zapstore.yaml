@@ -16,4 +16,9 @@ description: |
 license: MIT
 website: https://peridot.uid.ovh
 tags: [nostr, signer, bunker, security]
+images:
+  - ./assets/images/phone-request.png
+  - ./assets/images/phone-connect.png
+  - ./assets/images/phone-rules.png
+  - ./assets/images/phone-logs.png
 supported_nips: ["04", "44", "46", "49", "55"]
