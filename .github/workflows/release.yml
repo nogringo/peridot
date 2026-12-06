@@ -9,14 +9,20 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   macos:
+    needs: test
     uses: ./.github/workflows/build-macos.yml
     secrets: inherit
 
   linux:
+    needs: test
     uses: ./.github/workflows/build-linux.yml
 
   windows:
+    needs: test
     uses: ./.github/workflows/build-windows.yml
 
   release:
