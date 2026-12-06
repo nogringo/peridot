@@ -145,6 +145,16 @@ class SqliteAppStorage implements AppStorage {
       _writeRequest(request);
 
   @override
+  Future<void> updateRequest(
+    String key,
+    BunkerRequest? Function(BunkerRequest? request) change,
+  ) async => _transaction(() {
+    final rows = _db.select('SELECT json FROM requests WHERE key = ?', [key]);
+    final changed = change(rows.isEmpty ? null : _decode(rows.single));
+    if (changed != null) _writeRequest(changed);
+  });
+
+  @override
   Future<List<BunkerRequest>> findRequests(
     RequestQuery query, {
     int offset = 0,

@@ -547,6 +547,8 @@
   "comparedWithCurrentVersion": "Comparado con la versión actual de la cuenta",
   "noCurrentVersion": "Ningún relé tiene una versión actual: al firmar se crea la primera",
   "currentVersionNotLoaded": "No se pudo cargar la versión actual de la cuenta para mostrar lo que cambia",
+  "comparedWithReplacedVersion": "Comparado con la versión de la cuenta que reemplazó",
+  "noReplacedVersion": "Ningún relé tenía una versión: al firmar se creó la primera",
   "erasedWhenSigned": "Se borra al firmar",
   "unchangedFields": "{count, plural, =1{1 campo sin cambios} other{{count} campos sin cambios}}",
   "unchangedTags": "{count, plural, =1{1 etiqueta sin cambios} other{{count} etiquetas sin cambios}}",

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -123,6 +125,36 @@ void main() {
       final decoded = BunkerRequest.fromJson(json);
       expect(decoded.decision, isNull);
       expect(decoded.answeredAt, isNull);
+    });
+
+    test('keeps the version it replaced, or that there was none', () {
+      final version = Nip01Event(
+        pubkey: 'user1',
+        kind: 3,
+        tags: const [
+          ['p', 'bob'],
+        ],
+        content: '',
+        createdAt: 1600000000,
+        sig: 'sig',
+      );
+      BunkerRequest roundTrip(EventLookup? replaced) => BunkerRequest.fromJson(
+        jsonDecode(
+          jsonEncode((bunkerRequest(id: 'r1')..replaced = replaced).toJson()),
+        ),
+      );
+
+      final found = roundTrip(EventFound(version)).replaced;
+      expect(found, isA<EventFound>());
+      final event = (found as EventFound).event;
+      expect(event.id, version.id);
+      expect(event.tags, version.tags);
+      expect(event.createdAt, version.createdAt);
+      expect(event.sig, 'sig');
+
+      expect(roundTrip(const EventNotFound()).replaced, isA<EventNotFound>());
+      expect(roundTrip(null).replaced, isNull);
+      expect(bunkerRequest(id: 'r1').toJson(), isNot(contains('replaced')));
     });
 
     test('stores the status by name', () {

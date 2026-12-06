@@ -23,6 +23,14 @@ abstract interface class AppStorage {
   /// Adds [request], or replaces the one with its key.
   Future<void> putRequest(BunkerRequest request);
 
+  /// Saves what [change] makes of the request of [key], null when there is
+  /// none, in one transaction: no other write comes between. Saves nothing
+  /// when [change] returns null.
+  Future<void> updateRequest(
+    String key,
+    BunkerRequest? Function(BunkerRequest? request) change,
+  );
+
   /// The requests matching [query], the newest first.
   Future<List<BunkerRequest>> findRequests(
     RequestQuery query, {

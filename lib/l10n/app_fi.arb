@@ -547,6 +547,8 @@
   "comparedWithCurrentVersion": "Verrattuna tilin nykyiseen versioon",
   "noCurrentVersion": "Millään releellä ei ole nykyistä versiota: allekirjoitus luo ensimmäisen",
   "currentVersionNotLoaded": "Tilin nykyistä versiota ei voitu ladata muutosten näyttämiseksi",
+  "comparedWithReplacedVersion": "Verrattuna tilin versioon, jonka se korvasi",
+  "noReplacedVersion": "Millään releellä ei ollut versiota: allekirjoitus loi ensimmäisen",
   "erasedWhenSigned": "Poistetaan allekirjoitettaessa",
   "unchangedFields": "{count, plural, =1{1 muuttumaton kenttä} other{{count} muuttumatonta kenttää}}",
   "unchangedTags": "{count, plural, =1{1 muuttumaton tagi} other{{count} muuttumatonta tagia}}",

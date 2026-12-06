@@ -547,6 +547,8 @@
   "comparedWithCurrentVersion": "アカウントの現在のバージョンとの比較",
   "noCurrentVersion": "現在のバージョンを持つリレーはありません。署名すると最初のバージョンが作成されます",
   "currentVersionNotLoaded": "変更内容を表示するためのアカウントの現在のバージョンを読み込めませんでした",
+  "comparedWithReplacedVersion": "置き換えたアカウントのバージョンとの比較",
+  "noReplacedVersion": "バージョンを持つリレーはありませんでした。署名により最初のバージョンが作成されました",
   "erasedWhenSigned": "署名時に消去",
   "unchangedFields": "{count, plural, other{変更のない項目 {count} 件}}",
   "unchangedTags": "{count, plural, other{変更のないタグ {count} 件}}",

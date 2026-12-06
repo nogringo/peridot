@@ -547,6 +547,8 @@
   "comparedWithCurrentVersion": "Comparado com a versão atual da conta",
   "noCurrentVersion": "Nenhum relay tem uma versão atual: assinar cria a primeira",
   "currentVersionNotLoaded": "Não foi possível carregar a versão atual da conta para mostrar o que muda",
+  "comparedWithReplacedVersion": "Comparado com a versão da conta que substituiu",
+  "noReplacedVersion": "Nenhum relay tinha uma versão: assinar criou a primeira",
   "erasedWhenSigned": "Apagado ao assinar",
   "unchangedFields": "{count, plural, =1{1 campo inalterado} other{{count} campos inalterados}}",
   "unchangedTags": "{count, plural, =1{1 etiqueta inalterada} other{{count} etiquetas inalteradas}}",

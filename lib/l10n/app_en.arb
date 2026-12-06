@@ -2470,6 +2470,14 @@
   "@currentVersionNotLoaded": {
     "description": "Under the content or the tags of a replaceable event to sign, such as a profile or a follow list, when no relay gave the version it replaces"
   },
+  "comparedWithReplacedVersion": "Compared with the version of the account it replaced",
+  "@comparedWithReplacedVersion": {
+    "description": "Under the content or the tags of a signed replaceable event, such as a profile or a follow list, which show what it changed in the version the request page found while it waited"
+  },
+  "noReplacedVersion": "No relay had a version: signing created the first one",
+  "@noReplacedVersion": {
+    "description": "Under the content or the tags of a signed replaceable event, when the relays answered, while it waited, that the account had no version of it yet"
+  },
   "erasedWhenSigned": "Erased when signed",
   "@erasedWhenSigned": {
     "description": "Under a struck profile field, tag or content of the current version of a replaceable event, which the event to sign leaves empty or out"

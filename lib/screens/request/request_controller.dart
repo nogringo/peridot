@@ -110,15 +110,20 @@ class RequestController extends Controller {
   }
 
   /// A replaceable event to sign shows what it changes in the version of the
-  /// account, only while the request waits: once answered, that version may
-  /// already be this one.
+  /// account. While the request waits, the relays give that version. Once
+  /// signed, they may give this one, so the request keeps the version it
+  /// replaced, see [BunkerRequest.replaced].
   bool get comparesWithCurrent => switch (eventKind) {
-    final kind? => isReplaceableKind(kind) && isRequestPending && app != null,
-    null => false,
+    final kind? when isReplaceableKind(kind) => switch (request!.status) {
+      BunkerRequestStatus.pending => app != null,
+      BunkerRequestStatus.processed => request!.replaced != null,
+      BunkerRequestStatus.blocked => false,
+    },
+    _ => false,
   };
 
-  /// The version a replaceable event to sign replaces, empty when the account
-  /// has none, null while unknown.
+  /// The version a replaceable event to sign replaces, or replaced once
+  /// signed, empty when the account has none, null while unknown.
   ({String content, List<List<String>> tags})? get currentVersion =>
       switch (currentLookup) {
         EventFound(:final event) => (content: event.content, tags: event.tags),
@@ -128,7 +133,9 @@ class RequestController extends Controller {
 
   /// When [currentVersion] is dated, if relays keep it over the event to
   /// sign: it is dated later, or in the same second with a lower id (NIP-01).
+  /// Only while the request waits.
   DateTime? get keptVersionDate {
+    if (!isRequestPending) return null;
     if (currentLookup case EventFound(:final event)) {
       // without a date, the event is dated when signed
       final seconds =
@@ -215,18 +222,32 @@ class RequestController extends Controller {
     rawLines = _rawLines(original?.raw);
     await _previewDecryption();
     plainContent = await _decryptForSelf(eventContent);
+    if (comparesWithCurrent && isRequestProcessed) {
+      await _setCurrent(request!.replaced!);
+    }
     isLoading = false;
     update();
-    if (comparesWithCurrent) await _lookUpCurrent();
+    if (comparesWithCurrent && isRequestPending) await _lookUpCurrent();
   }
 
+  /// Also keeps the version found with the request, unless relays keep it
+  /// over the event to sign, which then replaces nothing.
   Future<void> _lookUpCurrent() async {
     final kind = eventKind!;
-    currentLookup = await repository.lookUpCurrentEvent(
+    final lookup = await repository.lookUpCurrentEvent(
       kind,
       app!.userPubkey,
       dTag: isAddressableKind(kind) ? _dTagOf(eventTags) : null,
     );
+    await _setCurrent(lookup);
+    update();
+    if (lookup is! EventUnavailable && keptVersionDate == null) {
+      await repository.requestLog.keepReplaced(request!.key, lookup);
+    }
+  }
+
+  Future<void> _setCurrent(EventLookup lookup) async {
+    currentLookup = lookup;
     if (plainContent != null) {
       currentPlainContent = switch (currentVersion?.content) {
         '' => '',
@@ -234,7 +255,6 @@ class RequestController extends Controller {
         null => null,
       };
     }
-    update();
   }
 
   /// [content] decrypted with the key of the account, or null when it was

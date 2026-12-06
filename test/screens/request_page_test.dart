@@ -471,6 +471,75 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a pending follow list keeps the version it is compared with', (
+    tester,
+  ) async {
+    final pending = followsRequest([bob, carol]);
+    await pumpRequest(tester, pending);
+
+    final kept = await tester.runAsync(
+      () => repository.requestLog.get(pending.key),
+    );
+    expect(kept!.status, BunkerRequestStatus.pending);
+    expect(
+      (kept.replaced as EventFound).event.id,
+      (currentVersions[(3, null)] as EventFound).event.id,
+    );
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a version that relays keep over the event to sign is not kept', (
+    tester,
+  ) async {
+    currentVersions[(3, null)] = versionOf(3, [
+      ['p', bob],
+    ], createdAt: 1700000060);
+    final pending = followsRequest([bob, carol]);
+    await pumpRequest(tester, pending);
+
+    expect(find.text(l10n.outdatedEventWarning), findsOneWidget);
+    final kept = await tester.runAsync(
+      () => repository.requestLog.get(pending.key),
+    );
+    expect(kept!.replaced, isNull);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a signed follow list shows what it changed in the version it '
+      'replaced', (tester) async {
+    currentVersions.clear();
+    await pumpRequest(
+      tester,
+      followsRequest([bob, carol], status: BunkerRequestStatus.processed)
+        ..replaced = versionOf(3, [
+          ['p', bob],
+          ['p', dave],
+        ]),
+    );
+
+    expect(lookedUp, isEmpty);
+    expect(find.text(l10n.comparedWithReplacedVersion), findsOneWidget);
+    expect(find.text(l10n.addingFollowsCount(1)), findsOneWidget);
+    expect(find.text(l10n.removingFollowsCount(1)), findsOneWidget);
+    expect(find.text(l10n.unchangedTags(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a signed first version says it created it', (tester) async {
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+          ['r', 'wss://a.example.com'],
+        ])
+        ..status = BunkerRequestStatus.processed
+        ..replaced = const EventNotFound(),
+    );
+
+    expect(find.text(l10n.noReplacedVersion), findsOneWidget);
+    expect(isStruck(tester, 'wss://a.example.com'), isFalse);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('a follow list shows its follows as tags when no relay gives the '
       'current one', (tester) async {
     currentVersions.remove((3, null));

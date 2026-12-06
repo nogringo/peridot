@@ -529,9 +529,12 @@ class _EventView extends StatelessWidget {
       (final lookup, final current?) => _EventChanges(
         controller: controller,
         current: current,
-        description: lookup is EventNotFound
-            ? l10n.noCurrentVersion
-            : l10n.comparedWithCurrentVersion,
+        description: switch ((lookup, controller.isRequestPending)) {
+          (EventNotFound(), true) => l10n.noCurrentVersion,
+          (EventNotFound(), false) => l10n.noReplacedVersion,
+          (_, true) => l10n.comparedWithCurrentVersion,
+          (_, false) => l10n.comparedWithReplacedVersion,
+        },
       ),
       _ => _EventContents(
         controller: controller,

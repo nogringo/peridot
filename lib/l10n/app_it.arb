@@ -547,6 +547,8 @@
   "comparedWithCurrentVersion": "Confrontato con la versione attuale dell'account",
   "noCurrentVersion": "Nessun relay ha una versione attuale: la firma crea la prima",
   "currentVersionNotLoaded": "Impossibile caricare la versione attuale dell'account per mostrare cosa cambia",
+  "comparedWithReplacedVersion": "Confrontato con la versione dell'account che ha sostituito",
+  "noReplacedVersion": "Nessun relay aveva una versione: la firma ha creato la prima",
   "erasedWhenSigned": "Cancellato alla firma",
   "unchangedFields": "{count, plural, =1{1 campo invariato} other{{count} campi invariati}}",
   "unchangedTags": "{count, plural, =1{1 tag invariato} other{{count} tag invariati}}",

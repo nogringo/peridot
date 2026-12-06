@@ -548,6 +548,8 @@
   "comparedWithCurrentVersion": "В сравнении с текущей версией учетной записи",
   "noCurrentVersion": "Ни у одного реле нет текущей версии: подпись создаст первую",
   "currentVersionNotLoaded": "Не удалось загрузить текущую версию учетной записи, чтобы показать изменения",
+  "comparedWithReplacedVersion": "В сравнении с версией учетной записи, которую оно заменило",
+  "noReplacedVersion": "Ни у одного реле не было версии: подпись создала первую",
   "erasedWhenSigned": "Стирается при подписании",
   "unchangedFields": "{count, plural, one{{count} неизменённое поле} few{{count} неизменённых поля} many{{count} неизменённых полей} other{{count} неизменённого поля}}",
   "unchangedTags": "{count, plural, one{{count} неизменённый тег} few{{count} неизменённых тега} many{{count} неизменённых тегов} other{{count} неизменённого тега}}",

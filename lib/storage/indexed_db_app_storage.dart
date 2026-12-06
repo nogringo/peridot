@@ -162,6 +162,22 @@ class IndexedDbAppStorage implements AppStorage {
   }
 
   @override
+  Future<void> updateRequest(
+    String key,
+    BunkerRequest? Function(BunkerRequest? request) change,
+  ) {
+    final transaction = _db.transaction(_requests.toJS, 'readwrite');
+    final store = transaction.objectStore(_requests);
+    final read = store.get(key.toJS);
+    // in the callback, where the transaction is still active
+    read.onsuccess = ((web.Event _) {
+      final changed = change((read.result as _Row?)?.request);
+      if (changed != null) store.put(_Row.of(changed), changed.key.toJS);
+    }).toJS;
+    return _completion(transaction);
+  }
+
+  @override
   Future<List<BunkerRequest>> findRequests(
     RequestQuery query, {
     int offset = 0,

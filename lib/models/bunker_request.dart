@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
 
 enum BunkerRequestStatus { pending, blocked, processed }
@@ -29,6 +31,12 @@ class BunkerRequest {
   RequestDecision? decision;
   DateTime? answeredAt;
 
+  /// The version of the account that the replaceable event to sign replaces,
+  /// as the request page last found it while the request waited: an
+  /// [EventFound], or an [EventNotFound] when the account had none. Only a
+  /// signed request keeps it.
+  EventLookup? replaced;
+
   /// Without [appId], the request came to the app with the key it was sent
   /// to.
   BunkerRequest({
@@ -38,6 +46,7 @@ class BunkerRequest {
     this.status = BunkerRequestStatus.pending,
     this.decision,
     this.answeredAt,
+    this.replaced,
   }) : appId =
            appId ??
            App.idOf(originalRequest.appPubkey, originalRequest.bunkerPubkey),
@@ -70,6 +79,14 @@ class BunkerRequest {
         final String date => DateTime.parse(date),
         _ => null,
       },
+      replaced: switch (json['replaced']) {
+        {'event': null} => const EventNotFound(),
+        {'event': final event} => switch (Nip01Event.tryFromJson(event)) {
+          final event? => EventFound(event),
+          null => null,
+        },
+        _ => null,
+      },
     );
   }
 
@@ -81,6 +98,11 @@ class BunkerRequest {
       'status': status.name,
       'decision': ?decision?.toJson(),
       'answeredAt': ?answeredAt?.toIso8601String(),
+      'replaced': ?switch (replaced) {
+        EventFound(:final event) => {'event': event.toJson()},
+        EventNotFound() => {'event': null},
+        _ => null,
+      },
     };
   }
 }

@@ -1,3 +1,5 @@
+import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/request_log.dart';
@@ -39,6 +41,72 @@ void main() {
     expect(answered.date, pending.date);
     expect(answered.decision, RequestDecision.user);
     expect(answered.answeredAt!.isAfter(pending.date), isTrue);
+  });
+
+  group('the version a request replaces', () {
+    final version = EventFound(
+      Nip01Event(pubkey: 'user1', kind: 3, content: '', createdAt: 1600000000),
+    );
+
+    AnsweredRequest answerTo(BunkerRequest request) =>
+        (request: request.originalRequest, decision: RequestDecision.user);
+
+    test('stays with the request once signed', () async {
+      final log = RequestLog(SqliteAppStorage.inMemory());
+      final pending = request('req1', kind: 3);
+      await log.put(pending);
+
+      await log.keepReplaced(pending.key, version);
+      await log.putAnswer(answerTo(pending), BunkerRequestStatus.processed);
+
+      final signed = await log.get(pending.key);
+      expect(signed!.status, BunkerRequestStatus.processed);
+      expect((signed.replaced as EventFound).event.id, version.event.id);
+    });
+
+    test('goes once the request is refused', () async {
+      final log = RequestLog(SqliteAppStorage.inMemory());
+      final pending = request('req1', kind: 3);
+      await log.put(pending);
+
+      await log.keepReplaced(pending.key, version);
+      await log.putAnswer(answerTo(pending), BunkerRequestStatus.blocked);
+
+      expect((await log.get(pending.key))!.replaced, isNull);
+    });
+
+    test('is not kept for an answered request', () async {
+      final log = RequestLog(SqliteAppStorage.inMemory());
+      final signed = request(
+        'req1',
+        kind: 3,
+        status: BunkerRequestStatus.processed,
+      );
+      await log.put(signed);
+
+      await log.keepReplaced(signed.key, version);
+
+      final kept = await log.get(signed.key);
+      expect(kept!.status, BunkerRequestStatus.processed);
+      expect(kept.replaced, isNull);
+    });
+
+    test(
+      'kept as the answer comes never makes the request wait again',
+      () async {
+        final log = RequestLog(SqliteAppStorage.inMemory());
+        final pending = request('req1', kind: 3);
+        await log.put(pending);
+
+        await Future.wait([
+          log.putAnswer(answerTo(pending), BunkerRequestStatus.processed),
+          log.keepReplaced(pending.key, version),
+        ]);
+
+        final answered = await log.get(pending.key);
+        expect(answered!.status, BunkerRequestStatus.processed);
+      },
+    );
   });
 
   test('an automatic answer is dated when it is given', () async {

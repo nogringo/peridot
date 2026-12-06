@@ -65,6 +65,45 @@ void appStorageContract(Future<AppStorage> Function() open) {
     expect(await storage.countRequests(const RequestQuery()), 1);
   });
 
+  test('an update saves what it makes of the request, if anything', () async {
+    await storage.putRequest(request('req1'));
+
+    await storage.updateRequest(
+      request('req1').key,
+      (stored) => stored!..status = BunkerRequestStatus.blocked,
+    );
+    await storage.updateRequest(request('req1').key, (_) => null);
+    BunkerRequest? missing = request('none');
+    await storage.updateRequest('missing', (stored) => missing = stored);
+
+    final updated = await storage.getRequest(request('req1').key);
+    expect(updated!.status, BunkerRequestStatus.blocked);
+    expect(updated.date, DateTime(2026, 1, 1));
+    expect(missing, isNull);
+    expect(await storage.countRequests(const RequestQuery()), 1);
+  });
+
+  test('two updates of a request run one after the other', () async {
+    await storage.putRequest(request('req1'));
+
+    await Future.wait([
+      storage.updateRequest(
+        request('req1').key,
+        (stored) => stored!..status = BunkerRequestStatus.processed,
+      ),
+      storage.updateRequest(
+        request('req1').key,
+        (stored) => stored?.status == BunkerRequestStatus.pending
+            ? (stored!..decision = RequestDecision.user)
+            : null,
+      ),
+    ]);
+
+    final updated = await storage.getRequest(request('req1').key);
+    expect(updated!.status, BunkerRequestStatus.processed);
+    expect(updated.decision, isNull);
+  });
+
   test('two apps can send the same request id', () async {
     final first = request('req1', appPubkey: 'app1');
     final second = request('req1', appPubkey: 'app2');

@@ -1,3 +1,4 @@
+import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -28,25 +29,41 @@ class RequestLog extends Controller {
   }
 
   /// Saves the answer to a request, which keeps the date it came and its app
-  /// if it was pending. Otherwise it came to the app of [appId], see
-  /// [BunkerRequest.appId].
+  /// if it was pending, and once signed the version it replaced. Otherwise
+  /// it came to the app of [appId], see [BunkerRequest.appId].
   Future<void> putAnswer(
     AnsweredRequest answered,
     BunkerRequestStatus status, {
     String? appId,
   }) async {
     final (:request, :decision) = answered;
-    final pending = await get(request.key);
-    await put(
-      BunkerRequest(
+    await _storage.updateRequest(
+      request.key,
+      (pending) => BunkerRequest(
         originalRequest: request,
         appId: pending?.appId ?? appId,
         date: pending?.date,
         status: status,
         decision: decision,
         answeredAt: DateTime.now(),
+        replaced: status == BunkerRequestStatus.processed
+            ? pending?.replaced
+            : null,
       ),
     );
+    update();
+  }
+
+  /// Keeps with the request of [key], while it waits, the version its event
+  /// replaces, see [BunkerRequest.replaced].
+  Future<void> keepReplaced(String key, EventLookup replaced) async {
+    await _storage.updateRequest(
+      key,
+      (request) => request?.status == BunkerRequestStatus.pending
+          ? (request!..replaced = replaced)
+          : null,
+    );
+    update();
   }
 
   Future<void> delete(Iterable<String> keys) async {
