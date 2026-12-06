@@ -2035,6 +2035,67 @@ void main() {
     expect(userSigner.isDisposed, isFalse);
   });
 
+  test("A decryption is previewed with a key of the bunker only", () async {
+    const factory = Bip340SignerFactory();
+    final userKeyPair = Bip340.generateKeyPair();
+    var externalDecryptions = 0;
+    final externalSigner = SpySigner(
+      factory.createWithNewKeyPair(),
+      onDecrypt: () => externalDecryptions++,
+    );
+    final friend = factory.createWithNewKeyPair();
+    final bunker = createBunker(
+      privateKeys: [userKeyPair.privateKey],
+      signers: [externalSigner],
+      apps: [
+        trustedApp(
+          appPubkey: "app",
+          bunkerPubkey: "bunker",
+          userPubkey: userKeyPair.publicKey,
+        ),
+        trustedApp(
+          appPubkey: "external",
+          bunkerPubkey: "bunker",
+          userPubkey: externalSigner.publicKey,
+        ),
+      ],
+    );
+
+    Future<String> encryptFor(String pubkey) =>
+        friend.encryptNip44(plaintext: "hello", recipientPubkey: pubkey);
+    Nip46Request decrypt(String ciphertext, {String appPubkey = "app"}) =>
+        Nip46Request(
+          id: generateSecret(),
+          command: Nip46Commands.nip44Decrypt,
+          params: [friend.publicKey, ciphertext],
+          appPubkey: appPubkey,
+          bunkerPubkey: "bunker",
+          useNip44: true,
+        );
+
+    final ciphertext = await encryptFor(userKeyPair.publicKey);
+    expect(await bunker.previewDecryption(decrypt(ciphertext)), "hello");
+    await expectLater(
+      bunker.previewDecryption(decrypt("not a ciphertext")),
+      throwsA(anything),
+    );
+    expect(
+      await bunker.previewDecryption(
+        request("nip44_encrypt", params: [friend.publicKey, "hello"]),
+      ),
+      isNull,
+    );
+
+    final externalCiphertext = await encryptFor(externalSigner.publicKey);
+    expect(
+      await bunker.previewDecryption(
+        decrypt(externalCiphertext, appPubkey: "external"),
+      ),
+      isNull,
+    );
+    expect(externalDecryptions, 0);
+  });
+
   test("An app moves to new relays on its switch_relays", () async {
     final (:bunker, :app, :appPrivateKey) = await startBunkerWithApp(
       on: [mockRelays[0]],

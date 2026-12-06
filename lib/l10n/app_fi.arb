@@ -370,6 +370,8 @@
   "yourself": "Sinä itse",
   "textToEncrypt": "Salattava teksti",
   "encryptedText": "Salattu teksti",
+  "decryptedText": "Purettu teksti",
+  "cannotDecryptText": "Tämän tilin avaimella ei voi purkaa tämän tekstin salausta",
   "requestEncryptForYourself": "{appName} haluaa salata tämän tekstin sinulle",
   "requestEncryptFor": "{appName} haluaa salata tämän tekstin vastaanottajalle {name}",
   "requestDecryptForYourself": "{appName} haluaa lukea tekstin, jonka salasit itsellesi",

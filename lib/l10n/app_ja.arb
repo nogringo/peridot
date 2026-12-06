@@ -370,6 +370,8 @@
   "yourself": "あなた自身",
   "textToEncrypt": "暗号化するテキスト",
   "encryptedText": "暗号化されたテキスト",
+  "decryptedText": "復号化されたテキスト",
+  "cannotDecryptText": "このアカウントの鍵ではこのテキストを復号化できません",
   "requestEncryptForYourself": "{appName} があなた宛てにこのテキストを暗号化しようとしています",
   "requestEncryptFor": "{appName} が {name} 宛てにこのテキストを暗号化しようとしています",
   "requestDecryptForYourself": "{appName} があなたが自分宛てに暗号化したテキストを読もうとしています",

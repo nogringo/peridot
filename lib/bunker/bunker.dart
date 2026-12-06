@@ -543,6 +543,22 @@ class Bunker {
     );
   }
 
+  /// The text the decryption [request] gives the app, without answering it.
+  /// Null for another command, or when the key of the account is in a signer
+  /// of [addSigner], which may ask the user for it. Throws when the key cannot
+  /// decrypt the text.
+  Future<String?> previewDecryption(Nip46Request request) async {
+    if (request.command != Nip46Commands.nip04Decrypt &&
+        request.command != Nip46Commands.nip44Decrypt) {
+      return null;
+    }
+    final app = getApp(request);
+    if (app == null || _externalSigners.contains(app.userPubkey)) return null;
+    final userSigner = _signers[app.userPubkey];
+    if (userSigner == null) return null;
+    return _run(request, app, userSigner);
+  }
+
   Future<String> _run(
     Nip46Request request,
     App app,

@@ -27,6 +27,12 @@ class RequestController extends Controller {
 
   bool isRawCopied = false;
 
+  /// The text a decryption gives the app, see [Bunker.previewDecryption].
+  String? plainText;
+
+  /// The key of the account cannot decrypt the text of a decryption.
+  bool cannotDecrypt = false;
+
   App? get app => repository.bunker.appWithId(request!.appId);
 
   bool get isRequestPending => request!.status == BunkerRequestStatus.pending;
@@ -97,8 +103,19 @@ class RequestController extends Controller {
     event = _decodeEvent(request?.originalRequest);
     eventId = _eventId();
     rawLines = _rawLines(request?.originalRequest.raw);
+    await _previewDecryption();
     isLoading = false;
     update();
+  }
+
+  Future<void> _previewDecryption() async {
+    final original = request?.originalRequest;
+    if (original == null) return;
+    try {
+      plainText = await repository.bunker.previewDecryption(original);
+    } catch (_) {
+      cannotDecrypt = true;
+    }
   }
 
   static Map<String, dynamic>? _decodeEvent(Nip46Request? request) {

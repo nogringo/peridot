@@ -371,6 +371,8 @@
   "yourself": "你自己",
   "textToEncrypt": "要加密的文本",
   "encryptedText": "加密文本",
+  "decryptedText": "解密后的文本",
+  "cannotDecryptText": "此账户的密钥无法解密此文本",
   "requestEncryptForYourself": "{appName} 想为你加密此文本",
   "requestEncryptFor": "{appName} 想为 {name} 加密此文本",
   "requestDecryptForYourself": "{appName} 想读取你为自己加密的文本",

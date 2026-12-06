@@ -262,14 +262,12 @@ class _Summary extends StatelessWidget {
                   title: Text(l10n.account),
                   subtitle: ProfileName(pubkey: app.userPubkey),
                 ),
-                if (otherParty != null)
+                // the description already says when it is the account itself
+                if (otherParty != null && otherParty != app.userPubkey)
                   ListTile(
                     leading: ProfilePicture(pubkey: otherParty),
                     title: Text(otherPartyLabel(l10n, method)),
-                    subtitle: OtherPartyName(
-                      pubkey: otherParty,
-                      userPubkey: app.userPubkey,
-                    ),
+                    subtitle: ProfileName(pubkey: otherParty),
                   ),
               ],
             ),
@@ -321,7 +319,7 @@ class _Summary extends StatelessWidget {
   }
 }
 
-/// The text of an encryption, or the start of the text of a decryption.
+/// The text of an encryption, or the text a decryption gives the app.
 class _CipherTextView extends StatelessWidget {
   final RequestController controller;
 
@@ -330,28 +328,40 @@ class _CipherTextView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     final text = controller.cipherText;
-    if (!controller.encrypts) {
+    Widget plain(String text) =>
+        Box(child: SelectableText(text, style: theme.textTheme.bodyLarge));
+
+    if (controller.encrypts) {
+      if (text.isEmpty) return const SizedBox.shrink();
+      return PageSection(title: l10n.textToEncrypt, child: plain(text));
+    }
+    if (controller.cannotDecrypt) {
       return PageSection(
-        title: l10n.encryptedText,
-        // Unreadable anyway: the raw data has it whole.
+        title: l10n.decryptedText,
         child: Box(
           child: Text(
-            text,
-            style: monospace,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+            l10n.cannotDecryptText,
+            style: theme.textTheme.bodyLarge?.copyWith(
+              color: theme.colorScheme.error,
+            ),
           ),
         ),
       );
     }
-    if (text.isEmpty) return const SizedBox.shrink();
+    if (controller.plainText case final plainText?) {
+      return PageSection(title: l10n.decryptedText, child: plain(plainText));
+    }
     return PageSection(
-      title: l10n.textToEncrypt,
+      title: l10n.encryptedText,
+      // Unreadable anyway: the raw data has it whole.
       child: Box(
-        child: SelectableText(
+        child: Text(
           text,
-          style: Theme.of(context).textTheme.bodyLarge,
+          style: monospace,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );

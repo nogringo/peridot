@@ -370,6 +370,8 @@
   "yourself": "Esta conta",
   "textToEncrypt": "Texto a encriptar",
   "encryptedText": "Texto encriptado",
+  "decryptedText": "Texto desencriptado",
+  "cannotDecryptText": "A chave desta conta não consegue desencriptar este texto",
   "requestEncryptForYourself": "{appName} quer encriptar este texto para si",
   "requestEncryptFor": "{appName} quer encriptar este texto para {name}",
   "requestDecryptForYourself": "{appName} quer ler um texto que encriptou para si",

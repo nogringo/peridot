@@ -301,8 +301,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(l10n.account), findsOneWidget);
-      expect(find.text(l10n.recipient), findsOneWidget);
-      expect(find.text(l10n.yourself), findsOneWidget);
+      expect(find.text(l10n.recipient), findsNothing);
+      expect(find.text(l10n.yourself), findsNothing);
       expect(find.text(l10n.textToEncrypt), findsOneWidget);
       expect(find.text('[]'), findsOneWidget);
       expect(find.text(firstUser), findsNothing);
@@ -329,6 +329,75 @@ void main() {
       expect(find.text(shortNpub(secondUser)), findsOneWidget);
       expect(find.text(l10n.encryptedText), findsOneWidget);
       expect(find.text('c2VjcmV0?iv=aXY='), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    Future<String> withAccountKey(
+      WidgetTester tester, {
+      required String plaintext,
+    }) async {
+      final keyPair = Bip340.generateKeyPair();
+      repository.bunker.addPrivateKey(keyPair.privateKey);
+      setBunkerApps(repository, [
+        app(
+          appPubkey: 'app1',
+          bunkerPubkey: 'bunker',
+          userPubkey: keyPair.publicKey,
+          name: 'Alpha',
+        ),
+      ]);
+      final account = const Bip340SignerFactory().create(keyPair.privateKey);
+      addTearDown(account.dispose);
+      return (await tester.runAsync(
+        () => account.encryptNip44(
+          plaintext: plaintext,
+          recipientPubkey: keyPair.publicKey,
+        ),
+      ))!;
+    }
+
+    testWidgets('a decryption shows the text it gives the app', (tester) async {
+      final plaintext = jsonEncode([
+        ['relay', 'wss://relay.example.com'],
+      ]);
+      final ciphertext = await withAccountKey(tester, plaintext: plaintext);
+      final account = repository.bunker.apps.single.userPubkey;
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip44Decrypt,
+          params: [account, ciphertext],
+        ),
+      );
+
+      expect(
+        find.text(l10n.requestDecryptForYourself('Alpha')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.otherParty), findsNothing);
+      expect(find.text(l10n.decryptedText), findsOneWidget);
+      expect(find.text(plaintext), findsOneWidget);
+      expect(find.text(l10n.encryptedText), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a text the account cannot decrypt says so', (tester) async {
+      await withAccountKey(tester, plaintext: 'unused');
+      final account = repository.bunker.apps.single.userPubkey;
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip44Decrypt,
+          params: [account, 'not a ciphertext'],
+        ),
+      );
+
+      expect(find.text(l10n.cannotDecryptText), findsOneWidget);
+      expect(find.text('not a ciphertext'), findsNothing);
       await drainMetadataRequests(tester);
     });
 
@@ -413,9 +482,9 @@ void main() {
       request.answeredAt = request.date;
       await pumpRequestPage(tester, request: request);
 
-      // In the summary, then in the conditions of the rule.
-      expect(find.text(l10n.recipient), findsNWidgets(2));
-      expect(find.text(l10n.yourself), findsNWidgets(2));
+      // In the conditions of the rule, the summary leaving it to the description.
+      expect(find.text(l10n.recipient), findsOneWidget);
+      expect(find.text(l10n.yourself), findsOneWidget);
       await drainMetadataRequests(tester);
     });
 
