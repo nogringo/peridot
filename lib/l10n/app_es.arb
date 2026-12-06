@@ -503,6 +503,13 @@
   "riskProfile": "Puede reemplazar tu perfil",
   "riskFollowList": "Puede reemplazar tu lista de seguidos",
   "riskDeletion": "Puede pedir a los relés que eliminen tus eventos",
-  "riskVanish": "Pide a los relés que borren todo lo de esta cuenta",
-  "riskRelayList": "Puede reemplazar tu lista de relés"
+  "riskVanish": "Puede pedir a los relés que borren tu cuenta, incluidos los mensajes recibidos",
+  "riskRelayList": "Puede reemplazar tu lista de relés",
+  "vanishWarning": "Esta solicitud borra tu cuenta",
+  "vanishWarningMessage": "Los relés borran todo lo que publicaste hasta esta solicitud, incluidos los mensajes que recibiste. No se puede deshacer.",
+  "deletionWarning": "Esta solicitud elimina eventos",
+  "deletionWarningMessage": "Los relés eliminan los eventos indicados en sus etiquetas. No se puede deshacer.",
+  "allRelays": "Todos los relés",
+  "vanishConfirmTitle": "¿Borrar tu cuenta?",
+  "erase": "Borrar"
 }

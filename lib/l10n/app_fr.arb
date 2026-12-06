@@ -503,6 +503,13 @@
   "riskProfile": "Peut remplacer votre profil",
   "riskFollowList": "Peut remplacer votre liste d'abonnements",
   "riskDeletion": "Peut demander aux relais de supprimer vos événements",
-  "riskVanish": "Demande aux relais d'effacer tout ce qui vient de ce compte",
-  "riskRelayList": "Peut remplacer votre liste de relais"
+  "riskVanish": "Peut demander aux relais d'effacer votre compte, messages reçus compris",
+  "riskRelayList": "Peut remplacer votre liste de relais",
+  "vanishWarning": "Cette requête efface votre compte",
+  "vanishWarningMessage": "Les relais suppriment tout ce que vous avez publié jusqu'à cette requête, y compris les messages reçus. C'est irréversible.",
+  "deletionWarning": "Cette requête supprime des événements",
+  "deletionWarningMessage": "Les relais suppriment les événements nommés dans ses tags. C'est irréversible.",
+  "allRelays": "Tous les relais",
+  "vanishConfirmTitle": "Effacer votre compte ?",
+  "erase": "Effacer"
 }

@@ -503,6 +503,13 @@
   "riskProfile": "プロフィールを置き換えられます",
   "riskFollowList": "フォローリストを置き換えられます",
   "riskDeletion": "イベントの削除をリレーに依頼できます",
-  "riskVanish": "このアカウントのすべてを消去するようリレーに依頼します",
-  "riskRelayList": "リレーリストを置き換えられます"
+  "riskVanish": "受信したメッセージを含め、アカウントの消去をリレーに依頼できます",
+  "riskRelayList": "リレーリストを置き換えられます",
+  "vanishWarning": "このリクエストはアカウントを消去します",
+  "vanishWarningMessage": "リレーは、このリクエストまでに公開したすべてのものを、受信したメッセージも含めて削除します。元に戻せません。",
+  "deletionWarning": "このリクエストはイベントを削除します",
+  "deletionWarningMessage": "リレーはタグで指定されたイベントを削除します。元に戻せません。",
+  "allRelays": "すべてのリレー",
+  "vanishConfirmTitle": "アカウントを消去しますか？",
+  "erase": "消去"
 }

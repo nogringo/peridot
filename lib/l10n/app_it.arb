@@ -503,6 +503,13 @@
   "riskProfile": "Può sostituire il tuo profilo",
   "riskFollowList": "Può sostituire il tuo elenco dei seguiti",
   "riskDeletion": "Può chiedere ai relay di cancellare i tuoi eventi",
-  "riskVanish": "Chiede ai relay di cancellare tutto ciò che proviene da questo account",
-  "riskRelayList": "Può sostituire il tuo elenco di relay"
+  "riskVanish": "Può chiedere ai relay di cancellare il tuo account, compresi i messaggi ricevuti",
+  "riskRelayList": "Può sostituire il tuo elenco di relay",
+  "vanishWarning": "Questa richiesta cancella il tuo account",
+  "vanishWarningMessage": "I relay cancellano tutto ciò che hai pubblicato fino a questa richiesta, compresi i messaggi ricevuti. Non si può annullare.",
+  "deletionWarning": "Questa richiesta elimina degli eventi",
+  "deletionWarningMessage": "I relay eliminano gli eventi indicati nei suoi tag. Non si può annullare.",
+  "allRelays": "Tutti i relay",
+  "vanishConfirmTitle": "Cancellare il tuo account?",
+  "erase": "Cancella"
 }

@@ -66,6 +66,11 @@ class _RequestPageState extends State<RequestPage> {
         // The bunker ignores the requests of a deleted app.
         final hasActions =
             app != null && (!c.isRequestProcessed || c.canCreateRule);
+        final eraseWarning = switch (c.eventKind) {
+          5 => (l10n.deletionWarning, l10n.deletionWarningMessage),
+          62 => (l10n.vanishWarning, l10n.vanishWarningMessage),
+          _ => null,
+        };
         return Scaffold(
           appBar: AppBar(
             title: app == null
@@ -136,12 +141,21 @@ class _RequestPageState extends State<RequestPage> {
                               subtitle: l10n.metadataLeakWarningMessage,
                             ),
                           ),
+                        if (eraseWarning case (final title, final message))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: WarningBannerView(
+                              title: title,
+                              subtitle: message,
+                            ),
+                          ),
                         _Summary(controller: c),
                         if (app != null && c.eventKind == 3)
                           Kind3Widget(
                             eventJson: request.params.first,
                             userPubkey: app.userPubkey,
                           ),
+                        if (c.eventKind == 62) _VanishRelays(controller: c),
                         if (c.event != null)
                           _EventView(controller: c)
                         else if (c.otherParty != null)
@@ -344,6 +358,32 @@ class _CipherTextView extends StatelessWidget {
   }
 }
 
+/// The relays a request to vanish erases the account from (NIP-62).
+class _VanishRelays extends StatelessWidget {
+  final RequestController controller;
+
+  const _VanishRelays({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final relays = [
+      for (final tag in controller.eventTags)
+        if (tag case ['relay', final relay, ...])
+          relay == 'ALL_RELAYS' ? l10n.allRelays : relay,
+    ];
+    if (relays.isEmpty) return const SizedBox.shrink();
+
+    return PageSection(
+      title: l10n.relays,
+      child: ValuesTable(
+        rows: [(null, relays)],
+        valueStyle: Theme.of(context).textTheme.bodyLarge,
+      ),
+    );
+  }
+}
+
 /// The content and the tags of the event to sign.
 class _EventView extends StatelessWidget {
   final RequestController controller;
@@ -357,8 +397,7 @@ class _EventView extends StatelessWidget {
     final contentFields = _decodeObject(content);
     final tags = [
       for (final tag in controller.eventTags)
-        // Kind3Widget shows them as the follows added and removed.
-        if (controller.eventKind != 3 || tag.first != 'p') tag,
+        if (!_isShownApart(controller.eventKind, tag.first)) tag,
     ];
 
     return Column(
@@ -393,6 +432,14 @@ class _EventView extends StatelessWidget {
       ],
     );
   }
+
+  /// Kind3Widget shows the `p` tags as the follows added and removed, and
+  /// _VanishRelays the `relay` tags.
+  static bool _isShownApart(int? kind, String tagName) =>
+      switch ((kind, tagName)) {
+        (3, 'p') || (62, 'relay') => true,
+        _ => false,
+      };
 
   /// The fields of a JSON object content, such as the profile of a kind 0.
   static Map? _decodeObject(String content) {

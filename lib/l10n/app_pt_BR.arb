@@ -503,6 +503,13 @@
   "riskProfile": "Pode substituir seu perfil",
   "riskFollowList": "Pode substituir sua lista de quem você segue",
   "riskDeletion": "Pode pedir aos relays que excluam seus eventos",
-  "riskVanish": "Pede aos relays que apaguem tudo desta conta",
-  "riskRelayList": "Pode substituir sua lista de relays"
+  "riskVanish": "Pode pedir aos relays que apaguem sua conta, incluindo as mensagens recebidas",
+  "riskRelayList": "Pode substituir sua lista de relays",
+  "vanishWarning": "Esta solicitação apaga sua conta",
+  "vanishWarningMessage": "Os relays apagam tudo o que você publicou até esta solicitação, incluindo as mensagens que você recebeu. Não pode ser desfeito.",
+  "deletionWarning": "Esta solicitação exclui eventos",
+  "deletionWarningMessage": "Os relays excluem os eventos indicados nas suas tags. Não pode ser desfeito.",
+  "allRelays": "Todos os relays",
+  "vanishConfirmTitle": "Apagar sua conta?",
+  "erase": "Apagar"
 }

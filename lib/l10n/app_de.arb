@@ -503,6 +503,13 @@
   "riskProfile": "Kann Ihr Profil ersetzen",
   "riskFollowList": "Kann Ihre Folgeliste ersetzen",
   "riskDeletion": "Kann Relays bitten, Ihre Events zu löschen",
-  "riskVanish": "Bittet Relays, alles von diesem Konto zu löschen",
-  "riskRelayList": "Kann Ihre Relay-Liste ersetzen"
+  "riskVanish": "Kann Relays bitten, Ihr Konto zu löschen, auch die empfangenen Nachrichten",
+  "riskRelayList": "Kann Ihre Relay-Liste ersetzen",
+  "vanishWarning": "Diese Anfrage löscht Ihr Konto",
+  "vanishWarningMessage": "Relays löschen alles, was Sie bis zu dieser Anfrage veröffentlicht haben, auch die empfangenen Nachrichten. Das kann nicht rückgängig gemacht werden.",
+  "deletionWarning": "Diese Anfrage löscht Events",
+  "deletionWarningMessage": "Relays löschen die in ihren Tags genannten Events. Das kann nicht rückgängig gemacht werden.",
+  "allRelays": "Alle Relays",
+  "vanishConfirmTitle": "Ihr Konto löschen?",
+  "erase": "Löschen"
 }

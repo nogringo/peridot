@@ -8,6 +8,7 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/json_lines.dart';
+import 'package:peridot/utils/rule_risk.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
 class RequestController extends Controller {
@@ -43,6 +44,9 @@ class RequestController extends Controller {
     final int kind => kind,
     _ => null,
   };
+
+  /// A deletion or a request to vanish, which relays carry out for good.
+  bool get erases => eventKind == 5 || eventKind == 62;
 
   String get eventContent => switch (event?['content']) {
     final String content => content,
@@ -182,7 +186,7 @@ class RequestController extends Controller {
     final original = request!.originalRequest;
     final rule = await RuleDialog.show(
       context,
-      rule: Rule.forRequest(original),
+      rule: askIfRisky(Rule.forRequest(original)),
       isNew: true,
       app: this.app,
     );

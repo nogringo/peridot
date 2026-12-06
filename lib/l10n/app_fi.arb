@@ -503,6 +503,13 @@
   "riskProfile": "Voi korvata profiilisi",
   "riskFollowList": "Voi korvata seurattaviesi luettelon",
   "riskDeletion": "Voi pyytää releitä poistamaan tapahtumasi",
-  "riskVanish": "Pyytää releitä poistamaan kaiken tältä tililtä",
-  "riskRelayList": "Voi korvata releluettelosi"
+  "riskVanish": "Voi pyytää releitä poistamaan tilisi, myös vastaanotetut viestit",
+  "riskRelayList": "Voi korvata releluettelosi",
+  "vanishWarning": "Tämä pyyntö poistaa tilisi",
+  "vanishWarningMessage": "Releet poistavat kaiken, mitä olet julkaissut tähän pyyntöön asti, myös vastaanottamasi viestit. Tätä ei voi perua.",
+  "deletionWarning": "Tämä pyyntö poistaa tapahtumia",
+  "deletionWarningMessage": "Releet poistavat sen tageissa nimetyt tapahtumat. Tätä ei voi perua.",
+  "allRelays": "Kaikki releet",
+  "vanishConfirmTitle": "Poistetaanko tilisi?",
+  "erase": "Poista"
 }

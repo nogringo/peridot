@@ -475,6 +475,129 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
+    BunkerRequest vanishRequest({String relay = 'ALL_RELAYS'}) =>
+        signEventRequest(
+          json: signEventJson(
+            kind: 62,
+            content: '',
+            tags: [
+              ['relay', relay],
+            ],
+          ),
+        );
+
+    Color? allowColor(WidgetTester tester) => tester
+        .widget<FilledButton>(
+          find.ancestor(
+            of: find.text(l10n.allow),
+            matching: find.byType(FilledButton),
+          ),
+        )
+        .style
+        ?.backgroundColor
+        ?.resolve({});
+
+    testWidgets('a request to vanish warns that it erases the account', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: vanishRequest());
+
+      expect(find.text(l10n.vanishWarning), findsOneWidget);
+      expect(find.text(l10n.vanishWarningMessage), findsOneWidget);
+      expect(find.text(l10n.relays), findsOneWidget);
+      expect(find.text(l10n.allRelays), findsOneWidget);
+      expect(find.text('ALL_RELAYS'), findsNothing);
+      expect(find.text(l10n.tags), findsNothing);
+      expect(
+        allowColor(tester),
+        Theme.of(tester.element(find.text(l10n.allow))).colorScheme.error,
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a request to vanish from one relay names it', (tester) async {
+      await pumpRequestPage(
+        tester,
+        request: vanishRequest(relay: 'wss://relay.example.com'),
+      );
+
+      expect(find.text('wss://relay.example.com'), findsOneWidget);
+      expect(find.text(l10n.allRelays), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a deletion warns that relays delete its events', (
+      tester,
+    ) async {
+      final deletion = signEventJson(
+        kind: 5,
+        content: '',
+        tags: [
+          ['e', 'a' * 64],
+        ],
+      );
+      await pumpRequestPage(tester, request: signEventRequest(json: deletion));
+
+      expect(find.text(l10n.deletionWarning), findsOneWidget);
+      expect(find.text(l10n.vanishWarning), findsNothing);
+      expect(
+        allowColor(tester),
+        Theme.of(tester.element(find.text(l10n.allow))).colorScheme.error,
+      );
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an ordinary request neither warns nor colors Allow', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: signEventRequest());
+
+      expect(find.text(l10n.deletionWarning), findsNothing);
+      expect(find.text(l10n.vanishWarning), findsNothing);
+      expect(allowColor(tester), isNull);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a request to vanish is allowed only once confirmed', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: vanishRequest());
+
+      await tester.tap(find.text(l10n.allow));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.vanishConfirmTitle), findsOneWidget);
+      expect(find.text(l10n.erase), findsOneWidget);
+
+      await tester.tap(find.text(l10n.cancel));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.vanishConfirmTitle), findsNothing);
+      expect(find.text(l10n.allow), findsOneWidget);
+      final saved = await tester.runAsync(
+        () => repository.requestLog.get(vanishRequest().key),
+      );
+      expect(saved!.status, BunkerRequestStatus.pending);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a new rule for a request to vanish starts on ask', (
+      tester,
+    ) async {
+      await pumpRequestPage(tester, request: vanishRequest());
+      await tester.tap(find.text(l10n.createRule));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          l10n.ruleSummaryAsk(
+            '${l10n.kindWithNumber(l10n.requestToVanish, 62)}, '
+            '${l10n.ruleAnyTags}, ${l10n.ruleAnyContent}',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await drainMetadataRequests(tester);
+    });
+
     String? Function() captureClipboard(WidgetTester tester) {
       String? copied;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -871,6 +994,19 @@ void main() {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();
         await drainMetadataRequests(tester);
+        await drainMetadataRequests(tester);
+      });
+
+      testWidgets('a request to vanish is readable in the ${brightness.name} '
+          'theme', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpRequestPage(
+          tester,
+          theme: appTheme(brightness),
+          request: vanishRequest(),
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        handle.dispose();
         await drainMetadataRequests(tester);
       });
     }

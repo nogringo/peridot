@@ -39,11 +39,11 @@ enum RuleRisk {
   }
 }
 
+/// [rule], set to ask when it is risky, see [RuleRisk].
+Rule askIfRisky(Rule rule) =>
+    RuleRisk.of(rule) == null ? rule : rule.copyWith(action: RuleAction.ask);
+
 /// The rule a new app gets for a [permission] it asks for: allowed, unless it
-/// is risky, see [RuleRisk].
-Rule requestedRule(String permission) {
-  final rule = Rule.fromPermission(permission);
-  return RuleRisk.of(rule) == null
-      ? rule
-      : rule.copyWith(action: RuleAction.ask);
-}
+/// is risky.
+Rule requestedRule(String permission) =>
+    askIfRisky(Rule.fromPermission(permission));

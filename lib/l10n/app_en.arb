@@ -2183,12 +2183,40 @@
   "@riskDeletion": {
     "description": "Warning under a permission to sign kind 5 events (NIP-09)"
   },
-  "riskVanish": "Asks relays to erase everything from this account",
+  "riskVanish": "Can ask relays to erase your account, including the messages you received",
   "@riskVanish": {
     "description": "Warning under a permission to sign kind 62 events (NIP-62)"
   },
   "riskRelayList": "Can replace your relay list",
   "@riskRelayList": {
     "description": "Warning under a permission to sign kind 10002 events"
+  },
+  "vanishWarning": "This request erases your account",
+  "@vanishWarning": {
+    "description": "Banner on a request to sign a kind 62 event (NIP-62)"
+  },
+  "vanishWarningMessage": "Relays delete everything you published up to this request, including the messages you received. This cannot be undone.",
+  "@vanishWarningMessage": {
+    "description": "Under vanishWarning, and in the dialog that confirms the request"
+  },
+  "deletionWarning": "This request deletes events",
+  "@deletionWarning": {
+    "description": "Banner on a request to sign a kind 5 event (NIP-09)"
+  },
+  "deletionWarningMessage": "Relays delete the events named in its tags. This cannot be undone.",
+  "@deletionWarningMessage": {
+    "description": "Under deletionWarning"
+  },
+  "allRelays": "All relays",
+  "@allRelays": {
+    "description": "Where a request to vanish applies, for its relay tag ALL_RELAYS (NIP-62)"
+  },
+  "vanishConfirmTitle": "Erase your account?",
+  "@vanishConfirmTitle": {
+    "description": "Title of the dialog that confirms a request to vanish"
+  },
+  "erase": "Erase",
+  "@erase": {
+    "description": "Button that confirms a request to vanish"
   }
 }

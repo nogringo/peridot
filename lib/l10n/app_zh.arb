@@ -504,6 +504,13 @@
   "riskProfile": "可以替换你的个人资料",
   "riskFollowList": "可以替换你的关注列表",
   "riskDeletion": "可以请求中继删除你的事件",
-  "riskVanish": "请求中继清除此账户的所有内容",
-  "riskRelayList": "可以替换你的中继列表"
+  "riskVanish": "可以请求中继清除你的账户，包括你收到的消息",
+  "riskRelayList": "可以替换你的中继列表",
+  "vanishWarning": "此请求会清除你的账户",
+  "vanishWarningMessage": "中继会删除你在此请求之前发布的所有内容，包括你收到的消息。此操作无法撤销。",
+  "deletionWarning": "此请求会删除事件",
+  "deletionWarningMessage": "中继会删除其标签中指定的事件。此操作无法撤销。",
+  "allRelays": "所有中继",
+  "vanishConfirmTitle": "清除你的账户？",
+  "erase": "清除"
 }
