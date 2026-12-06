@@ -1451,9 +1451,81 @@
   "@metadataLeakWarningMessage": {
     "description": "Warning message detail for metadata leak"
   },
-  "params": "Params",
+  "params": "Parameters",
   "@params": {
     "description": "Parameters section title"
+  },
+  "account": "Account",
+  "@account": {
+    "description": "Label of the account a request is for"
+  },
+  "recipient": "Recipient",
+  "@recipient": {
+    "description": "Label of the person an app asks to encrypt a text for"
+  },
+  "otherParty": "Other party",
+  "@otherParty": {
+    "description": "Label of the other party of a text an app asks to decrypt: its sender or its recipient"
+  },
+  "yourself": "Yourself",
+  "@yourself": {
+    "description": "Value of recipient or otherParty when it is the account itself"
+  },
+  "textToEncrypt": "Text to encrypt",
+  "@textToEncrypt": {
+    "description": "Title of the text an app asks to encrypt"
+  },
+  "encryptedText": "Encrypted text",
+  "@encryptedText": {
+    "description": "Title of the text an app asks to decrypt"
+  },
+  "requestEncryptForYourself": "{appName} wants to encrypt this text for you",
+  "@requestEncryptForYourself": {
+    "description": "What an app asks when it encrypts a text for the account itself",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "The name of the app"
+      }
+    }
+  },
+  "requestEncryptFor": "{appName} wants to encrypt this text for {name}",
+  "@requestEncryptFor": {
+    "description": "What an app asks when it encrypts a text for someone",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "The name of the app"
+      },
+      "name": {
+        "type": "String",
+        "description": "The profile name or the short npub of the other party"
+      }
+    }
+  },
+  "requestDecryptForYourself": "{appName} wants to read a text you encrypted for yourself",
+  "@requestDecryptForYourself": {
+    "description": "What an app asks when it decrypts a text the account encrypted for itself",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "The name of the app"
+      }
+    }
+  },
+  "requestDecryptWith": "{appName} wants to read a text exchanged with {name}",
+  "@requestDecryptWith": {
+    "description": "What an app asks when it decrypts a text sent to or received from someone",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "The name of the app"
+      },
+      "name": {
+        "type": "String",
+        "description": "The profile name or the short npub of the other party"
+      }
+    }
   },
   "kindWithNumber": "{description} (kind {kind})",
   "@kindWithNumber": {
@@ -1477,9 +1549,39 @@
   "@tags": {
     "description": "Title of the tags of the event an app asks to sign"
   },
-  "receivedAt": "Received",
-  "@receivedAt": {
-    "description": "Label of the date a request was received"
+  "receivedJustNow": "Received just now",
+  "@receivedJustNow": {
+    "description": "When a request came, less than a minute ago"
+  },
+  "receivedMinutesAgo": "Received {minutes} min ago",
+  "@receivedMinutesAgo": {
+    "description": "When a request came, less than an hour ago",
+    "placeholders": {
+      "minutes": {
+        "type": "int",
+        "description": "Minutes since the request came, from 1 to 59"
+      }
+    }
+  },
+  "receivedHoursAgo": "Received {hours} h ago",
+  "@receivedHoursAgo": {
+    "description": "When a request came, less than a day ago",
+    "placeholders": {
+      "hours": {
+        "type": "int",
+        "description": "Hours since the request came, from 1 to 23"
+      }
+    }
+  },
+  "receivedOn": "Received on {date}",
+  "@receivedOn": {
+    "description": "When a request came, a day ago or more",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "The date and the time, such as December 6, 2026 10:29:59"
+      }
+    }
   },
   "answeredAt": "Answered",
   "@answeredAt": {

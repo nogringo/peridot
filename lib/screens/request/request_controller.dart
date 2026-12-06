@@ -6,6 +6,7 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/json_lines.dart';
 import 'package:peridot/widgets/rule_dialog.dart';
 
@@ -60,6 +61,28 @@ class RequestController extends Controller {
     final int seconds => DateTime.fromMillisecondsSinceEpoch(seconds * 1000),
     _ => null,
   };
+
+  /// The other party of an encryption or a decryption, see [Rule.pubkey].
+  String? get otherParty => switch (request!.originalRequest) {
+    Nip46Request(
+      command: Nip46Commands.nip04Encrypt ||
+          Nip46Commands.nip04Decrypt ||
+          Nip46Commands.nip44Encrypt ||
+          Nip46Commands.nip44Decrypt,
+      params: [final pubkey, _, ...],
+    )
+        when isHexKey(pubkey) =>
+      pubkey,
+    _ => null,
+  };
+
+  bool get encrypts => switch (request!.originalRequest.command) {
+    Nip46Commands.nip04Encrypt || Nip46Commands.nip44Encrypt => true,
+    _ => false,
+  };
+
+  /// The text to encrypt or to decrypt with [otherParty].
+  String get cipherText => request!.originalRequest.params[1];
 
   RequestController(this.repository, String requestKey) {
     _loadRequest(requestKey);

@@ -24,6 +24,7 @@ import 'package:peridot/widgets/details_table.dart';
 import 'package:peridot/widgets/folded_area.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 import 'package:peridot/widgets/page_section.dart';
+import 'package:peridot/widgets/request_date.dart';
 import 'package:peridot/widgets/rule_details.dart';
 import 'package:peridot/widgets/status_chip.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -143,6 +144,8 @@ class _RequestPageState extends State<RequestPage> {
                           ),
                         if (c.event != null)
                           _EventView(controller: c)
+                        else if (c.otherParty != null)
+                          _CipherTextView(controller: c)
                         else if (request.params.isNotEmpty)
                           PageSection(
                             title: l10n.params,
@@ -190,7 +193,7 @@ class _RequestPageState extends State<RequestPage> {
   }
 }
 
-/// What the request asks, and for which account.
+/// What the request asks, when it came, for which account and with whom.
 class _Summary extends StatelessWidget {
   final RequestController controller;
 
@@ -198,15 +201,17 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final request = controller.request!;
     final method = request.originalRequest.command.method;
-    final kind = controller.eventKind;
     final app = controller.app;
-
-    final details = kind != null
-        ? describeKind(context, kind)
-        : describePermission(context, method);
+    final otherParty = controller.otherParty;
+    final secondaryColor = theme.colorScheme.onSurfaceVariant;
+    final description = _description(
+      context,
+      theme.textTheme.bodyLarge?.copyWith(color: secondaryColor),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,25 +229,118 @@ class _Summary extends StatelessWidget {
               StatusChip(status: request.status),
           ],
         ),
-        if (details != null) ...[
-          SizedBox(height: 4),
-          Text(
-            details,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+        if (description != null) ...[SizedBox(height: 4), description],
+        SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: ReceivedDate(
+            date: request.date,
+            style: theme.textTheme.bodyMedium?.copyWith(color: secondaryColor),
           ),
-        ],
+        ),
         if (app != null) ...[
           SizedBox(height: 16),
           BorderAreaView(
-            child: ListTile(
-              leading: ProfilePicture(pubkey: app.userPubkey),
-              title: ProfileName(pubkey: app.userPubkey),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: ProfilePicture(pubkey: app.userPubkey),
+                  title: Text(l10n.account),
+                  subtitle: ProfileName(pubkey: app.userPubkey),
+                ),
+                if (otherParty != null)
+                  ListTile(
+                    leading: ProfilePicture(pubkey: otherParty),
+                    title: Text(
+                      controller.encrypts ? l10n.recipient : l10n.otherParty,
+                    ),
+                    subtitle: otherParty == app.userPubkey
+                        ? Text(l10n.yourself)
+                        : ProfileName(pubkey: otherParty),
+                  ),
+              ],
             ),
           ),
         ],
       ],
+    );
+  }
+
+  /// Such as `Nmail wants to encrypt this text for you`, or else what the
+  /// permission the request needs lets an app do.
+  Widget? _description(BuildContext context, TextStyle? style) {
+    final l10n = AppLocalizations.of(context)!;
+    final app = controller.app;
+    final otherParty = controller.otherParty;
+    if (app != null && otherParty != null) {
+      final appName = app.name ?? l10n.unnamedApp;
+      final encrypts = controller.encrypts;
+      if (otherParty == app.userPubkey) {
+        return Text(
+          encrypts
+              ? l10n.requestEncryptForYourself(appName)
+              : l10n.requestDecryptForYourself(appName),
+          style: style,
+        );
+      }
+      return ProfileBuilder(
+        pubkey: otherParty,
+        builder: (context, profile) {
+          final name = profile?.name ?? shortNpub(otherParty);
+          return Text(
+            encrypts
+                ? l10n.requestEncryptFor(appName, name)
+                : l10n.requestDecryptWith(appName, name),
+            style: style,
+          );
+        },
+      );
+    }
+
+    final kind = controller.eventKind;
+    final details = kind != null
+        ? describeKind(context, kind)
+        : describePermission(
+            context,
+            controller.request!.originalRequest.command.method,
+          );
+    return details == null ? null : Text(details, style: style);
+  }
+}
+
+/// The text of an encryption, or the start of the text of a decryption.
+class _CipherTextView extends StatelessWidget {
+  final RequestController controller;
+
+  const _CipherTextView({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final text = controller.cipherText;
+    if (!controller.encrypts) {
+      return PageSection(
+        title: l10n.encryptedText,
+        // Unreadable anyway: the raw data has it whole.
+        child: Box(
+          child: Text(
+            text,
+            style: monospace,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+    if (text.isEmpty) return const SizedBox.shrink();
+    return PageSection(
+      title: l10n.textToEncrypt,
+      child: Box(
+        child: SelectableText(
+          text,
+          style: Theme.of(context).textTheme.bodyLarge,
+        ),
+      ),
     );
   }
 }
@@ -311,8 +409,8 @@ class _EventView extends StatelessWidget {
   }
 }
 
-/// When the request came and was answered, who answered it, and when and
-/// under which id the event is signed.
+/// When the request was answered and who answered it, and when and under
+/// which id the event is signed.
 class _Details extends StatelessWidget {
   final RequestController controller;
 
@@ -323,7 +421,6 @@ class _Details extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final dateFormat = DateFormat.yMMMMd(l10n.localeName).add_Hms();
     final request = controller.request!;
-    final receivedAt = dateFormat.format(request.date);
     final answeredAt = switch (request.answeredAt) {
       final date? => dateFormat.format(date),
       null => null,
@@ -339,34 +436,34 @@ class _Details extends StatelessWidget {
         ? int.tryParse(nonce[2])
         : null;
 
+    final rows = [
+      // an automatic answer comes in the same second
+      if (answeredAt != null && answeredAt != dateFormat.format(request.date))
+        (l10n.answeredAt, Text(answeredAt)),
+      if (decision != null)
+        (l10n.answeredBy, _DecisionView(decision: decision)),
+      if (createdAt != null)
+        (l10n.createdAt, Text(dateFormat.format(createdAt))),
+      if (id != null)
+        (
+          l10n.eventId,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(id, style: monospace),
+              if (nonce != null)
+                _ProofOfWork(bits: leadingZeroBits(id), target: target),
+            ],
+          ),
+        ),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: BorderAreaView(
         padding: const EdgeInsets.all(16),
-        child: DetailsTable(
-          rows: [
-            (l10n.receivedAt, Text(receivedAt)),
-            // an automatic answer comes in the same second
-            if (answeredAt != null && answeredAt != receivedAt)
-              (l10n.answeredAt, Text(answeredAt)),
-            if (decision != null)
-              (l10n.answeredBy, _DecisionView(decision: decision)),
-            if (createdAt != null)
-              (l10n.createdAt, Text(dateFormat.format(createdAt))),
-            if (id != null)
-              (
-                l10n.eventId,
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SelectableText(id, style: monospace),
-                    if (nonce != null)
-                      _ProofOfWork(bits: leadingZeroBits(id), target: target),
-                  ],
-                ),
-              ),
-          ],
-        ),
+        child: DetailsTable(rows: rows),
       ),
     );
   }

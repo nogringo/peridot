@@ -21,6 +21,7 @@ import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/request/widgets/kind_3_widget.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/utils/proof_of_work.dart';
+import 'package:peridot/widgets/details_table.dart';
 import 'package:peridot/widgets/not_found_page.dart';
 import 'package:peridot/widgets/profile.dart' show shortNpub;
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -280,6 +281,96 @@ void main() {
       expect(find.text('about'), findsOneWidget);
       expect(find.text('Hello'), findsOneWidget);
       expect(find.text(l10n.tags), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('an encryption for the account itself says so', (tester) async {
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip44Encrypt,
+          params: [firstUser, '[]'],
+        ),
+      );
+
+      expect(
+        find.text(l10n.requestEncryptForYourself('Alpha')),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.account), findsOneWidget);
+      expect(find.text(l10n.recipient), findsOneWidget);
+      expect(find.text(l10n.yourself), findsOneWidget);
+      expect(find.text(l10n.textToEncrypt), findsOneWidget);
+      expect(find.text('[]'), findsOneWidget);
+      expect(find.text(firstUser), findsNothing);
+      expect(find.text(l10n.params), findsNothing);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('a decryption names the other party', (tester) async {
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(
+          id: 'req1',
+          appPubkey: 'app1',
+          command: Nip46Commands.nip04Decrypt,
+          params: [secondUser, 'c2VjcmV0?iv=aXY='],
+        ),
+      );
+
+      expect(
+        find.text(l10n.requestDecryptWith('Alpha', shortNpub(secondUser))),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.otherParty), findsOneWidget);
+      expect(find.text(shortNpub(secondUser)), findsOneWidget);
+      expect(find.text(l10n.encryptedText), findsOneWidget);
+      expect(find.text('c2VjcmV0?iv=aXY='), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    for (final (age, text) in [
+      (Duration.zero, l10n.receivedJustNow),
+      (const Duration(minutes: 5), l10n.receivedMinutesAgo(5)),
+      (const Duration(hours: 3), l10n.receivedHoursAgo(3)),
+    ]) {
+      testWidgets('a recent request says "$text", its date in a tooltip', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        final date = DateTime.now().subtract(age);
+        await pumpRequestPage(
+          tester,
+          request: bunkerRequest(id: 'req1', appPubkey: 'app1', date: date),
+        );
+
+        expect(find.text(text), findsOneWidget);
+        expect(
+          tester.getSemantics(find.text(text)),
+          isSemantics(tooltip: DateFormat.yMMMMd('en').add_Hms().format(date)),
+        );
+        // Nothing else to detail about a pending ping.
+        expect(find.byType(DetailsTable), findsNothing);
+        handle.dispose();
+        await drainMetadataRequests(tester);
+      });
+    }
+
+    testWidgets('a request received days ago gives its date', (tester) async {
+      final date = DateTime.now().subtract(const Duration(days: 2));
+      await pumpRequestPage(
+        tester,
+        request: bunkerRequest(id: 'req1', appPubkey: 'app1', date: date),
+      );
+
+      expect(
+        find.text(
+          l10n.receivedOn(DateFormat.yMMMMd('en').add_Hms().format(date)),
+        ),
+        findsOneWidget,
+      );
       await drainMetadataRequests(tester);
     });
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -63,6 +65,60 @@ class RequestTime extends StatelessWidget {
         color: theme.colorScheme.onSurfaceVariant,
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
+    );
+  }
+}
+
+/// When a request came, such as `Received 5 min ago` with the full date in a
+/// tooltip, kept up to date while shown.
+class ReceivedDate extends StatefulWidget {
+  final DateTime date;
+  final TextStyle? style;
+
+  const ReceivedDate({super.key, required this.date, this.style});
+
+  @override
+  State<ReceivedDate> createState() => _ReceivedDateState();
+}
+
+class _ReceivedDateState extends State<ReceivedDate> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => setState(() {}),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final fullDate = DateFormat.yMMMMd(l10n.localeName)
+        .add_Hms()
+        .format(widget.date);
+    final ago = switch (DateTime.now().difference(widget.date)) {
+      Duration(inMinutes: < 1) => l10n.receivedJustNow,
+      Duration(inHours: < 1, :final inMinutes) => l10n.receivedMinutesAgo(
+        inMinutes,
+      ),
+      Duration(inDays: < 1, :final inHours) => l10n.receivedHoursAgo(inHours),
+      _ => null,
+    };
+    if (ago == null) {
+      return Text(l10n.receivedOn(fullDate), style: widget.style);
+    }
+    return Tooltip(
+      message: fullDate,
+      child: Text(ago, style: widget.style),
     );
   }
 }
