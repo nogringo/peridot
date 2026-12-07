@@ -44,7 +44,7 @@
   "permissionRemoved": "Разрешение удалено",
   "permissionAdded": "Разрешение добавлено",
   
-  "permissionCount": "{count, plural, =0{нет разрешений} =1{1 разрешение} few{{count} разрешения} other{{count} разрешений}}",
+  "permissionCount": "{count, plural, =0{нет разрешений} one{{count} разрешение} few{{count} разрешения} other{{count} разрешений}}",
   
   "loggedAccounts": "Учетные записи",
   "defaultBunkerRelays": "Реле Bunker по умолчанию",
@@ -407,11 +407,11 @@
   "newPendingRequest": "Новый ожидающий запрос",
   "newPendingRequestBody": "Получен новый запрос от {appName} и ожидает вашего одобрения.",
 
-  "addingFollowsCount": "{count, plural, =1{Добавление 1 подписки} few{Добавление {count} подписок} many{Добавление {count} подписок} other{Добавление {count} подписки}}",
-  "removingFollowsCount": "{count, plural, =1{Удаление 1 подписки} few{Удаление {count} подписок} many{Удаление {count} подписок} other{Удаление {count} подписки}}",
+  "addingFollowsCount": "{count, plural, one{Добавление {count} подписки} few{Добавление {count} подписок} many{Добавление {count} подписок} other{Добавление {count} подписки}}",
+  "removingFollowsCount": "{count, plural, one{Удаление {count} подписки} few{Удаление {count} подписок} many{Удаление {count} подписок} other{Удаление {count} подписки}}",
   "addingPeopleCount": "{count, plural, one{Добавление {count} человека} few{Добавление {count} человек} many{Добавление {count} человек} other{Добавление {count} человека}}",
   "removingPeopleCount": "{count, plural, one{Удаление {count} человека} few{Удаление {count} человек} many{Удаление {count} человек} other{Удаление {count} человека}}",
-  "pendingRequestsCount": "{count, plural, =1{1 ожидающий запрос} few{{count} ожидающих запроса} many{{count} ожидающих запросов} other{{count} ожидающих запроса}}",
+  "pendingRequestsCount": "{count, plural, one{{count} ожидающий запрос} few{{count} ожидающих запроса} many{{count} ожидающих запросов} other{{count} ожидающих запроса}}",
   "openNotification": "Открыть уведомление",
   "permissionNotifications": "Уведомления о разрешениях",
   "permissionNotificationsDescription": "Уведомления о запросах разрешений",
