@@ -567,6 +567,7 @@
   "scanQrCode": "Escanear un código QR",
   "scanQrCodeHint": "Apunta la cámara al código QR de Nostr Connect que muestra la aplicación.",
   "notNostrConnectQrCode": "Este no es un código QR de Nostr Connect.",
+  "connectLinkWarning": "Conéctala solo si fuiste tú quien abrió este enlace desde esta aplicación. Una aplicación puede usar el nombre y la dirección de otra.",
   "cameraPermissionDenied": "Peridot necesita la cámara para escanear un código QR. Permítela en los ajustes del sistema.",
   "cameraUnavailable": "La cámara no está disponible.",
   "failed": "Fallido",

@@ -3,6 +3,7 @@ import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
   private var focusReturn: FocusReturn?
+  private(set) var links: Links?
 
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
@@ -12,12 +13,38 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     focusReturn = FocusReturn(messenger: flutterViewController.engine.binaryMessenger)
+    links = Links(messenger: flutterViewController.engine.binaryMessenger)
 
     // The view only launches the engine when it first appears, which a login
     // launch hidden in the menu bar never does.
     flutterViewController.engine.run(withEntrypoint: nil)
 
     super.awakeFromNib()
+  }
+}
+
+/// Gives Dart the links that the user opens with Peridot.
+final class Links {
+  private let channel: FlutterMethodChannel
+
+  /// The links that wait for Dart to listen, nil once it does.
+  private var waiting: [String]? = []
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "peridot/links", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "ready" else { return result(FlutterMethodNotImplemented) }
+      result(self?.waiting ?? [])
+      self?.waiting = nil
+    }
+  }
+
+  func open(_ link: String) {
+    if waiting == nil {
+      channel.invokeMethod("open", arguments: link)
+    } else {
+      waiting?.append(link)
+    }
   }
 }
 

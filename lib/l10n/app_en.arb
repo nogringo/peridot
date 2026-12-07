@@ -2568,6 +2568,10 @@
   "@notNostrConnectQrCode": {
     "description": "Under the camera view, when the QR code it read has no nostrconnect:// link"
   },
+  "connectLinkWarning": "Connect only if you opened this link yourself, from this app. An app can use the name and address of another one.",
+  "@connectLinkWarning": {
+    "description": "Above the Connect button, when a nostrconnect:// link opened Peridot: the name and address shown come from the link"
+  },
   "cameraPermissionDenied": "Peridot needs the camera to scan a QR code. Allow it in the system settings.",
   "@cameraPermissionDenied": {
     "description": "Instead of the camera view, when the user did not allow the camera"

@@ -13,6 +13,10 @@ import 'package:peridot/utils/rule_risk.dart';
 
 class AddApplicationController extends Controller {
   final Repository repository;
+
+  /// The app of the link that opened the page, null without a valid one.
+  final NostrConnectUrl? linkedApp;
+
   final nostrConnectFieldController = TextEditingController();
   final appNameFieldController = TextEditingController();
   late String selectedPubkey;
@@ -47,7 +51,9 @@ class AddApplicationController extends Controller {
 
   bool get canAddApp => appNameFieldController.text.trim().isNotEmpty;
 
-  AddApplicationController(this.repository) {
+  AddApplicationController(this.repository, {String? link})
+    : linkedApp = link == null ? null : NostrConnectUrl.tryParse(link) {
+    nostrConnectFieldController.text = link ?? '';
     selectedPubkey = repository.usersPubkeys.first;
     if (repository.usersPubkeys.length == 1) {
       chooseAccountStepDone();

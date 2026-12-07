@@ -60,6 +60,7 @@ class AndroidSigner extends Controller {
   final List<AndroidCall> _calls = [];
   late final StreamSubscription<void> _pendingSub;
   final _networks = StreamController<void>.broadcast();
+  final _links = StreamController<String>();
 
   /// An app shows Peridot in its own task, for its calls only.
   bool isOpen = false;
@@ -76,6 +77,10 @@ class AndroidSigner extends Controller {
   /// Emits each time Android connects to a network, while the service of
   /// [runInBackground] runs.
   Stream<void> get networks => _networks.stream;
+
+  /// The nostrconnect:// links that the user opens with Peridot, starting with
+  /// those that came before the only listener.
+  Stream<String> get links => _links.stream;
 
   /// The call to show the user, null while there is nothing to ask them.
   AndroidCall? get current =>
@@ -97,6 +102,9 @@ class AndroidSigner extends Controller {
         return null;
       case 'connect':
         _networks.add(null);
+        return null;
+      case 'link':
+        _links.add((message.arguments as Map)['link'] as String);
         return null;
     }
 
@@ -215,6 +223,7 @@ class AndroidSigner extends Controller {
   void dispose() {
     _pendingSub.cancel();
     _networks.close();
+    _links.close();
     super.dispose();
   }
 

@@ -568,6 +568,7 @@
   "scanQrCode": "扫描二维码",
   "scanQrCodeHint": "将相机对准应用显示的 Nostr Connect 二维码。",
   "notNostrConnectQrCode": "这不是 Nostr Connect 二维码。",
+  "connectLinkWarning": "仅当您自己从此应用打开了此链接时才连接。应用可以冒用其他应用的名称和地址。",
   "cameraPermissionDenied": "Peridot 需要使用相机扫描二维码。请在系统设置中允许。",
   "cameraUnavailable": "相机不可用。",
   "failed": "失败",

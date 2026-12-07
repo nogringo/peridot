@@ -39,6 +39,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="nostrconnect"/>
+            </intent-filter>
         </activity>
         <!-- NIP-55: the apps that sign with Peridot open this activity in their
              own task, and query the provider for what needs no user. -->

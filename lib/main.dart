@@ -19,6 +19,7 @@ import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/startup_error_app.dart';
 import 'package:peridot/services/android_signer.dart';
 import 'package:peridot/services/background_service.dart';
+import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/request_window.dart';
@@ -26,7 +27,7 @@ import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/theme.dart';
 import 'package:toastification/toastification.dart';
 
-void main() async {
+void main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   // Otherwise the browser menu covers the app's own right-click menus.
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
@@ -118,6 +119,9 @@ void main() async {
 
   await shown;
   await NotificationService.to.openTappedRequests(repository, router);
+  final links = NostrConnectLinks(router);
+  await links.listen(arguments);
+  androidSigner?.links.listen(links.open);
   runApp(MainApp(repository: repository, router: router));
 }
 

@@ -26,6 +26,12 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
+  override func application(_ application: NSApplication, open urls: [URL]) {
+    guard let window = mainFlutterWindow as? MainFlutterWindow else { return }
+    urls.forEach { window.links?.open($0.absoluteString) }
+    window.makeKeyAndOrderFront(nil)
+  }
+
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
     return true
   }

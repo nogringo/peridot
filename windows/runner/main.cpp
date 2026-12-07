@@ -19,6 +19,16 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     if (existing) {
       ::ShowWindow(existing, ::IsIconic(existing) ? SW_RESTORE : SW_SHOW);
       ::SetForegroundWindow(existing);
+      for (const std::string& argument : GetCommandLineArguments()) {
+        if (argument.rfind("nostrconnect://", 0) != 0) continue;
+        COPYDATASTRUCT data = {};
+        data.dwData = kOpenLinkMessage;
+        data.cbData = static_cast<DWORD>(argument.size());
+        data.lpData = const_cast<char*>(argument.data());
+        ::SendMessageTimeoutW(existing, WM_COPYDATA, 0,
+                              reinterpret_cast<LPARAM>(&data),
+                              SMTO_ABORTIFHUNG, 5000, nullptr);
+      }
     }
     return EXIT_SUCCESS;
   }

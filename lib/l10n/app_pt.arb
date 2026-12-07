@@ -567,6 +567,7 @@
   "scanQrCode": "Ler um código QR",
   "scanQrCodeHint": "Aponte a câmara para o código QR Nostr Connect que a aplicação mostra.",
   "notNostrConnectQrCode": "Este não é um código QR Nostr Connect.",
+  "connectLinkWarning": "Ligue-a apenas se abriu esta ligação a partir desta aplicação. Uma aplicação pode usar o nome e o endereço de outra.",
   "cameraPermissionDenied": "O Peridot precisa da câmara para ler um código QR. Permita-a nas definições do sistema.",
   "cameraUnavailable": "A câmara não está disponível.",
   "failed": "Falhou",

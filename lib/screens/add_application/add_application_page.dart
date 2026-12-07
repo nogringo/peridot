@@ -8,14 +8,20 @@ import 'package:peridot/screens/add_application/connect_an_app_view.dart';
 import 'package:peridot/controllers/repository.dart';
 
 class AddApplicationPage extends StatefulWidget {
-  const AddApplicationPage({super.key});
+  /// The nostrconnect:// link that opened the page, if any.
+  final String? link;
+
+  const AddApplicationPage({super.key, this.link});
 
   @override
   State<AddApplicationPage> createState() => _AddApplicationPageState();
 }
 
 class _AddApplicationPageState extends State<AddApplicationPage> {
-  late final c = AddApplicationController(Repository.of(context));
+  late final c = AddApplicationController(
+    Repository.of(context),
+    link: widget.link,
+  );
 
   @override
   void dispose() {

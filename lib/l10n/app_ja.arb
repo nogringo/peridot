@@ -567,6 +567,7 @@
   "scanQrCode": "QRコードをスキャン",
   "scanQrCodeHint": "アプリに表示されたNostr ConnectのQRコードにカメラを向けてください。",
   "notNostrConnectQrCode": "これはNostr ConnectのQRコードではありません。",
+  "connectLinkWarning": "このアプリから自分でリンクを開いた場合にのみ接続してください。アプリは別のアプリの名前とアドレスを名乗ることができます。",
   "cameraPermissionDenied": "QRコードのスキャンにはカメラが必要です。システム設定で許可してください。",
   "cameraUnavailable": "カメラを利用できません。",
   "failed": "失敗",

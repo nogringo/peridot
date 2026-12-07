@@ -567,6 +567,7 @@
   "scanQrCode": "Skannaa QR-koodi",
   "scanQrCodeHint": "Kohdista kamera sovelluksen näyttämään Nostr Connect -QR-koodiin.",
   "notNostrConnectQrCode": "Tämä ei ole Nostr Connect -QR-koodi.",
+  "connectLinkWarning": "Yhdistä vain, jos avasit tämän linkin itse tästä sovelluksesta. Sovellus voi käyttää toisen sovelluksen nimeä ja osoitetta.",
   "cameraPermissionDenied": "Peridot tarvitsee kameran QR-koodin skannaamiseen. Salli se järjestelmän asetuksissa.",
   "cameraUnavailable": "Kamera ei ole käytettävissä.",
   "failed": "Epäonnistui",

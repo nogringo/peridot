@@ -4,4 +4,6 @@ metainfo: linux/packaging/appimage/io.github.nogringo.peridot.metainfo.xml
 generic_name: Nostr bunker
 categories:
   - Utility
+supported_mime_type:
+  - x-scheme-handler/nostrconnect
 startup_notify: true

@@ -1,3 +1,4 @@
+script_template: setup.iss
 app_id: io.github.nogringo.peridot
 display_name: Peridot
 executable_name: peridot.exe

@@ -42,8 +42,10 @@ Download the [latest release](https://github.com/nogringo/peridot/releases/lates
 ## Connect an app
 
 1. Add an account to Peridot.
-2. Choose "Add an app", then copy the `bunker://` link and paste it in the app. If the app shows a `nostrconnect://` link instead, paste that one in Peridot, or scan its QR code on Android.
+2. Choose "Add an app", then copy the `bunker://` link and paste it in the app. If the app shows a `nostrconnect://` link instead, open it: Peridot shows which app it is, and connects it once you accept. You can also paste the link in Peridot, or scan its QR code on Android.
 3. Name the app, review what it may do, and finish.
+
+The portable `.zip` of Windows, the `.tar.gz` of Linux and the web app do not open `nostrconnect://` links: paste them. The `.AppImage` opens them once a tool such as AppImageLauncher adds it to the system.
 
 Peridot answers these apps only while it is running. On Android, it keeps running when you close it, with a permanent notification, unless you turn off "Run in the background" in the settings. On the web, keep its tab open.
 

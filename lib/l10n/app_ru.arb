@@ -568,6 +568,7 @@
   "scanQrCode": "Сканировать QR-код",
   "scanQrCodeHint": "Наведите камеру на QR-код Nostr Connect, который показывает приложение.",
   "notNostrConnectQrCode": "Это не QR-код Nostr Connect.",
+  "connectLinkWarning": "Подключайте, только если вы сами открыли эту ссылку из этого приложения. Приложение может использовать имя и адрес другого.",
   "cameraPermissionDenied": "Peridot нужна камера, чтобы сканировать QR-код. Разрешите доступ в настройках системы.",
   "cameraUnavailable": "Камера недоступна.",
   "failed": "Не выполнено",

@@ -125,6 +125,16 @@ void main() {
     expect(networks, 2);
   });
 
+  test('keeps the links that come before someone listens', () async {
+    await send('link', {'link': 'nostrconnect://a'});
+    final links = <String>[];
+    signer.links.listen(links.add);
+    await send('link', {'link': 'nostrconnect://b'});
+    await pumpEventQueue();
+
+    expect(links, ['nostrconnect://a', 'nostrconnect://b']);
+  });
+
   group('the Content Resolver', () {
     test('gets what a rule allows, without opening Peridot', () async {
       connect(rules: [Rule(method: 'sign_event', kind: 1)]);

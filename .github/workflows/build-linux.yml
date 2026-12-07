@@ -50,7 +50,7 @@ jobs:
 
       # An old libstdc++ in the AppImage would break the graphics drivers of newer systems.
       # https://github.com/AppImageCommunity/pkg2appimage/blob/master/excludelist
-      - name: Remove the system libraries from the AppImage
+      - name: Fix the AppImage
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           ARCH: x86_64
@@ -60,6 +60,9 @@ jobs:
           "./peridot-$VERSION-linux-x64.AppImage" --appimage-extract > /dev/null
           # libjvm.so is the runner's Java, linked by a library that only Android uses.
           rm -f squashfs-root/usr/lib/{libstdc++.so.6,libgcc_s.so.1,libgpg-error.so.0,libjvm.so}
+          # fastforge drops the arguments, such as the link to open.
+          sed -i 's|^exec ./peridot$|& "$@"|' squashfs-root/AppRun
+          grep -qF 'exec ./peridot "$@"' squashfs-root/AppRun
           # The extracted folders are only readable by their owner.
           chmod -R a+rX squashfs-root
           appimagetool --no-appstream squashfs-root "peridot-$VERSION-x86_64.AppImage"

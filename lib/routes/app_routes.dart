@@ -26,6 +26,9 @@ class AppRoutes {
 
   /// Shows an Android app that opened Peridot what it needs, and nothing else.
   static const String androidApp = '/android-app';
+
+  /// Its extra can be the nostrconnect:// link of the app, which is not in the
+  /// location: it would offer to connect the app again each time it is opened.
   static const String addApplication = '/add-application';
   static const String settings = '/settings';
   static const String settingsAddPrivkey = '/settings/add-nsec';
@@ -95,7 +98,14 @@ class AppRoutes {
                   routes: [
                     GoRoute(
                       path: 'add-application',
-                      builder: (context, state) => const AddApplicationPage(),
+                      builder: (context, state) {
+                        final link = state.extra as String?;
+                        // go_router keeps the page when only the link changes
+                        return AddApplicationPage(
+                          key: ValueKey(link),
+                          link: link,
+                        );
+                      },
                     ),
                     GoRoute(
                       path: 'manage-app/:appId',
