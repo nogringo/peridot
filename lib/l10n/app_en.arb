@@ -1026,12 +1026,12 @@
   "@interestsList": {
     "description": "Nostr event kind 10015"
   },
-  "mediaFollowsList": "Media follows list",
-  "@mediaFollowsList": {
+  "nutzapSettings": "Nutzap settings",
+  "@nutzapSettings": {
     "description": "Nostr event kind 10019"
   },
-  "peopleFollowsList": "People follows list",
-  "@peopleFollowsList": {
+  "mediaFollowsList": "Media follows list",
+  "@mediaFollowsList": {
     "description": "Nostr event kind 10020"
   },
   "userEmojiList": "User emoji list",
@@ -2374,6 +2374,22 @@
   "riskRelayList": "Can replace your relay list",
   "@riskRelayList": {
     "description": "Warning under a permission to sign kind 10002 events"
+  },
+  "riskMuteList": "Can replace your mute list",
+  "@riskMuteList": {
+    "description": "Warning under a permission to sign kind 10000 events"
+  },
+  "riskDmRelayList": "Can change the relays where you receive your messages",
+  "@riskDmRelayList": {
+    "description": "Warning under a permission to sign kind 10050 events (NIP-17)"
+  },
+  "riskNutzapSettings": "Can redirect the nutzaps sent to you",
+  "@riskNutzapSettings": {
+    "description": "Warning under a permission to sign kind 10019 events (NIP-61)"
+  },
+  "riskCashuWallet": "Can replace your Cashu wallet and its key",
+  "@riskCashuWallet": {
+    "description": "Warning under a permission to sign kind 17375 events (NIP-60)"
   },
   "vanishWarning": "This request erases your account",
   "@vanishWarning": {

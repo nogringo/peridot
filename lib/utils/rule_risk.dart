@@ -11,6 +11,10 @@ enum RuleRisk {
   deletion,
   vanish,
   relayList,
+  muteList,
+  dmRelayList,
+  nutzapSettings,
+  cashuWallet,
   decryption;
 
   /// Null when [rule] does none of it. Decrypting with a single other party
@@ -23,7 +27,11 @@ enum RuleRisk {
           3 => followList,
           5 => deletion,
           62 => vanish,
+          10000 => muteList,
           10002 => relayList,
+          10019 => nutzapSettings,
+          10050 => dmRelayList,
+          17375 => cashuWallet,
           _ => null,
         },
         Nip46Commands.nip04Decrypt ||
@@ -40,6 +48,10 @@ enum RuleRisk {
       deletion => l10n.riskDeletion,
       vanish => l10n.riskVanish,
       relayList => l10n.riskRelayList,
+      muteList => l10n.riskMuteList,
+      dmRelayList => l10n.riskDmRelayList,
+      nutzapSettings => l10n.riskNutzapSettings,
+      cashuWallet => l10n.riskCashuWallet,
       decryption => l10n.permissionDescription_decrypt,
     };
   }

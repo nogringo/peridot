@@ -228,9 +228,9 @@ class NostrKinds {
       case 10015:
         return l10n.interestsList;
       case 10019:
-        return l10n.mediaFollowsList;
+        return l10n.nutzapSettings;
       case 10020:
-        return l10n.peopleFollowsList;
+        return l10n.mediaFollowsList;
       case 10030:
         return l10n.userEmojiList;
       case 10050:

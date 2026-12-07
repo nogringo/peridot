@@ -82,7 +82,11 @@ void main() {
         'sign_event:3',
         'sign_event:5',
         'sign_event:62',
+        'sign_event:10000',
         'sign_event:10002',
+        'sign_event:10019',
+        'sign_event:10050',
+        'sign_event:17375',
         'nip04_decrypt',
         'nip44_decrypt',
       ]) {
