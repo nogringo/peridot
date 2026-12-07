@@ -180,6 +180,29 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('a request opened over another one replaces it', (
+      tester,
+    ) async {
+      final other = bunkerRequest(
+        id: 'other',
+        appPubkey: appPubkey,
+        bunkerPubkey: bunkerPubkey,
+      );
+      await tester.runAsync(() => repository.requestLog.put(other));
+      await pumpRouter(
+        tester,
+        size: size,
+        location: AppRoutes.pendingRequest(req1.key),
+      );
+
+      router.go(AppRoutes.pendingRequest(other.key));
+      await settle(tester);
+
+      final state = tester.state(find.byType(RequestPage));
+      expect((state as dynamic).c.request.key, other.key);
+      await unmount(tester);
+    });
+
     testWidgets('settings go back to the last tab', (tester) async {
       await pumpRouter(tester, size: size, location: AppRoutes.logs);
 

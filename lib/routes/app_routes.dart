@@ -190,7 +190,10 @@ class AppRoutes {
 
   static GoRoute _requestRoute(String path) => GoRoute(
     path: path,
-    builder: (context, state) =>
-        RequestPage(requestKey: state.pathParameters['requestKey']!),
+    builder: (context, state) {
+      final requestKey = state.pathParameters['requestKey']!;
+      // go_router keeps the page when only the request changes
+      return RequestPage(key: ValueKey(requestKey), requestKey: requestKey);
+    },
   );
 }
