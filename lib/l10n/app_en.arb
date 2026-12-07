@@ -1909,9 +1909,9 @@
   "@invalidBunkerUrl": {
     "description": "Error for a malformed bunker:// URL"
   },
-  "pasteInYourSigner": "Paste this link in your remote signer.",
-  "@pasteInYourSigner": {
-    "description": "Under the nostrconnect:// link that Peridot shows for a remote signer"
+  "scanOrPasteInYourSigner": "Scan this QR code with your remote signer, or paste the link there.",
+  "@scanOrPasteInYourSigner": {
+    "description": "Above the QR code of the nostrconnect:// link that Peridot shows for a remote signer"
   },
   "copyLink": "Copy link",
   "@copyLink": {

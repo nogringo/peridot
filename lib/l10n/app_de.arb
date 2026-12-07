@@ -446,7 +446,7 @@
   "bunkerUrl": "Bunker-URL",
   "bunkerUrlHint": "bunker://",
   "invalidBunkerUrl": "Ungültige Bunker-URL",
-  "pasteInYourSigner": "Fügen Sie diesen Link in Ihren Remote-Signer ein.",
+  "scanOrPasteInYourSigner": "Scannen Sie diesen QR-Code mit Ihrem Remote-Signer oder fügen Sie den Link dort ein.",
   "copyLink": "Link kopieren",
   "approveInYourSigner": "Ihr Signer bittet Sie, die Verbindung unter dieser Adresse zu bestätigen:",
   "waitingForSigner": "Warte auf Ihren Signer",

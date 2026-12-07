@@ -446,7 +446,7 @@
   "bunkerUrl": "Bunker-osoite",
   "bunkerUrlHint": "bunker://",
   "invalidBunkerUrl": "Virheellinen bunker-osoite",
-  "pasteInYourSigner": "Liitä tämä linkki etäallekirjoittajaasi.",
+  "scanOrPasteInYourSigner": "Skannaa tämä QR-koodi etäallekirjoittajallasi tai liitä linkki siihen.",
   "copyLink": "Kopioi linkki",
   "approveInYourSigner": "Allekirjoittajasi pyytää hyväksymään yhteyden tässä osoitteessa:",
   "waitingForSigner": "Odotetaan allekirjoittajaa",

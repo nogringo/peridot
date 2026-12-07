@@ -447,7 +447,7 @@
   "bunkerUrl": "Bunker URL",
   "bunkerUrlHint": "bunker://",
   "invalidBunkerUrl": "无效的 Bunker URL",
-  "pasteInYourSigner": "将此链接粘贴到你的远程签名器中。",
+  "scanOrPasteInYourSigner": "使用你的远程签名器扫描此二维码，或将链接粘贴到其中。",
   "copyLink": "复制链接",
   "approveInYourSigner": "你的签名器请你在此地址批准连接：",
   "waitingForSigner": "正在等待签名器",

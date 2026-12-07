@@ -447,7 +447,7 @@
   "bunkerUrl": "URL Bunker",
   "bunkerUrlHint": "bunker://",
   "invalidBunkerUrl": "Недопустимый URL Bunker",
-  "pasteInYourSigner": "Вставьте эту ссылку в приложение удалённого подписанта.",
+  "scanOrPasteInYourSigner": "Отсканируйте этот QR-код приложением удалённого подписанта или вставьте в него ссылку.",
   "copyLink": "Скопировать ссылку",
   "approveInYourSigner": "Подписант просит подтвердить подключение по этому адресу:",
   "waitingForSigner": "Ожидание подписанта",

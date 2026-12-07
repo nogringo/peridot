@@ -13,6 +13,7 @@ import 'package:peridot/services/remote_signers.dart';
 /// asks a relay, and app pictures come from [downloadAppImage] only.
 Repository testRepository({
   RelayManager? relayManager,
+  RemoteSigners? remoteSigners,
   MetadataFetcher? metadataFetcher,
   CurrentEventLookup? lookUpCurrentEvent,
   Future<Uint8List?> Function(String url)? downloadAppImage,
@@ -32,11 +33,13 @@ Repository testRepository({
       signerFactory: const Bip340SignerFactory(),
       defaultBunkerRelays: const [],
     ),
-    remoteSigners: RemoteSigners(
-      relayReqs: relayReqs,
-      relayPublishes: relayPublishes,
-      signerFactory: const Bip340SignerFactory(),
-    ),
+    remoteSigners:
+        remoteSigners ??
+        RemoteSigners(
+          relayReqs: relayReqs,
+          relayPublishes: relayPublishes,
+          signerFactory: const Bip340SignerFactory(),
+        ),
     metadataFetcher:
         metadataFetcher ?? MetadataFetcher(reqs: relayReqs, relays: const []),
     lookUpCurrentEvent:

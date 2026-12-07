@@ -1,3 +1,4 @@
+import 'package:flutter_zxing/flutter_zxing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_remote_signer/add_remote_signer_controller.dart';
@@ -48,9 +49,9 @@ class _AddRemoteSignerPageState extends State<AddRemoteSignerPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _BunkerUrlView(controller: c),
-                    SizedBox(height: 16),
                     _NostrConnectView(controller: c),
+                    SizedBox(height: 16),
+                    _BunkerUrlView(controller: c),
                     if (c.isSignerConnecting || c.signerError != null) ...[
                       SizedBox(height: 16),
                       _LoginStatusView(controller: c),
@@ -144,9 +145,23 @@ class _NostrConnectView extends StatelessWidget {
               child: Text(l10n.newLink),
             ),
           ] else ...[
-            Text(l10n.pasteInYourSigner),
-            SizedBox(height: 8),
-            SelectableText(c.nostrConnect.nostrConnectURL),
+            Text(l10n.scanOrPasteInYourSigner),
+            SizedBox(height: 12),
+            Center(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: BarcodeView(
+                  c.nostrConnect.nostrConnectURL,
+                  // The link is long: less correction, larger modules.
+                  writer: const BarcodeWriter(
+                    BarcodeFormat.qrCode,
+                    errorCorrection: ErrorCorrection.low,
+                  ),
+                  // 4 pixels for each of its 73 modules, margin included.
+                  width: 292,
+                ),
+              ),
+            ),
             SizedBox(height: 12),
             OutlinedButton(
               onPressed: c.copyNostrConnectUrl,
