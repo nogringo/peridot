@@ -45,6 +45,7 @@ class MockRelay {
 
   Future<void> stopServer() async {
     for (final socket in [..._subscriptions.keys]) {
+      _subscriptions.remove(socket);
       await socket.close();
     }
     _subscriptions.clear();
@@ -134,6 +135,8 @@ class MockRelay {
   }
 
   void _send(WebSocket socket, List<Object?> message) {
+    // readyState stays open after stopServer closes the socket, until the client answers
+    if (!_subscriptions.containsKey(socket)) return;
     if (socket.readyState == WebSocket.open) socket.add(jsonEncode(message));
   }
 }

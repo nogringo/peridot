@@ -176,6 +176,12 @@ void main() {
         plaintext: '{"id":"1","method":"get_public_key","params":[]}',
         recipientPubkey: bunkerKey.publicKey,
       );
+      // the relay does not keep the request for a bunker that listens too late
+      while (!relay.activeFilters.any(
+        (filter) => filter.pTags?.contains(bunkerKey.publicKey) ?? false,
+      )) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
       final pending = repository.newPendingRequests.first;
       RelayPublishes(relayManager: relayManager).publish(
         await client.sign(
