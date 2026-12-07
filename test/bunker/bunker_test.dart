@@ -668,6 +668,40 @@ void main() {
     expect(pingRes, equals("pong"));
   });
 
+  test("A started bunker answers the apps of addAll", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunkerKeyPair = Bip340.generateKeyPair();
+    final appKeyPair = Bip340.generateKeyPair();
+    final app = nip46App(
+      appPubkey: appKeyPair.publicKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      userPubkey: userKeyPair.publicKey,
+      relays: relayUrls,
+      rules: allowEverythingRules,
+      isEnabled: true,
+    );
+    final bunker = createBunker();
+    bunker.start();
+
+    bunker.addAll(
+      privateKeys: [userKeyPair.privateKey, bunkerKeyPair.privateKey],
+      apps: [app],
+    );
+    await waitForBunkerSubscriptions();
+
+    final response = await sendRawNip46Request(
+      appPrivateKey: appKeyPair.privateKey,
+      bunkerPubkey: bunkerKeyPair.publicKey,
+      method: "get_public_key",
+      params: [],
+    );
+    expect(response?["result"], equals(userKeyPair.publicKey));
+    expect(
+      () => bunker.addAll(privateKeys: [], apps: [app]),
+      throwsArgumentError,
+    );
+  });
+
   test("A request received from several relays is processed once", () async {
     final userKeyPair = Bip340.generateKeyPair();
     final bunkerKeyPair = Bip340.generateKeyPair();

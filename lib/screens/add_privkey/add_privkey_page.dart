@@ -72,6 +72,20 @@ class _AddPrivkeyPageState extends State<AddPrivkeyPage> {
                       description: l10n.useASignerDescription,
                       child: _SignerLoginView(controller: c),
                     ),
+                    // the settings offer it too, once there are some
+                    if (c.repository.usersPubkeys.isEmpty) ...[
+                      SizedBox(height: 24),
+                      _OrDivider(),
+                      PageSection(
+                        title: l10n.restoreBackup,
+                        description: l10n.restoreBackupDescription,
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              context.go(AppRoutes.firstRestoreBackup),
+                          child: Text(l10n.restore),
+                        ),
+                      ),
+                    ],
                     SizedBox(height: kToolbarHeight),
                   ],
                 ),

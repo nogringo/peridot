@@ -5,6 +5,8 @@ import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 import 'package:peridot/screens/add_remote_signer/add_remote_signer_page.dart';
 import 'package:peridot/screens/add_application/add_application_page.dart';
 import 'package:peridot/screens/android_app/android_app_page.dart';
+import 'package:peridot/screens/backup/backup_page.dart';
+import 'package:peridot/screens/backup/restore_backup_page.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/home/home_tab_page.dart';
 import 'package:peridot/screens/request/request_page.dart';
@@ -32,6 +34,11 @@ class AppRoutes {
   static const String addApplication = '/add-application';
   static const String settings = '/settings';
   static const String settingsAddPrivkey = '/settings/add-nsec';
+  static const String backup = '/settings/backup';
+  static const String restoreBackup = '/settings/restore-backup';
+
+  /// [restoreBackup] while there is no account.
+  static const String firstRestoreBackup = '/add-nsec/restore-backup';
   static String backupAccount(String pubkey) =>
       '/settings/backup-account/$pubkey';
 
@@ -158,6 +165,11 @@ class AppRoutes {
                       routes: [_remoteSignerRoute(), _newAccountBackupRoute()],
                     ),
                     GoRoute(
+                      path: 'backup',
+                      builder: (context, state) => const BackupPage(),
+                    ),
+                    _restoreBackupRoute(),
+                    GoRoute(
                       path: 'backup-account/:pubkey',
                       builder: (context, state) => BackupAccountPage(
                         pubkey: state.pathParameters['pubkey']!,
@@ -179,7 +191,11 @@ class AppRoutes {
         GoRoute(
           path: addPrivkey,
           builder: (context, state) => const AddPrivkeyPage(),
-          routes: [_remoteSignerRoute(), _newAccountBackupRoute()],
+          routes: [
+            _remoteSignerRoute(),
+            _newAccountBackupRoute(),
+            _restoreBackupRoute(),
+          ],
         ),
       ],
     );
@@ -188,6 +204,11 @@ class AppRoutes {
   static GoRoute _remoteSignerRoute() => GoRoute(
     path: 'remote-signer',
     builder: (context, state) => const AddRemoteSignerPage(),
+  );
+
+  static GoRoute _restoreBackupRoute() => GoRoute(
+    path: 'restore-backup',
+    builder: (context, state) => const RestoreBackupPage(),
   );
 
   static GoRoute _newAccountBackupRoute() => GoRoute(

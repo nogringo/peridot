@@ -13,12 +13,14 @@ dependencies:
   dostr_fetchers: ^0.1.0
   dostr_nip07: ^0.1.0
   dostr_nip19: ^0.1.0
+  dostr_nip44: ^0.1.0
   dostr_nip46: ^0.2.0
   dostr_nip49: ^0.1.0
   dostr_nip55: ^0.1.1
   dostr_noble: ^0.1.0
   dostr_rust_verifier: ^0.1.0
   dostr_string_color: ^0.1.0
+  file_picker: ^13.5.0
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.0.3

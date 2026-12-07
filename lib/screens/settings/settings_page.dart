@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/settings/backup_settings_view.dart';
 import 'package:peridot/screens/settings/default_bunker_relays_view.dart';
 import 'package:peridot/screens/settings/logged_accounts_view.dart';
 import 'package:peridot/screens/settings/security_settings_view.dart';
@@ -27,6 +28,8 @@ class SettingsPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
           LoggedAccountsView(),
+          SizedBox(height: 16),
+          BackupSettingsView(),
           SizedBox(height: 16),
           DefaultBunkerRelaysView(),
           SizedBox(height: 16),

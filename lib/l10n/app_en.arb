@@ -2653,5 +2653,99 @@
   "deviceAuthNotSetUp": "Set up a fingerprint, a PIN or a password in the settings of this device first.",
   "@deviceAuthNotSetUp": {
     "description": "Error when the device has no fingerprint, PIN or password to unlock Peridot with"
+  },
+  "backup": "Backup",
+  "@backup": {
+    "description": "Title of the settings section to back up and restore Peridot"
+  },
+  "backupDescription": "Your accounts with their keys, your apps, their rules and the default relays, in one file encrypted with a password. The logs and the settings of this device are left out.",
+  "@backupDescription": {
+    "description": "Under the backup title in the settings, and on the page that makes a backup"
+  },
+  "backUpPeridot": "Back up Peridot",
+  "@backUpPeridot": {
+    "description": "Button that opens the page to make a backup of everything, and title of that page"
+  },
+  "backupPasswordWarning": "Without this password, nobody can open the backup, not even you.",
+  "@backupPasswordWarning": {
+    "description": "Under the password field of a new backup"
+  },
+  "repeatPassword": "Repeat the password",
+  "@repeatPassword": {
+    "description": "Label of the second password field of a new backup"
+  },
+  "passwordsDiffer": "The passwords are different.",
+  "@passwordsDiffer": {
+    "description": "Error under repeatPassword"
+  },
+  "saveBackup": "Save the file",
+  "@saveBackup": {
+    "description": "Button that asks where to save the backup file"
+  },
+  "backupSaved": "Backup saved",
+  "@backupSaved": {
+    "description": "Replaces the form once the backup file is saved"
+  },
+  "restoreBackup": "Restore a backup",
+  "@restoreBackup": {
+    "description": "Button that opens the page to restore a backup, and title of that page"
+  },
+  "restoreBackupDescription": "Bring back your accounts, your apps and their rules from a file that Peridot saved.",
+  "@restoreBackupDescription": {
+    "description": "On the page that restores a backup, and above the button that opens it when Peridot has no account"
+  },
+  "chooseFile": "Choose a file",
+  "@chooseFile": {
+    "description": "Button that asks for the backup file to restore"
+  },
+  "openBackup": "Open",
+  "@openBackup": {
+    "description": "Button that decrypts the chosen backup file with its password, to show what is in it"
+  },
+  "notABackup": "This file is not a Peridot backup, or it is damaged.",
+  "@notABackup": {
+    "description": "Error when the chosen file cannot be restored"
+  },
+  "backupTooRecent": "A newer version of Peridot made this backup. Update Peridot to restore it.",
+  "@backupTooRecent": {
+    "description": "Error when a newer version of Peridot made the chosen backup"
+  },
+  "wrongPassword": "Wrong password",
+  "@wrongPassword": {
+    "description": "Error under the password field of the backup to restore"
+  },
+  "fileError": "The file could not be opened or saved.",
+  "@fileError": {
+    "description": "Error when the system could not save the backup file, or open the chosen one"
+  },
+  "backupDate": "Backup of {date}",
+  "@backupDate": {
+    "description": "Above what a backup adds, once opened",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "December 7, 2026"
+      }
+    }
+  },
+  "accounts": "Accounts",
+  "@accounts": {
+    "description": "Title above the accounts that a backup adds"
+  },
+  "nothingToRestore": "There is nothing to add from this backup.",
+  "@nothingToRestore": {
+    "description": "Instead of what a backup adds, when it adds nothing"
+  },
+  "backupHasOthers": "Some accounts or apps of this backup only work on the system it comes from. They are left out.",
+  "@backupHasOthers": {
+    "description": "Under what a backup adds, when some of its accounts or apps cannot work here, such as a browser extension outside of the web or an Android app outside of Android"
+  },
+  "restoreAppsWarning": "If Peridot still runs on the device this backup comes from, remove these apps there. Otherwise, both devices answer them.",
+  "@restoreAppsWarning": {
+    "description": "Under the apps that a backup adds"
+  },
+  "restore": "Restore",
+  "@restore": {
+    "description": "Button that adds what the opened backup shows"
   }
 }

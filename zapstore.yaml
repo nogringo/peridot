@@ -12,7 +12,7 @@ description: |
   - **Rules for each app**: allow, reject or always ask, by kind of event, tags, content or the other party of an encryption.
   - **A log of every request**, with the rule or person that answered.
 
-  The keys stay on the device, and Android neither backs them up nor moves them to a new phone. Back up each account from Peridot: uninstalling it erases them.
+  The keys stay on the device, and Android neither backs them up nor moves them to a new phone. Back up Peridot from its settings: uninstalling it erases them.
 license: MIT
 website: https://peridot.uid.ovh
 tags: [nostr, signer, bunker, security]

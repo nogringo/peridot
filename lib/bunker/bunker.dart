@@ -270,6 +270,23 @@ class Bunker {
     _changed();
   }
 
+  /// Adds [privateKeys] and [apps], such as those of a backup, as
+  /// [addPrivateKey] and [addApp] do, but in one change.
+  void addAll({
+    required Iterable<String> privateKeys,
+    required Iterable<App> apps,
+  }) {
+    for (final app in apps) {
+      if (_indexOf(app) != -1) {
+        throw ArgumentError.value(app.id, 'apps', 'already added');
+      }
+    }
+    privateKeys.forEach(_keepPrivateKey);
+    _apps.addAll(apps);
+    _nip46.refresh();
+    _changed();
+  }
+
   /// Replaces the app that has the [App.id] of [app], such as
   /// `bunker.updateApp(app.copyWith(name: 'Renamed'))`. Resubscribes if what
   /// the app is listened to on changed, and emits [changes].

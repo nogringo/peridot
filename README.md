@@ -14,7 +14,7 @@ It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhe
 - **A log of every request**: what each app asked for, and which rule or person answered. The log drops the text of a message once it is encrypted.
 - **Several accounts**: create a key, import one (nsec, hex or ncryptsec), or log in with a signer that keeps it: a remote signer, a browser extension on the web (NIP-07) or another signer app on Android.
 - **A lock**: on Android, macOS and Windows, Peridot can ask for your fingerprint, your face or the password of the device before it opens or copies a key. Your rules still answer your apps while it is locked.
-- **Backups** of a key, encrypted with a password (NIP-49) or as an nsec.
+- **Backups**: your accounts, apps and rules in one file encrypted with a password, to restore on any system. You can also back up a single key, encrypted with a password (NIP-49) or as an nsec.
 - **In the background**: Peridot notifies you of new requests even when it is closed. On desktop, it stays in the system tray and can start at login. On Android, it stays connected while an app uses it as a bunker, and starts with the phone.
 - **Encryption** with NIP-44, and with NIP-04 for older apps, with a warning.
 - **Ten languages**: English, French, German, Spanish, Italian, Portuguese, Russian, Japanese, Chinese and Finnish.
@@ -38,7 +38,7 @@ Download the [latest release](https://github.com/nogringo/peridot/releases/lates
 
 **Web**: the browser storage protects your keys less than the system keychain the desktop app uses. For an account you care about, use the desktop app, or log in with a browser extension or a remote signer so that the key never reaches Peridot.
 
-**Android**: the keys stay on the device, and Android neither backs them up nor moves them to a new phone. Back up each account from Peridot.
+**Android**: the keys stay on the device, and Android neither backs them up nor moves them to a new phone. Back up Peridot from its settings, then restore the file on the new phone.
 
 ## Connect an app
 

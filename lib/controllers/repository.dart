@@ -8,7 +8,7 @@ import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
 import 'package:dostr_nip46/dostr_nip46.dart' show Nip46Signer;
 import 'package:dostr_nip55/dostr_nip55.dart';
-import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter/foundation.dart' show kIsWeb, setEquals;
 import 'package:flutter/widgets.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -16,6 +16,7 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/event_lookup.dart';
 import 'package:peridot/controllers/replaced_versions.dart';
 import 'package:peridot/controllers/request_log.dart';
+import 'package:peridot/models/backup.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/models/signer_account.dart';
 import 'package:peridot/services/remote_signers.dart';
@@ -28,7 +29,6 @@ import 'package:peridot/utils/app_image.dart' as app_image;
 // TODO add an option on the settings page to remove the client tag for new apps
 // TODO be able to edit the json
 // TODO show a diferent request screeen for know kinds like 0, 5
-// TODO import export apps
 // TODO protect private keys on web: secure storage keeps its raw AES key in localStorage next to the ciphertext, so any script on the origin or anyone with the browser profile can decrypt them
 
 class Repository extends Controller {
@@ -375,6 +375,101 @@ class Repository extends Controller {
       for (final app in apps)
         requestLog.deleteWhere(RequestQuery(appId: app.id)),
     ]);
+  }
+
+  Backup createBackup() => Backup(
+    createdAt: DateTime.now(),
+    pubkeys: [...usersPubkeys],
+    privateKeys: bunker.privateKeys,
+    signerAccounts: [...signerAccounts.values],
+    apps: [...bunker.apps],
+    defaultBunkerRelays: [...bunker.defaultBunkerRelays],
+  );
+
+  /// What [restoreBackup] can add from [backup]: without the accounts and the
+  /// apps that are already here, which stay as they are, and those that only
+  /// work on another system, such as a browser extension. [hasOthers] tells
+  /// whether there are some of the latter.
+  ({Backup missing, bool hasOthers}) compareBackup(Backup backup) {
+    final privateKeys = {
+      for (final privateKey in backup.privateKeys)
+        Bip340.getPublicKey(privateKey): privateKey,
+    };
+    final newSigners = {
+      for (final account in backup.signerAccounts)
+        if (!usersPubkeys.contains(account.pubkey) && _worksHere(account))
+          account.pubkey: account,
+    };
+    final newPubkeys = [
+      for (final pubkey in backup.pubkeys)
+        if (!usersPubkeys.contains(pubkey) &&
+            (newSigners.containsKey(pubkey) || privateKeys.containsKey(pubkey)))
+          pubkey,
+    ];
+    final pubkeys = {...usersPubkeys, ...newPubkeys};
+
+    final otherApps = [
+      for (final app in backup.apps)
+        if (bunker.appWithId(app.id) == null) app,
+    ];
+    final newApps = [
+      for (final app in otherApps)
+        if (pubkeys.contains(app.userPubkey) &&
+            (app.connection is Nip46Connection || Nip55SignerApp.isSupported))
+          app,
+    ];
+
+    final usedKeys = {
+      ...newPubkeys,
+      for (final app in newApps)
+        if (app.connection case Nip46Connection(:final bunkerPubkey))
+          bunkerPubkey,
+    };
+    return (
+      missing: Backup(
+        createdAt: backup.createdAt,
+        pubkeys: newPubkeys,
+        privateKeys: [
+          for (final pubkey in usedKeys)
+            // the key of an account that has a signer here stays out
+            if (!newSigners.containsKey(pubkey) &&
+                !signerAccounts.containsKey(pubkey))
+              ?privateKeys[pubkey],
+        ],
+        signerAccounts: [...newSigners.values],
+        apps: newApps,
+        defaultBunkerRelays: backup.defaultBunkerRelays,
+      ),
+      hasOthers:
+          newApps.length < otherApps.length ||
+          !pubkeys.containsAll(backup.pubkeys),
+    );
+  }
+
+  static bool _worksHere(SignerAccount account) => switch (account) {
+    Nip07Account() => kIsWeb,
+    Nip46Account() => true,
+    Nip55Account() => Nip55SignerApp.isSupported,
+  };
+
+  /// Adds what [backup] has that is not here, see [compareBackup]. The default
+  /// relays only change on a new Peridot, without an account.
+  Future<void> restoreBackup(Backup backup) async {
+    final (:missing, hasOthers: _) = compareBackup(backup);
+    if (usersPubkeys.isEmpty) {
+      bunker.defaultBunkerRelays
+        ..clear()
+        ..addAll(missing.defaultBunkerRelays);
+    }
+    for (final account in missing.signerAccounts) {
+      bunker.addSigner(_restoreSigner(account));
+      signerAccounts[account.pubkey] = account;
+    }
+    usersPubkeys.addAll(missing.pubkeys);
+    bunker.addAll(privateKeys: missing.privateKeys, apps: missing.apps);
+    update();
+    await saveBunkerState();
+    missing.signerAccounts.map(_followRelays).forEach(unawaited);
   }
 
   /// Answers the pending requests of [app] that [rule], given since, matches,
