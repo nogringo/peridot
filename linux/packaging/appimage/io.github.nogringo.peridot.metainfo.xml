@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.nogringo.peridot</id>
+  <name>Peridot</name>
+  <summary>Keeps your Nostr keys and signs for your apps</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.nogringo">
+    <name>Nogringo</name>
+  </developer>
+  <description>
+    <p>Peridot keeps your Nostr keys, so your apps do not have to. They ask it to sign events and to encrypt or decrypt messages, and you decide what each of them may do.</p>
+    <ul>
+      <li>See what changes before you sign: a new profile or follow list is compared with the version it replaces</li>
+      <li>Rules for each app: allow, reject or always ask, by kind of event, tags, content or the other party of an encryption</li>
+      <li>A log of every request, with the rule or person that answered</li>
+      <li>Several accounts, with encrypted backups of their keys</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">peridot.desktop</launchable>
+  <url type="homepage">https://peridot.uid.ovh</url>
+  <url type="bugtracker">https://github.com/nogringo/peridot/issues</url>
+  <url type="vcs-browser">https://github.com/nogringo/peridot</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The page of an app, with its pending request, its account and its rules</caption>
+      <image>https://raw.githubusercontent.com/nogringo/peridot/master/assets/images/application.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+</component>

@@ -1,5 +1,6 @@
 display_name: Peridot
 icon: linux/icon.png
+metainfo: linux/packaging/appimage/io.github.nogringo.peridot.metainfo.xml
 generic_name: Nostr bunker
 categories:
   - Utility
