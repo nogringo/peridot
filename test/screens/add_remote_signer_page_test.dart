@@ -38,6 +38,7 @@ class FakeRemoteSigners extends RemoteSigners {
   final links = <String>[];
   late Completer<BunkerConnection> answer;
   late Completer<BunkerConnection> bunkerAnswer;
+  late final signer = Completer<Nip46Signer>();
 
   @override
   Future<BunkerConnection> connectWithNostrConnect(
@@ -59,6 +60,14 @@ class FakeRemoteSigners extends RemoteSigners {
     bunkerAnswer = _cancellable(cancel);
     return bunkerAnswer.future;
   }
+
+  @override
+  Future<Nip46Signer> createSigner(
+    BunkerConnection connection, {
+    void Function(String url)? authCallback,
+    EventVerifier? verifier,
+    Duration timeout = Nip46Signer.defaultConnectTimeout,
+  }) => signer.future;
 
   Completer<BunkerConnection> _cancellable(Future<void>? cancel) {
     final answer = Completer<BunkerConnection>();
@@ -212,6 +221,50 @@ void main() {
     expect(find.text(l10n.signerFailed), findsNothing);
     expect(find.byType(BarcodeView), findsOneWidget);
     expect(remoteSigners.answer.isCompleted, isFalse);
+  });
+
+  Future<void> useLink(WidgetTester tester) async {
+    remoteSigners.answer.complete(
+      BunkerConnection(
+        privateKey: 'b' * 64,
+        remotePubkey: 'a' * 64,
+        relays: [RelayUrl.parse('wss://relay.example.com')],
+      ),
+    );
+    await tester.pump();
+    expect(find.text(l10n.waitingForSigner), findsOneWidget);
+  }
+
+  void expectNewLink(WidgetTester tester) {
+    expect(remoteSigners.links.toSet(), hasLength(2));
+    expect(remoteSigners.answer.isCompleted, isFalse);
+    expect(
+      tester.widget<BarcodeView>(find.byType(BarcodeView)).data,
+      remoteSigners.links.last,
+    );
+  }
+
+  testWidgets('a login that fails leaves a new link', (tester) async {
+    await pumpPage(tester, Brightness.light);
+    await useLink(tester);
+    remoteSigners.signer.completeError(
+      SignerRequestFailedException('No answer'),
+    );
+    await tester.pump();
+
+    expect(find.text(l10n.signerFailed), findsOneWidget);
+    expectNewLink(tester);
+  });
+
+  testWidgets('a cancelled login leaves a new link', (tester) async {
+    await pumpPage(tester, Brightness.light);
+    await useLink(tester);
+    await tester.ensureVisible(find.text(l10n.cancel));
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pump();
+
+    expect(find.text(l10n.waitingForSigner), findsNothing);
+    expectNewLink(tester);
   });
 
   testWidgets('a link without relays has no QR code until it is renewed', (

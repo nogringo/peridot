@@ -131,6 +131,8 @@ class AddRemoteSignerController extends Controller with SignerLogin {
       update();
       return;
     }
+    // A link works once, and this login may fail or be cancelled.
+    unawaited(renewNostrConnect());
     authUrl = null;
     await loginWithSigner((_) => _login(connection));
   }
