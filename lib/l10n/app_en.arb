@@ -2607,5 +2607,51 @@
   "keyringMissingMessage": "Your system keeps the keys of Peridot in a keyring, and none is running. Install or start one, such as GNOME Keyring or KWallet, then restart Peridot. No key was deleted.",
   "@keyringMissingMessage": {
     "description": "Under keyringMissingTitle"
+  },
+  "security": "Security",
+  "@security": {
+    "description": "Title for the security settings section"
+  },
+  "appLock": "Lock Peridot",
+  "@appLock": {
+    "description": "Setting to hide Peridot until the user proves who they are"
+  },
+  "appLockDescription": "Ask for your fingerprint, your face or the password of this device to open Peridot and to copy a key. Your rules still answer your apps while it is locked.",
+  "@appLockDescription": {
+    "description": "Description for the appLock setting"
+  },
+  "lockDelay": "When to lock",
+  "@lockDelay": {
+    "description": "Title above the choices of when appLock locks Peridot: lockWhenLeaving and lockAfterIdle"
+  },
+  "lockWhenLeaving": "As soon as I leave Peridot",
+  "@lockWhenLeaving": {
+    "description": "A choice under lockDelay"
+  },
+  "lockAfterIdle": "{duration} without use",
+  "@lockAfterIdle": {
+    "description": "A choice under lockDelay: how long Peridot is not touched before it locks",
+    "placeholders": {
+      "duration": {
+        "type": "String",
+        "example": "5 minutes"
+      }
+    }
+  },
+  "appLocked": "Peridot is locked",
+  "@appLocked": {
+    "description": "Title of the page that hides Peridot while it is locked"
+  },
+  "unlock": "Unlock",
+  "@unlock": {
+    "description": "Button that unlocks Peridot"
+  },
+  "confirmIdentity": "confirm that it is you",
+  "@confirmIdentity": {
+    "description": "In the system dialog that asks for a fingerprint or a password. macOS writes it after 'Peridot is trying to', so it starts in lowercase; the other systems show it alone, capitalized"
+  },
+  "deviceAuthNotSetUp": "Set up a fingerprint, a PIN or a password in the settings of this device first.",
+  "@deviceAuthNotSetUp": {
+    "description": "Error when the device has no fingerprint, PIN or password to unlock Peridot with"
   }
 }

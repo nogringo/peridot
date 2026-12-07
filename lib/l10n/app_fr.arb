@@ -576,5 +576,15 @@
   "startupErrorTitle": "Peridot n'a pas pu ouvrir ses données",
   "startupErrorMessage": "Vos clés n'ont pas été supprimées. Redémarrez Peridot, puis votre appareil si le problème revient.",
   "keyringMissingTitle": "Peridot a besoin d'un trousseau de clés",
-  "keyringMissingMessage": "Votre système garde les clés de Peridot dans un trousseau, et aucun n'est lancé. Installez ou lancez-en un, comme GNOME Keyring ou KWallet, puis redémarrez Peridot. Aucune clé n'a été supprimée."
+  "keyringMissingMessage": "Votre système garde les clés de Peridot dans un trousseau, et aucun n'est lancé. Installez ou lancez-en un, comme GNOME Keyring ou KWallet, puis redémarrez Peridot. Aucune clé n'a été supprimée.",
+  "security": "Sécurité",
+  "appLock": "Verrouiller Peridot",
+  "appLockDescription": "Demander votre empreinte, votre visage ou le mot de passe de cet appareil pour ouvrir Peridot et pour copier une clé. Vos règles répondent toujours à vos applications quand il est verrouillé.",
+  "lockDelay": "Quand verrouiller",
+  "lockWhenLeaving": "Dès que je quitte Peridot",
+  "lockAfterIdle": "{duration} sans utilisation",
+  "appLocked": "Peridot est verrouillé",
+  "unlock": "Déverrouiller",
+  "confirmIdentity": "confirmer que c'est bien vous",
+  "deviceAuthNotSetUp": "Configurez d'abord une empreinte, un code PIN ou un mot de passe dans les réglages de cet appareil."
 }

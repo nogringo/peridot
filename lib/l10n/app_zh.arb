@@ -577,5 +577,15 @@
   "startupErrorTitle": "Peridot 无法打开其数据",
   "startupErrorMessage": "你的密钥没有被删除。请重启 Peridot，如果问题再次出现，请重启设备。",
   "keyringMissingTitle": "Peridot 需要密钥环",
-  "keyringMissingMessage": "系统将 Peridot 的密钥保存在密钥环中，但当前没有密钥环在运行。请安装或启动一个密钥环，例如 GNOME Keyring 或 KWallet，然后重启 Peridot。没有密钥被删除。"
+  "keyringMissingMessage": "系统将 Peridot 的密钥保存在密钥环中，但当前没有密钥环在运行。请安装或启动一个密钥环，例如 GNOME Keyring 或 KWallet，然后重启 Peridot。没有密钥被删除。",
+  "security": "安全",
+  "appLock": "锁定 Peridot",
+  "appLockDescription": "打开 Peridot 和复制密钥时，要求验证您的指纹、面容或此设备的密码。锁定期间，您的规则仍会响应您的应用。",
+  "lockDelay": "何时锁定",
+  "lockWhenLeaving": "离开 Peridot 后立即锁定",
+  "lockAfterIdle": "{duration}未使用",
+  "appLocked": "Peridot 已锁定",
+  "unlock": "解锁",
+  "confirmIdentity": "确认是您本人",
+  "deviceAuthNotSetUp": "请先在此设备的设置中设置指纹、PIN 码或密码。"
 }

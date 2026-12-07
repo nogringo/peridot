@@ -1,4 +1,5 @@
 import 'package:dostr_nip19/dostr_nip19.dart';
+import 'package:peridot/services/app_lock.dart';
 import 'package:peridot/utils/copy_secret.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
@@ -28,6 +29,8 @@ class BackupAccountController extends Controller {
     update();
   }
 
+  Future<bool> _confirmUser() async => await AppLock.to?.confirmUser() ?? true;
+
   Future<void> copySecureBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
     final password = passwordFieldController.text.trim();
@@ -42,6 +45,7 @@ class BackupAccountController extends Controller {
       );
       return;
     }
+    if (!await _confirmUser()) return;
 
     try {
       final privateKey = repository.privateKeyOf(pubkey);
@@ -80,6 +84,8 @@ class BackupAccountController extends Controller {
 
   Future<void> copyUnsecureBackup(BuildContext context) async {
     final l10n = AppLocalizations.of(context)!;
+    if (!await _confirmUser()) return;
+
     try {
       final privateKey = repository.privateKeyOf(pubkey);
       if (privateKey == null) {

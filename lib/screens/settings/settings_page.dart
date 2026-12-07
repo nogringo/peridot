@@ -3,7 +3,9 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/screens/settings/default_bunker_relays_view.dart';
 import 'package:peridot/screens/settings/logged_accounts_view.dart';
+import 'package:peridot/screens/settings/security_settings_view.dart';
 import 'package:peridot/screens/settings/system_settings_view.dart';
+import 'package:peridot/services/app_lock.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -23,11 +25,15 @@ class SettingsPage extends StatelessWidget {
       ),
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        children: const [
+        children: [
           LoggedAccountsView(),
           SizedBox(height: 16),
           DefaultBunkerRelaysView(),
           SizedBox(height: 16),
+          if (AppLock.to case final lock?) ...[
+            SecuritySettingsView(lock: lock),
+            SizedBox(height: 16),
+          ],
           SystemSettingsView(),
           SizedBox(height: kToolbarHeight),
         ],

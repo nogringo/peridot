@@ -576,5 +576,15 @@
   "startupErrorTitle": "Peridot konnte seine Daten nicht öffnen",
   "startupErrorMessage": "Ihre Schlüssel wurden nicht gelöscht. Starten Sie Peridot neu und, falls das Problem erneut auftritt, auch Ihr Gerät.",
   "keyringMissingTitle": "Peridot benötigt einen Schlüsselbund",
-  "keyringMissingMessage": "Ihr System bewahrt die Schlüssel von Peridot in einem Schlüsselbund auf, und es läuft keiner. Installieren oder starten Sie einen, etwa GNOME Keyring oder KWallet, und starten Sie Peridot dann neu. Es wurde kein Schlüssel gelöscht."
+  "keyringMissingMessage": "Ihr System bewahrt die Schlüssel von Peridot in einem Schlüsselbund auf, und es läuft keiner. Installieren oder starten Sie einen, etwa GNOME Keyring oder KWallet, und starten Sie Peridot dann neu. Es wurde kein Schlüssel gelöscht.",
+  "security": "Sicherheit",
+  "appLock": "Peridot sperren",
+  "appLockDescription": "Fragt nach Ihrem Fingerabdruck, Ihrem Gesicht oder dem Passwort dieses Geräts, um Peridot zu öffnen und einen Schlüssel zu kopieren. Ihre Regeln antworten Ihren Apps auch, während Peridot gesperrt ist.",
+  "lockDelay": "Wann sperren",
+  "lockWhenLeaving": "Sobald ich Peridot verlasse",
+  "lockAfterIdle": "{duration} ohne Nutzung",
+  "appLocked": "Peridot ist gesperrt",
+  "unlock": "Entsperren",
+  "confirmIdentity": "bestätigen, dass Sie es sind",
+  "deviceAuthNotSetUp": "Richten Sie zuerst einen Fingerabdruck, eine PIN oder ein Passwort in den Einstellungen dieses Geräts ein."
 }

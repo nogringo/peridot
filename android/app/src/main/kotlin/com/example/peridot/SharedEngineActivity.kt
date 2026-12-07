@@ -1,6 +1,7 @@
 package io.github.nogringo.peridot
 
 import android.content.Context
+import android.content.Intent
 import android.view.SurfaceHolder
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.android.FlutterSurfaceView
@@ -12,6 +13,7 @@ abstract class SharedEngineActivity : FlutterActivity(), SurfaceHolder.Callback 
     private var isRecreating = false
     private var hasSurface = false
     private var resumesOnSurface = false
+    private val deviceAuth = DeviceAuth(this)
 
     override fun provideFlutterEngine(context: Context): FlutterEngine = SignerEngine.get(context)
 
@@ -19,6 +21,23 @@ abstract class SharedEngineActivity : FlutterActivity(), SurfaceHolder.Callback 
     override fun getCachedEngineId(): String? = null
     override fun getCachedEngineGroupId(): String? = null
     override fun shouldDestroyEngineWithHost() = false
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        deviceAuth.listen(flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        deviceAuth.stop()
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (deviceAuth.onActivityResult(requestCode, resultCode)) return
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
 
     override fun detachFromFlutterEngine() {
         super.detachFromFlutterEngine()

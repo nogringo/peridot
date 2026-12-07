@@ -18,13 +18,16 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/startup_error_app.dart';
 import 'package:peridot/services/android_signer.dart';
+import 'package:peridot/services/app_lock.dart';
 import 'package:peridot/services/background_service.dart';
+import 'package:peridot/services/device_auth.dart';
 import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/theme.dart';
+import 'package:peridot/widgets/lock_gate.dart';
 import 'package:toastification/toastification.dart';
 
 void main(List<String> arguments) async {
@@ -117,12 +120,17 @@ void main(List<String> arguments) async {
     ).init();
   }
 
+  if (DeviceAuth.isSupported) {
+    AppLock.to = await AppLock(androidSigner: androidSigner).init();
+  }
+
   await shown;
   await NotificationService.to.openTappedRequests(repository, router);
   final links = NostrConnectLinks(router);
   await links.listen(arguments);
   androidSigner?.links.listen(links.open);
   runApp(MainApp(repository: repository, router: router));
+  AppLock.to?.askOnReturn();
 }
 
 /// Waits for an activity.
@@ -163,7 +171,16 @@ class MainApp extends StatelessWidget {
             value: navigationBarStyle(Theme.of(context).brightness),
             // toastification still renders with package:flutter/material.dart widgets.
             // ignore: deprecated_member_use
-            child: MaterialUiCompatibilityBridge(child: child!),
+            child: MaterialUiCompatibilityBridge(
+              child: switch (AppLock.to) {
+                final lock? => LockGate(
+                  lock: lock,
+                  backButtonDispatcher: router.backButtonDispatcher,
+                  child: child!,
+                ),
+                null => child!,
+              },
+            ),
           ),
           supportedLocales: AppLocalizations.supportedLocales,
           theme: appTheme(Brightness.light),

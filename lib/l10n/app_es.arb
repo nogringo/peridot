@@ -576,5 +576,15 @@
   "startupErrorTitle": "Peridot no pudo abrir sus datos",
   "startupErrorMessage": "Tus claves no se han eliminado. Reinicia Peridot y, si vuelve a ocurrir, tu dispositivo.",
   "keyringMissingTitle": "Peridot necesita un llavero",
-  "keyringMissingMessage": "Tu sistema guarda las claves de Peridot en un llavero, y no hay ninguno en ejecución. Instala o inicia uno, como GNOME Keyring o KWallet, y reinicia Peridot. No se ha eliminado ninguna clave."
+  "keyringMissingMessage": "Tu sistema guarda las claves de Peridot en un llavero, y no hay ninguno en ejecución. Instala o inicia uno, como GNOME Keyring o KWallet, y reinicia Peridot. No se ha eliminado ninguna clave.",
+  "security": "Seguridad",
+  "appLock": "Bloquear Peridot",
+  "appLockDescription": "Pedir tu huella, tu rostro o la contraseña de este dispositivo para abrir Peridot y para copiar una clave. Tus reglas siguen respondiendo a tus aplicaciones mientras está bloqueado.",
+  "lockDelay": "Cuándo bloquear",
+  "lockWhenLeaving": "En cuanto salgo de Peridot",
+  "lockAfterIdle": "{duration} sin uso",
+  "appLocked": "Peridot está bloqueado",
+  "unlock": "Desbloquear",
+  "confirmIdentity": "confirmar que eres tú",
+  "deviceAuthNotSetUp": "Configura primero una huella, un PIN o una contraseña en los ajustes de este dispositivo."
 }

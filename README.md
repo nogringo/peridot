@@ -13,6 +13,7 @@ It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhe
 - **Careful with new apps**: until you decide otherwise, Peridot asks you before a new app replaces your profile, follows or relays, deletes your events or reads your messages.
 - **A log of every request**: what each app asked for, and which rule or person answered. The log drops the text of a message once it is encrypted.
 - **Several accounts**: create a key, import one (nsec, hex or ncryptsec), or log in with a signer that keeps it: a remote signer, a browser extension on the web (NIP-07) or another signer app on Android.
+- **A lock**: on Android, macOS and Windows, Peridot can ask for your fingerprint, your face or the password of the device before it opens or copies a key. Your rules still answer your apps while it is locked.
 - **Backups** of a key, encrypted with a password (NIP-49) or as an nsec.
 - **In the background**: Peridot notifies you of new requests even when it is closed. On desktop, it stays in the system tray and can start at login. On Android, it stays connected while an app uses it as a bunker, and starts with the phone.
 - **Encryption** with NIP-44, and with NIP-04 for older apps, with a warning.
