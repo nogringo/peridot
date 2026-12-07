@@ -450,7 +450,7 @@
   "copyLink": "Kopioi linkki",
   "approveInYourSigner": "Allekirjoittajasi pyytää hyväksymään yhteyden tässä osoitteessa:",
   "waitingForSigner": "Odotetaan allekirjoittajaa",
-  "linkExpired": "Tämä linkki on vanhentunut",
+  "relayConnectionLost": "Yhteys releisiin katkesi",
   "newLink": "Uusi linkki",
   "listenOnUserPubkeyUnavailable": "Ei käytettävissä tilille, jonka avain pysyy allekirjoittajassa: jokainen pyyntö kulkisi sen kautta.",
   "appDisabledTitle": "Tämä sovellus on poistettu käytöstä",

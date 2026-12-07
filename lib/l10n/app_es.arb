@@ -450,7 +450,7 @@
   "copyLink": "Copiar enlace",
   "approveInYourSigner": "Tu firmante te pide aprobar la conexión en esta dirección:",
   "waitingForSigner": "Esperando a tu firmante",
-  "linkExpired": "Este enlace caducó",
+  "relayConnectionLost": "Se perdió la conexión con los relés",
   "newLink": "Nuevo enlace",
   "listenOnUserPubkeyUnavailable": "No disponible para una cuenta cuya clave permanece en un firmante: cada solicitud pasaría por él.",
   "appDisabledTitle": "Esta aplicación está desactivada",

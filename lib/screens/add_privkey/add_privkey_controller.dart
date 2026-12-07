@@ -155,7 +155,7 @@ class AddPrivkeyController extends Controller with SignerLogin {
       showSignerError(SignerLoginError.noBrowserExtension);
       return;
     }
-    await loginWithSigner(() async {
+    await loginWithSigner((_) async {
       final signer = await Nip07Signer.connect();
       return (Nip07Account(signer.publicKey), signer);
     });
@@ -175,7 +175,7 @@ class AddPrivkeyController extends Controller with SignerLogin {
         : await SignerAppDialog.show(context, apps);
     if (app == null) return;
 
-    await loginWithSigner(() async {
+    await loginWithSigner((_) async {
       final signerApp = Nip55SignerApp(package: app.package);
       final login = await signerApp.login();
       final signer = Nip55Signer(publicKey: login.pubkey, signerApp: signerApp);

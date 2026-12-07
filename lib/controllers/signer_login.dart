@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dostr_core/dostr_core.dart';
+import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
@@ -32,53 +33,62 @@ mixin SignerLogin on Controller {
 
   bool isSignerConnecting = false;
   SignerLoginError? signerError;
-  int _attempt = 0;
+  Completer<void>? _abandoned;
   bool _isClosed = false;
 
   /// Adds the account [login] logs in with, then calls [onAccountAdded]. A
-  /// later call, [cancelSignerLogin] or [dispose] abandons it.
+  /// later call, [cancelSignerLogin] or [dispose] abandons it, which completes
+  /// the future that [login] gets.
   Future<void> loginWithSigner(
-    Future<(SignerAccount, NostrSigner)> Function() login,
+    Future<(SignerAccount, NostrSigner)> Function(Future<void> abandoned) login,
   ) async {
     if (_isClosed) return;
-    final attempt = ++_attempt;
+    _abandonLogin();
+    final abandoned = _abandoned = Completer<void>();
     isSignerConnecting = true;
     signerError = null;
     update();
 
     SignerLoginError? error;
     try {
-      final (account, signer) = await login();
-      if (attempt != _attempt) {
+      final (account, signer) = await login(abandoned.future);
+      if (abandoned.isCompleted) {
         unawaited(closeSigner(signer));
       } else if (!await repository.addSignerAccount(account, signer)) {
         unawaited(closeSigner(signer));
         error = SignerLoginError.alreadyAdded;
       }
+    } on BunkerConnectCancelledException {
+      // Only an abandoned login throws it.
     } on SignerRequestRejectedException {
       error = SignerLoginError.rejected;
     } on SignerRequestException {
       error = SignerLoginError.failed;
     } finally {
-      if (attempt == _attempt) {
+      if (!abandoned.isCompleted) {
         isSignerConnecting = false;
         signerError = error;
         update();
       }
     }
 
-    if (attempt == _attempt && error == null) onAccountAdded();
+    if (!abandoned.isCompleted && error == null) onAccountAdded();
   }
 
   @override
   void dispose() {
     _isClosed = true;
-    _attempt++;
+    _abandonLogin();
     super.dispose();
   }
 
+  void _abandonLogin() {
+    _abandoned?.complete();
+    _abandoned = null;
+  }
+
   void cancelSignerLogin() {
-    _attempt++;
+    _abandonLogin();
     isSignerConnecting = false;
     update();
   }

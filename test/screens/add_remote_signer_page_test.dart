@@ -37,15 +37,36 @@ class FakeRemoteSigners extends RemoteSigners {
 
   final links = <String>[];
   late Completer<BunkerConnection> answer;
+  late Completer<BunkerConnection> bunkerAnswer;
 
   @override
   Future<BunkerConnection> connectWithNostrConnect(
     NostrConnect nostrConnect, {
-    Duration timeout = Nip46Signer.defaultConnectTimeout,
+    Future<void>? cancel,
   }) {
     links.add(nostrConnect.nostrConnectURL);
-    answer = Completer();
+    answer = _cancellable(cancel);
     return answer.future;
+  }
+
+  @override
+  Future<BunkerConnection> connectWithBunkerUrl(
+    String bunkerUrl, {
+    void Function(String url)? authCallback,
+    Nip46ClientMetadata? clientMetadata,
+    Future<void>? cancel,
+  }) {
+    bunkerAnswer = _cancellable(cancel);
+    return bunkerAnswer.future;
+  }
+
+  Completer<BunkerConnection> _cancellable(Future<void>? cancel) {
+    final answer = Completer<BunkerConnection>();
+    cancel?.then((_) {
+      if (answer.isCompleted) return;
+      answer.completeError(const BunkerConnectCancelledException());
+    });
+    return answer;
   }
 }
 
@@ -148,16 +169,61 @@ void main() {
     expect(await readQrCode(tester, pixelRatio: 3), remoteSigners.links.single);
   });
 
-  testWidgets('an expired link has no QR code until it is renewed', (
+  Future<void> connectWithBunkerUrl(WidgetTester tester) async {
+    await tester.enterText(
+      find.byType(TextField),
+      'bunker://${'a' * 64}?relay=wss://relay.example.com',
+    );
+    await tester.pump();
+    await tester.ensureVisible(find.text(l10n.connect));
+    await tester.tap(find.text(l10n.connect));
+    await tester.pump();
+    expect(find.text(l10n.waitingForSigner), findsOneWidget);
+  }
+
+  testWidgets('the link waits for a signer as long as the page is open', (
+    tester,
+  ) async {
+    await pumpPage(tester, Brightness.light);
+    await tester.pump(const Duration(days: 1));
+
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(remoteSigners.answer.isCompleted, isFalse);
+  });
+
+  testWidgets('leaving the page stops waiting for a signer', (tester) async {
+    await pumpPage(tester, Brightness.light);
+    await connectWithBunkerUrl(tester);
+    await tester.pumpWidget(const SizedBox());
+
+    expect(remoteSigners.answer.isCompleted, isTrue);
+    expect(remoteSigners.bunkerAnswer.isCompleted, isTrue);
+  });
+
+  testWidgets('cancelling a bunker URL keeps the link', (tester) async {
+    await pumpPage(tester, Brightness.light);
+    await connectWithBunkerUrl(tester);
+    await tester.ensureVisible(find.text(l10n.cancel));
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pump();
+
+    expect(remoteSigners.bunkerAnswer.isCompleted, isTrue);
+    expect(find.text(l10n.waitingForSigner), findsNothing);
+    expect(find.text(l10n.signerFailed), findsNothing);
+    expect(find.byType(BarcodeView), findsOneWidget);
+    expect(remoteSigners.answer.isCompleted, isFalse);
+  });
+
+  testWidgets('a link without relays has no QR code until it is renewed', (
     tester,
   ) async {
     await pumpPage(tester, Brightness.light);
     remoteSigners.answer.completeError(
-      SignerRequestFailedException('No answer'),
+      SignerRequestFailedException('The subscription closed'),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(l10n.linkExpired), findsOneWidget);
+    expect(find.text(l10n.relayConnectionLost), findsOneWidget);
     expect(find.byType(BarcodeView), findsNothing);
 
     await tester.tap(find.text(l10n.newLink));

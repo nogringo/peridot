@@ -134,9 +134,9 @@ class _NostrConnectView extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           SizedBox(height: 8),
-          if (c.isNostrConnectExpired) ...[
+          if (c.isRelayConnectionLost) ...[
             Text(
-              l10n.linkExpired,
+              l10n.relayConnectionLost,
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
             SizedBox(height: 12),

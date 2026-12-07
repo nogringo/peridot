@@ -1925,13 +1925,13 @@
   "@waitingForSigner": {
     "description": "Shown while the remote signer has not finished the login"
   },
-  "linkExpired": "This link expired",
-  "@linkExpired": {
-    "description": "Error when no remote signer used the nostrconnect:// link in time"
+  "relayConnectionLost": "Connection to the relays lost",
+  "@relayConnectionLost": {
+    "description": "Error when every relay of the nostrconnect:// link stopped listening for the remote signer"
   },
   "newLink": "New link",
   "@newLink": {
-    "description": "Button that replaces an expired nostrconnect:// link"
+    "description": "Button that replaces a nostrconnect:// link that lost its relays"
   },
   "listenOnUserPubkeyUnavailable": "Unavailable for an account whose key stays in a signer: every request would go through the signer.",
   "@listenOnUserPubkeyUnavailable": {

@@ -451,7 +451,7 @@
   "copyLink": "复制链接",
   "approveInYourSigner": "你的签名器请你在此地址批准连接：",
   "waitingForSigner": "正在等待签名器",
-  "linkExpired": "此链接已过期",
+  "relayConnectionLost": "与中继的连接已断开",
   "newLink": "新链接",
   "listenOnUserPubkeyUnavailable": "私钥保存在签名器中的账户不可用：每个请求都会经过签名器。",
   "appDisabledTitle": "此应用已停用",

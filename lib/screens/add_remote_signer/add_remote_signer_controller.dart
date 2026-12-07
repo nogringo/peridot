@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip46/dostr_nip46.dart';
 import 'package:flutter/services.dart';
@@ -33,7 +35,8 @@ class AddRemoteSignerController extends Controller with SignerLogin {
   bool isBunkerUrlInvalid = false;
 
   late NostrConnect nostrConnect;
-  bool isNostrConnectExpired = false;
+  bool isRelayConnectionLost = false;
+  final _closed = Completer<void>();
 
   /// Where the remote signer asks the user to approve the login.
   String? authUrl;
@@ -46,6 +49,7 @@ class AddRemoteSignerController extends Controller with SignerLogin {
 
   @override
   void dispose() {
+    _closed.complete();
     bunkerUrlFieldController.dispose();
     super.dispose();
   }
@@ -93,11 +97,12 @@ class AddRemoteSignerController extends Controller with SignerLogin {
     }
     final url = bunkerUrl;
     authUrl = null;
-    await loginWithSigner(() async {
+    await loginWithSigner((abandoned) async {
       final connection = await repository.remoteSigners.connectWithBunkerUrl(
         url,
         authCallback: _onAuthUrl,
         clientMetadata: _clientMetadata,
+        cancel: abandoned,
       );
       return _login(connection);
     });
@@ -110,21 +115,24 @@ class AddRemoteSignerController extends Controller with SignerLogin {
           relays: nostrConnectRelays.map(RelayUrl.parse).toList(),
           clientMetadata: _clientMetadata,
         );
-    isNostrConnectExpired = false;
+    isRelayConnectionLost = false;
     update();
 
     final BunkerConnection connection;
     try {
       connection = await repository.remoteSigners.connectWithNostrConnect(
         nostrConnect,
+        cancel: _closed.future,
       );
+    } on BunkerConnectCancelledException {
+      return;
     } on SignerRequestException {
-      isNostrConnectExpired = true;
+      isRelayConnectionLost = true;
       update();
       return;
     }
     authUrl = null;
-    await loginWithSigner(() => _login(connection));
+    await loginWithSigner((_) => _login(connection));
   }
 
   Future<(SignerAccount, NostrSigner)> _login(
