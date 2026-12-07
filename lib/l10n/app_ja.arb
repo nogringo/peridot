@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "特定の権限は要求されていません",
   
   "unknownPermission": "不明な権限",
-  "unknownPermissionMessage": "アプリケーション '{appName}' がユーザー '{userName}' のために '{permission}' の権限を要求しています。許可しますか？",
   "allow": "許可",
   "deny": "拒否",
 
@@ -403,8 +402,6 @@
   "rawData": "生データ",
   "copyJson": "JSONをコピー",
   "deleteAll": "すべて削除",
-  "newPendingRequest": "新しい保留中のリクエスト",
-  "newPendingRequestBody": "{appName}から新しいリクエストを受信しました。承認をお待ちしています。",
 
   "addingFollowsCount": "{count, plural, other{{count}人のフォローを追加}}",
   "removingFollowsCount": "{count, plural, other{{count}人のフォローを削除}}",

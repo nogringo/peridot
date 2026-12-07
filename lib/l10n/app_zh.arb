@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "未请求特定权限",
   
   "unknownPermission": "未知权限",
-  "unknownPermissionMessage": "应用程序 '{appName}' 正在为用户 '{userName}' 请求 '{permission}' 权限。您要允许吗？",
   "allow": "允许",
   "deny": "拒绝",
 
@@ -404,8 +403,6 @@
   "rawData": "原始数据",
   "copyJson": "复制 JSON",
   "deleteAll": "全部删除",
-  "newPendingRequest": "新的待处理请求",
-  "newPendingRequestBody": "收到来自 {appName} 的新请求，正在等待您的批准。",
 
   "addingFollowsCount": "{count, plural, other{添加 {count} 个关注}}",
   "removingFollowsCount": "{count, plural, other{移除 {count} 个关注}}",

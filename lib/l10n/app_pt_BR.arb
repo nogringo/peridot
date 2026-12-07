@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "Nenhuma permissão específica solicitada",
 
   "unknownPermission": "Permissão desconhecida",
-  "unknownPermissionMessage": "O app '{appName}' está pedindo permissão para '{permission}' em nome do usuário '{userName}'. Deseja permitir?",
   "allow": "Permitir",
   "deny": "Negar",
 
@@ -403,8 +402,6 @@
   "rawData": "Dados brutos",
   "copyJson": "Copiar JSON",
   "deleteAll": "Excluir tudo",
-  "newPendingRequest": "Nova solicitação pendente",
-  "newPendingRequestBody": "Uma nova solicitação de {appName} foi recebida e aguarda sua aprovação.",
 
   "addingFollowsCount": "{count, plural, =1{Seguindo 1 novo perfil} other{Seguindo {count} novos perfis}}",
   "removingFollowsCount": "{count, plural, =1{Deixando de seguir 1 perfil} other{Deixando de seguir {count} perfis}}",

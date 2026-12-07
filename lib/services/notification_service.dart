@@ -1,34 +1,47 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
-import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/services/android_signer.dart';
+import 'package:peridot/services/app_lock.dart';
 import 'package:peridot/services/tray_service.dart';
+import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/utils/system_localizations.dart';
-import 'package:peridot/utils/translate_permission.dart';
 
-// Top-level function for background notification handling
-@pragma('vm:entry-point')
-void notificationTapBackground(NotificationResponse response) {
-  // Handle background notification tap
-  // Since this is a background handler, we can't directly access the NotificationService instance
-  // The actual handling will be done when the app comes to foreground
-}
+/// The notification of an app, for all its requests that wait for the user.
+class _AppNotification {
+  int pendingCount = 0;
 
-class NotificationAction {
-  final String id;
-  final String title;
+  /// When it last alerted the user, null once they answered a request since.
+  DateTime? alertedAt;
 
-  NotificationAction({required this.id, required this.title});
+  /// Shows the requests that came since, without alerting.
+  Timer? update;
+
+  /// Opens the requests of the app on a tap.
+  String? lastRequestKey;
 }
 
 class NotificationService {
   static late final NotificationService to;
+
+  /// How long the new requests of an app stay quiet once one alerted the user,
+  /// unless they answer.
+  static const quietDuration = Duration(minutes: 1);
+
+  /// Leaves the time to read a banner, which an update can close.
+  static const updateDelay = Duration(seconds: 5);
+
+  final DateTime Function() _clock;
 
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
@@ -40,8 +53,13 @@ class NotificationService {
       'Notifications for permission requests';
   static const String _defaultActionName = 'Open notification';
 
-  // Store callbacks for permission requests
-  final Map<int, Function(bool)> _permissionCallbacks = {};
+  /// By [App.id], those of the apps whose requests wait for the user.
+  final Map<String, _AppNotification> _appNotifications = {};
+
+  // Linux shows a notification twice when the second call does not wait
+  Future<void> _lastCall = Future.value();
+
+  bool _isRecountQueued = false;
 
   Future<void> Function(String requestKey)? _openRequest;
 
@@ -50,6 +68,8 @@ class NotificationService {
 
   // Observable for notification enabled state
   final isNotificationEnabled = ValueNotifier(true);
+
+  NotificationService({this._clock = DateTime.now});
 
   static bool get isSupported =>
       !kIsWeb || WebFlutterLocalNotificationsPlugin.isSupported;
@@ -108,39 +128,177 @@ class NotificationService {
     await _notifications.initialize(
       settings: initSettings,
       onDidReceiveNotificationResponse: _onNotificationTapped,
-      onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
     );
 
     return this;
   }
 
-  /// Shows a notification for each request of [repository] that starts to wait
-  /// for the user.
-  void notifyRequests(Repository repository) {
+  /// Shows one notification for each app of [repository] whose requests start
+  /// to wait for the user, until they answered them all. A burst of requests
+  /// alerts once, see [quietDuration].
+  void notifyRequests(Repository repository, {AndroidSigner? androidSigner}) {
+    // Android may still show those of the last run
+    for (final app in repository.bunker.apps) {
+      if (app.connection is Nip46Connection) {
+        _appNotifications[app.id] = _AppNotification();
+      }
+    }
+    _recountRequests(repository);
+    repository.requestLog.addListener(() => _recountRequests(repository));
+
+    bool canNotify() =>
+        isNotificationEnabled.value &&
+        _hasPermission &&
+        !_isInFront(androidSigner);
+
     repository.newPendingRequests.listen((request) {
       // an Android app already opened Peridot for its request
       if (request.originalRequest.origin is Nip55Origin) return;
+      if (!canNotify()) return;
 
-      final l10n = systemLocalizations();
-      final app = repository.bunker.appWithId(request.appId);
-      showNotification(
-        title: l10n.newPendingRequest,
-        body: l10n.newPendingRequestBody(app?.name ?? l10n.deletedApp),
-        payload: request.key,
-      );
+      final appId = request.appId;
+      final notification = _appNotifications.putIfAbsent(
+        appId,
+        _AppNotification.new,
+      )..lastRequestKey = request.key;
+      final now = _clock();
+      if (notification.alertedAt case final alertedAt?
+          when now.difference(alertedAt) < quietDuration) {
+        notification.update ??= Timer(updateDelay, () {
+          notification.update = null;
+          if (canNotify()) _showRequests(repository, appId, alerts: false);
+        });
+        return;
+      }
+      notification
+        ..alertedAt = now
+        ..update?.cancel()
+        ..update = null;
+      _showRequests(repository, appId, alerts: true);
     });
   }
 
-  /// Shows with [router] the request of each notification that the user taps,
-  /// starting with the one that opened Peridot, if it still waits for them.
+  /// Whether the user sees the requests come in Peridot itself.
+  static bool _isInFront(AndroidSigner? androidSigner) =>
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+      !(AppLock.to?.isLocked ?? false) &&
+      !(androidSigner?.isOpen ?? false);
+
+  static RequestQuery _pendingRequestsOf(String appId) =>
+      RequestQuery(appId: appId, status: BunkerRequestStatus.pending);
+
+  static int _notificationId(String appId) =>
+      ByteData.sublistView(
+        Uint8List.fromList(sha256.convert(utf8.encode(appId)).bytes),
+      ).getUint32(0) &
+      0x7fffffff;
+
+  void _enqueue(Future<void> Function() call) {
+    _lastCall = _lastCall.then((_) => call()).catchError((Object error) {
+      debugPrint('Notification failed: $error');
+    });
+  }
+
+  void _recountRequests(Repository repository) {
+    if (_isRecountQueued) return;
+    _isRecountQueued = true;
+    _enqueue(() async {
+      _isRecountQueued = false;
+      for (final MapEntry(key: appId, value: notification)
+          in _appNotifications.entries.toList()) {
+        final count = await repository.requestLog.count(
+          _pendingRequestsOf(appId),
+        );
+        if (count == 0) {
+          notification.update?.cancel();
+          _appNotifications.remove(appId);
+          await _cancel(appId);
+          continue;
+        }
+        if (count < notification.pendingCount) notification.alertedAt = null;
+        notification.pendingCount = count;
+      }
+    });
+  }
+
+  Future<void> _cancel(String appId) {
+    // Without an MSIX package, Windows can only remove them all
+    final removesAll =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+    if (!removesAll) return _notifications.cancel(id: _notificationId(appId));
+    return _appNotifications.isEmpty
+        ? _notifications.cancelAll()
+        : Future.value();
+  }
+
+  void _showRequests(
+    Repository repository,
+    String appId, {
+    required bool alerts,
+  }) => _enqueue(() async {
+    final notification = _appNotifications[appId];
+    final app = repository.bunker.appWithId(appId);
+    if (notification == null || app == null) return;
+    final count = await repository.requestLog.count(_pendingRequestsOf(appId));
+    if (count == 0) return;
+    notification.pendingCount = count;
+
+    final l10n = systemLocalizations();
+    await _notifications.show(
+      id: _notificationId(appId),
+      title: app.name ?? l10n.unnamedApp,
+      body: l10n.pendingRequestsCount(count),
+      notificationDetails: _details(alerts: alerts),
+      payload: notification.lastRequestKey,
+    );
+  });
+
+  static NotificationDetails _details({required bool alerts}) {
+    final darwinDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: alerts,
+      interruptionLevel: alerts ? null : InterruptionLevel.passive,
+    );
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _permissionChannelId,
+        _permissionChannelName,
+        channelDescription: _permissionChannelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        onlyAlertOnce: !alerts,
+      ),
+      iOS: darwinDetails,
+      macOS: darwinDetails,
+      linux: LinuxNotificationDetails(suppressSound: !alerts),
+      windows: WindowsNotificationDetails(
+        audio: alerts ? null : WindowsNotificationAudio.silent(),
+      ),
+      web: WebNotificationDetails(renotify: alerts, isSilent: !alerts),
+    );
+  }
+
+  /// Shows with [router] what waits for the user in the app of each
+  /// notification they tap, starting with the one that opened Peridot: its
+  /// request, or its page when there are several.
   Future<void> openTappedRequests(
     Repository repository,
     GoRouter router,
   ) async {
     _openRequest = (requestKey) async {
       final request = await repository.requestLog.get(requestKey);
-      if (request?.status != BunkerRequestStatus.pending) return;
-      router.go(AppRoutes.pendingRequest(requestKey));
+      if (request == null) return;
+      final pending = await repository.requestLog.find(
+        _pendingRequestsOf(request.appId),
+        limit: 2,
+      );
+      if (pending.isEmpty) return;
+      router.go(
+        pending.length == 1
+            ? AppRoutes.pendingRequest(pending.single.key)
+            : AppRoutes.manageApp(request.appId),
+      );
     };
     AppLifecycleListener(onResume: _openLaunchRequest);
     await _openLaunchRequest();
@@ -178,29 +336,12 @@ class NotificationService {
   }
 
   void _onNotificationTapped(NotificationResponse response) {
-    if (response.notificationResponseType ==
+    if (response.notificationResponseType !=
         NotificationResponseType.selectedNotification) {
-      TrayService.to.showWindow();
-      _openRequestOf(response);
+      return;
     }
-
-    // Handle notification action
-    if (response.actionId != null) {
-      final notificationId = response.id;
-      if (notificationId != null) {
-        final callback = _permissionCallbacks[notificationId];
-        if (callback != null) {
-          // Call the callback based on action
-          if (response.actionId == 'authorize') {
-            callback(true);
-          } else if (response.actionId == 'reject') {
-            callback(false);
-          }
-          // Remove callback after use
-          _permissionCallbacks.remove(notificationId);
-        }
-      }
-    }
+    TrayService.to.showWindow();
+    _openRequestOf(response);
   }
 
   Future<bool> requestPermissions() async {
@@ -242,163 +383,5 @@ class NotificationService {
     }
 
     return true;
-  }
-
-  Future<int?> showPermissionRequestNotification({
-    required BuildContext context,
-    required String appName,
-    required String permission,
-    required String accountName,
-    Function(bool)? onAction,
-  }) async {
-    // Check if notifications are enabled
-    if (!isNotificationEnabled.value) return null;
-
-    final l10n = AppLocalizations.of(context)!;
-    final translatedPermission = translatePermission(context, permission);
-
-    final title = l10n.permissionRequested;
-    final body = l10n.unknownPermissionMessage(
-      appName,
-      translatedPermission,
-      accountName,
-    );
-
-    final notificationId = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-
-    // Store callback if provided
-    if (onAction != null) {
-      _permissionCallbacks[notificationId] = onAction;
-    }
-
-    await showNotificationWithActions(
-      id: notificationId,
-      title: title,
-      body: body,
-      actions: [
-        NotificationAction(id: 'reject', title: l10n.reject),
-        NotificationAction(id: 'authorize', title: l10n.authorize),
-      ],
-      payload: 'permission_request',
-    );
-
-    return notificationId;
-  }
-
-  Future<void> showNotificationWithActions({
-    required int id,
-    required String title,
-    required String body,
-    required List<NotificationAction> actions,
-    String? payload,
-  }) async {
-    if (!_hasPermission) return;
-
-    // Android notification with actions
-    final androidDetails = AndroidNotificationDetails(
-      _permissionChannelId,
-      _permissionChannelName,
-      channelDescription: _permissionChannelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
-      actions: actions
-          .map(
-            (action) => AndroidNotificationAction(
-              action.id,
-              action.title,
-              showsUserInterface: true,
-            ),
-          )
-          .toList(),
-    );
-
-    // Darwin (iOS/macOS) notification with actions
-    final darwinDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-      categoryIdentifier: 'permission_category',
-    );
-
-    // Linux notification with actions
-    final linuxDetails = LinuxNotificationDetails(
-      actions: actions
-          .map(
-            (action) =>
-                LinuxNotificationAction(key: action.id, label: action.title),
-          )
-          .toList(),
-    );
-
-    // Windows notification details
-    const windowsDetails = WindowsNotificationDetails();
-
-    final notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-      macOS: darwinDetails,
-      linux: linuxDetails,
-      windows: windowsDetails,
-    );
-
-    await _notifications.show(
-      id: id,
-      title: title,
-      body: body,
-      notificationDetails: notificationDetails,
-      payload: payload,
-    );
-  }
-
-  Future<void> showNotification({
-    required String title,
-    required String body,
-    String? payload,
-  }) async {
-    if (!isNotificationEnabled.value || !_hasPermission) return;
-
-    const androidDetails = AndroidNotificationDetails(
-      _permissionChannelId,
-      _permissionChannelName,
-      channelDescription: _permissionChannelDescription,
-      importance: Importance.high,
-      priority: Priority.high,
-    );
-
-    const darwinDetails = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
-
-    const linuxDetails = LinuxNotificationDetails();
-
-    const windowsDetails = WindowsNotificationDetails();
-
-    const notificationDetails = NotificationDetails(
-      android: androidDetails,
-      iOS: darwinDetails,
-      macOS: darwinDetails,
-      linux: linuxDetails,
-      windows: windowsDetails,
-    );
-
-    await _notifications.show(
-      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-      title: title,
-      body: body,
-      notificationDetails: notificationDetails,
-      payload: payload,
-    );
-  }
-
-  Future<void> cancelNotification(int id) async {
-    await _notifications.cancel(id: id);
-    // Also remove any stored callback for this notification
-    _permissionCallbacks.remove(id);
-  }
-
-  Future<void> cancelAllNotifications() async {
-    await _notifications.cancelAll();
   }
 }

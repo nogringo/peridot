@@ -131,24 +131,6 @@
   "@unknownPermission": {
     "description": "Title for unknown permission dialog"
   },
-  "unknownPermissionMessage": "The app '{appName}' is requesting permission for '{permission}' on behalf of user '{userName}'. Do you want to allow this?",
-  "@unknownPermissionMessage": {
-    "description": "Message for unknown permission request",
-    "placeholders": {
-      "appName": {
-        "type": "String",
-        "description": "Name of the requesting application"
-      },
-      "permission": {
-        "type": "String",
-        "description": "The permission being requested"
-      },
-      "userName": {
-        "type": "String",
-        "description": "Name of the user for whom permission is requested"
-      }
-    }
-  },
   "allow": "Allow",
   "@allow": {
     "description": "Allow button text"
@@ -1704,20 +1686,6 @@
   "deleteAll": "Delete all",
   "@deleteAll": {
     "description": "Delete all button text"
-  },
-  "newPendingRequest": "New pending request",
-  "@newPendingRequest": {
-    "description": "Notification title for new request"
-  },
-  "newPendingRequestBody": "A new request from {appName} has been received and is waiting for your approval.",
-  "@newPendingRequestBody": {
-    "description": "Notification body for new request",
-    "placeholders": {
-      "appName": {
-        "type": "String",
-        "description": "Name of the requesting application"
-      }
-    }
   },
 
   "addingFollowsCount": "{count, plural, =1{Adding 1 follow} other{Adding {count} follows}}",

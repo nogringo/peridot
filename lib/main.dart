@@ -93,7 +93,7 @@ void main(List<String> arguments) async {
 
   TrayService.to = await TrayService().init();
   NotificationService.to = await NotificationService().init()
-    ..notifyRequests(repository);
+    ..notifyRequests(repository, androidSigner: androidSigner);
 
   repository.bunker.start();
   repository.followRemoteSigners();

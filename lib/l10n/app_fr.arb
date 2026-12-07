@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "Aucune permission spécifique demandée",
   
   "unknownPermission": "Permission Inconnue",
-  "unknownPermissionMessage": "L'application '{appName}' demande la permission pour '{permission}' au nom de l'utilisateur '{userName}'. Voulez-vous l'autoriser ?",
   "allow": "Autoriser",
   "deny": "Refuser",
 
@@ -403,8 +402,6 @@
   "rawData": "Données brutes",
   "copyJson": "Copier le JSON",
   "deleteAll": "Tout supprimer",
-  "newPendingRequest": "Nouvelle requête en attente",
-  "newPendingRequestBody": "Une nouvelle requête de {appName} a été reçue et attend votre approbation.",
 
   "addingFollowsCount": "{count, plural, =1{Ajout de 1 abonnement} other{Ajout de {count} abonnements}}",
   "removingFollowsCount": "{count, plural, =1{Suppression de 1 abonnement} other{Suppression de {count} abonnements}}",

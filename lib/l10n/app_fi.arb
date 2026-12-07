@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "Erityisiä käyttöoikeuksia ei pyydetty",
   
   "unknownPermission": "Tuntematon käyttöoikeus",
-  "unknownPermissionMessage": "Sovellus '{appName}' pyytää käyttöoikeutta toimintoon '{permission}' käyttäjän '{userName}' puolesta. Haluatko sallia sen?",
   "allow": "Salli",
   "deny": "Kiellä",
 
@@ -403,8 +402,6 @@
   "rawData": "Raakadata",
   "copyJson": "Kopioi JSON",
   "deleteAll": "Poista kaikki",
-  "newPendingRequest": "Uusi odottava pyyntö",
-  "newPendingRequestBody": "Sovellukselta {appName} on saapunut uusi pyyntö, joka odottaa hyväksyntääsi.",
 
   "addingFollowsCount": "{count, plural, =1{Lisätään 1 seurattava} other{Lisätään {count} seurattavaa}}",
   "removingFollowsCount": "{count, plural, =1{Poistetaan 1 seurattava} other{Poistetaan {count} seurattavaa}}",

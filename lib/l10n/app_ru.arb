@@ -33,7 +33,6 @@
   "noSpecificPermissionsRequested": "Конкретные разрешения не запрошены",
   
   "unknownPermission": "Неизвестное разрешение",
-  "unknownPermissionMessage": "Приложение '{appName}' запрашивает разрешение для '{permission}' от имени пользователя '{userName}'. Хотите разрешить?",
   "allow": "Разрешить",
   "deny": "Отказать",
 
@@ -404,8 +403,6 @@
   "rawData": "Исходные данные",
   "copyJson": "Копировать JSON",
   "deleteAll": "Удалить все",
-  "newPendingRequest": "Новый ожидающий запрос",
-  "newPendingRequestBody": "Получен новый запрос от {appName} и ожидает вашего одобрения.",
 
   "addingFollowsCount": "{count, plural, one{Добавление {count} подписки} few{Добавление {count} подписок} many{Добавление {count} подписок} other{Добавление {count} подписки}}",
   "removingFollowsCount": "{count, plural, one{Удаление {count} подписки} few{Удаление {count} подписок} many{Удаление {count} подписок} other{Удаление {count} подписки}}",

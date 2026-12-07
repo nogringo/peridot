@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dostr_bip340/dostr_bip340.dart';
@@ -10,9 +11,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
+import 'package:peridot/controllers/request_log.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/services/android_signer.dart';
+import 'package:peridot/services/app_lock.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -27,13 +31,32 @@ Map<String, Object> tap(String payload) => {
   'payload': payload,
 };
 
+typedef Shown = ({int id, String title, String body, bool alerts});
+
+final l10n = AppLocalizationsEn();
+
+/// Gets its requests from the test instead of the relays.
+class FakeRepository extends Fake implements Repository {
+  final requests = StreamController<BunkerRequest>.broadcast();
+
+  @override
+  final Bunker bunker = testRepository().bunker;
+
+  @override
+  RequestLog requestLog = RequestLog(SqliteAppStorage.inMemory());
+
+  @override
+  Stream<BunkerRequest> get newPendingRequests => requests.stream;
+}
+
 void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   const channel = MethodChannel('dexterous.com/flutter/local_notifications');
   late bool isGranted;
   late int requests;
-  late List<String> shown;
+  late List<Shown> shown;
+  late List<int> cancelled;
   late String? launchPayload;
 
   setUp(() {
@@ -42,6 +65,7 @@ void main() {
     isGranted = false;
     requests = 0;
     shown = [];
+    cancelled = [];
     launchPayload = null;
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
@@ -57,7 +81,16 @@ void main() {
               'notificationResponse': tap(launchPayload!),
           };
         case 'show':
-          shown.add((call.arguments as Map)['body'] as String);
+          final arguments = call.arguments as Map;
+          shown.add((
+            id: arguments['id'],
+            title: arguments['title'],
+            body: arguments['body'],
+            alerts: !(arguments['platformSpecifics']['onlyAlertOnce'] as bool),
+          ));
+          return null;
+        case 'cancel':
+          cancelled.add((call.arguments as Map)['id']);
           return null;
         default:
           return true;
@@ -160,7 +193,9 @@ void main() {
       await pending;
       await pumpEventQueue();
 
-      expect(shown, [AppLocalizationsEn().newPendingRequestBody('Example')]);
+      expect(shown.single.title, 'Example');
+      expect(shown.single.body, l10n.pendingRequestsCount(1));
+      expect(shown.single.alerts, isTrue);
     });
 
     test('is not shown when its Android app opened Peridot', () async {
@@ -189,12 +224,183 @@ void main() {
     });
   });
 
+  group('the notification of an app', () {
+    late FakeRepository repository;
+    late DateTime now;
+
+    setUp(() {
+      isGranted = true;
+      now = DateTime(2026);
+      repository = FakeRepository();
+      for (final name in ['One', 'Two']) {
+        repository.bunker.addApp(
+          app(appPubkey: 'app', bunkerPubkey: name, name: name),
+        );
+      }
+      addTearDown(repository.bunker.dispose);
+    });
+
+    tearDown(() => AppLock.to = null);
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump();
+      }
+    }
+
+    Future<void> start(
+      WidgetTester tester, {
+      AndroidSigner? androidSigner,
+      AppLifecycleState state = AppLifecycleState.inactive,
+    }) async {
+      tester.binding.handleAppLifecycleStateChanged(state);
+      final service = await NotificationService(clock: () => now).init();
+      service.notifyRequests(repository, androidSigner: androidSigner);
+      await settle(tester);
+      cancelled.clear();
+    }
+
+    Future<BunkerRequest> arrive(
+      WidgetTester tester,
+      String id, {
+      String app = 'One',
+    }) async {
+      final request = bunkerRequest(id: id, bunkerPubkey: app);
+      await repository.requestLog.put(request);
+      repository.requests.add(request);
+      await settle(tester);
+      return request;
+    }
+
+    Future<void> answer(WidgetTester tester, BunkerRequest request) async {
+      await repository.requestLog.put(
+        BunkerRequest(
+          originalRequest: request.originalRequest,
+          status: BunkerRequestStatus.processed,
+        ),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('alerts once for a burst, then counts it', (tester) async {
+      await start(tester);
+      for (var i = 0; i < 50; i++) {
+        await arrive(tester, '$i');
+      }
+      expect(shown, hasLength(1));
+
+      await tester.pump(NotificationService.updateDelay);
+      await settle(tester);
+      expect(shown.map((e) => e.body), [
+        l10n.pendingRequestsCount(1),
+        l10n.pendingRequestsCount(50),
+      ]);
+      expect(shown.map((e) => e.alerts), [true, false]);
+      expect(shown.map((e) => e.id).toSet(), hasLength(1));
+    });
+
+    testWidgets('is its own', (tester) async {
+      await start(tester);
+      await arrive(tester, '1');
+      await arrive(tester, '2', app: 'Two');
+
+      expect(shown.map((e) => e.title), ['One', 'Two']);
+      expect(shown.map((e) => e.alerts), [true, true]);
+      expect(shown.map((e) => e.id).toSet(), hasLength(2));
+    });
+
+    testWidgets('alerts again later, even with a request left', (tester) async {
+      await start(tester);
+      await arrive(tester, '1');
+      now = now.add(NotificationService.quietDuration);
+      await arrive(tester, '2');
+
+      expect(shown.map((e) => e.alerts), [true, true]);
+    });
+
+    testWidgets('alerts again once the user answered a request', (
+      tester,
+    ) async {
+      await start(tester);
+      await arrive(tester, '1');
+      final second = await arrive(tester, '2');
+      await answer(tester, second);
+      await arrive(tester, '3');
+
+      expect(shown.map((e) => e.alerts), [true, true]);
+      await tester.pump(NotificationService.updateDelay);
+      await settle(tester);
+      expect(shown, hasLength(2));
+    });
+
+    testWidgets('goes once every request is answered', (tester) async {
+      await start(tester);
+      final first = await arrive(tester, '1');
+      final second = await arrive(tester, '2');
+
+      await answer(tester, first);
+      expect(cancelled, isEmpty);
+      await answer(tester, second);
+      expect(cancelled, [shown.single.id]);
+
+      await tester.pump(NotificationService.updateDelay);
+      await settle(tester);
+      expect(shown, hasLength(1));
+    });
+
+    testWidgets('of the last run goes too', (tester) async {
+      final request = bunkerRequest(id: '1', bunkerPubkey: 'One');
+      await repository.requestLog.put(request);
+      await start(tester);
+
+      await answer(tester, request);
+      expect(cancelled, hasLength(1));
+    });
+
+    testWidgets('is not shown while Peridot is in front', (tester) async {
+      await start(tester, state: AppLifecycleState.resumed);
+      await arrive(tester, '1');
+      expect(shown, isEmpty);
+    });
+
+    testWidgets('is not updated once the user opened Peridot', (tester) async {
+      await start(tester);
+      await arrive(tester, '1');
+      await arrive(tester, '2');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(NotificationService.updateDelay);
+      await settle(tester);
+      expect(shown, hasLength(1));
+    });
+
+    testWidgets('is shown over a locked Peridot', (tester) async {
+      AppLock.to = AppLock()..isLocked = true;
+      await start(tester, state: AppLifecycleState.resumed);
+      await arrive(tester, '1');
+      expect(shown, hasLength(1));
+    });
+
+    testWidgets('is shown while Peridot only answers an Android app', (
+      tester,
+    ) async {
+      final androidSigner = AndroidSigner(repository)..isOpen = true;
+      addTearDown(androidSigner.dispose);
+      await start(
+        tester,
+        androidSigner: androidSigner,
+        state: AppLifecycleState.resumed,
+      );
+      await arrive(tester, '1');
+      expect(shown, hasLength(1));
+    });
+  });
+
   group('a tap on a notification', () {
     late Repository repository;
     late GoRouter router;
     late NotificationService service;
     final request = bunkerRequest(id: 'req1');
-    final other = bunkerRequest(id: 'req2');
+    final other = bunkerRequest(id: 'req2', bunkerPubkey: 'other');
 
     setUpAll(() => TrayService.to = TrayService());
 
@@ -239,6 +445,29 @@ void main() {
       expect(location(), AppRoutes.pendingRequest(other.key));
     });
 
+    test('shows its app when several requests wait', () async {
+      await repository.requestLog.put(bunkerRequest(id: 'req3'));
+      await service.openTappedRequests(repository, router);
+
+      await tapWhileOpen(request.key);
+      expect(location(), AppRoutes.manageApp(request.appId));
+    });
+
+    test('shows the request left once its own is answered', () async {
+      final left = bunkerRequest(id: 'req3');
+      await repository.requestLog.put(left);
+      await repository.requestLog.put(
+        BunkerRequest(
+          originalRequest: request.originalRequest,
+          status: BunkerRequestStatus.processed,
+        ),
+      );
+      await service.openTappedRequests(repository, router);
+
+      await tapWhileOpen(request.key);
+      expect(location(), AppRoutes.pendingRequest(left.key));
+    });
+
     test('shows its request once, as the activity keeps it', () async {
       launchPayload = request.key;
       await service.openTappedRequests(repository, router);
@@ -259,7 +488,7 @@ void main() {
       expect(location(), AppRoutes.pendingRequest(other.key));
     });
 
-    test('shows nothing once the request is answered or unknown', () async {
+    test('shows nothing once every request is answered, or unknown', () async {
       await repository.requestLog.put(
         BunkerRequest(
           originalRequest: request.originalRequest,
