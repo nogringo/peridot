@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/home/home_shell.dart';
 import 'package:peridot/utils/describe_rule.dart';
@@ -458,6 +459,13 @@ class _RuleDialogState extends State<RuleDialog> {
             if (endSummary != null) Text(endSummary),
             if (edited.quota case final quota?)
               Text(l10n.ruleQuotaSummary(quota.count, quota.period.name)),
+            // an ask rule leaves the pending requests to the user
+            if (widget.app case final app? when _action != RuleAction.ask)
+              _AnsweredRequests(
+                app: app,
+                rule: edited,
+                replacing: widget.isNew ? null : rule,
+              ),
             if (warning != null)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,14 +485,6 @@ class _RuleDialogState extends State<RuleDialog> {
                     ),
                   ),
                 ],
-              )
-            // an ask rule leaves the pending requests to the user
-            else if (_action != RuleAction.ask)
-              Text(
-                l10n.ruleAnswersPending,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
               ),
           ],
         ),
@@ -538,4 +538,74 @@ class _RuleDialogState extends State<RuleDialog> {
       ),
     );
   }
+}
+
+/// Says how many pending requests [rule] would answer, see
+/// [Repository.countAnswerable], as the user edits it and requests come.
+class _AnsweredRequests extends StatefulWidget {
+  final App app;
+  final Rule rule;
+  final Rule? replacing;
+
+  const _AnsweredRequests({
+    required this.app,
+    required this.rule,
+    required this.replacing,
+  });
+
+  @override
+  State<_AnsweredRequests> createState() => _AnsweredRequestsState();
+}
+
+class _AnsweredRequestsState extends State<_AnsweredRequests> {
+  late final Repository _repository;
+  int? _count;
+  var _isCounting = false;
+  var _isOutdated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = Repository.of(context);
+    _repository.requestLog.addListener(_recount);
+    _recount();
+  }
+
+  @override
+  void didUpdateWidget(_AnsweredRequests oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _recount();
+  }
+
+  @override
+  void dispose() {
+    _repository.requestLog.removeListener(_recount);
+    super.dispose();
+  }
+
+  /// Counts once more after the current count, however many requests came
+  /// during it.
+  Future<void> _recount() async {
+    _isOutdated = true;
+    if (_isCounting) return;
+    _isCounting = true;
+    while (_isOutdated && mounted) {
+      _isOutdated = false;
+      final count = await _repository.countAnswerable(
+        widget.app,
+        widget.rule,
+        replacing: widget.replacing,
+      );
+      if (mounted) setState(() => _count = count);
+    }
+    _isCounting = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => switch (_count) {
+    final count? => Text(
+      AppLocalizations.of(context)!.ruleAnswersPending(count),
+    ),
+    null => const SizedBox.shrink(),
+  };
 }

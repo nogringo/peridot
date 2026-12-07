@@ -2007,9 +2007,15 @@
   "@ruleEmptyContent": {
     "description": "Value of the content condition of a rule when the event to sign has no content"
   },
-  "ruleAnswersPending": "Pending requests it matches are answered right away.",
+  "ruleAnswersPending": "{count, plural, =0{This rule answers no pending request.} =1{This rule answers 1 pending request right away.} other{This rule answers {count} pending requests right away.}}",
   "@ruleAnswersPending": {
-    "description": "Under the conditions of a new or edited rule"
+    "description": "Under the conditions of a new or edited rule that allows or rejects",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many pending requests the rule answers once saved"
+      }
+    }
   },
   "ruleSubject": "{method} for {app}",
   "@ruleSubject": {

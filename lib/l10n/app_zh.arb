@@ -470,7 +470,7 @@
   "ruleKind": "类型",
   "ruleTag": "标签 {name}",
   "ruleEmptyContent": "空",
-  "ruleAnswersPending": "匹配的待处理请求会立即得到响应。",
+  "ruleAnswersPending": "{count, plural, =0{此规则不会响应任何待处理请求。} other{此规则会立即响应 {count} 个待处理请求。}}",
   "ruleSubject": "{app}：{method}",
   "ruleAllowsAnyEvent": "此规则允许应用签名任何事件，例如你的个人资料、联系人或删除操作。",
   "ruleAllowsAnyMessage": "此规则允许应用读取任何发给你的加密消息。",

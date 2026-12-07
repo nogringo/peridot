@@ -616,6 +616,79 @@ void main() {
       expect(rejected, ['note']);
     });
 
+    group('the count of the pending requests that a rule would answer', () {
+      late App app1;
+
+      setUp(() async {
+        setBunkerApps(repository, [
+          app(appPubkey: 'app1', bunkerPubkey: 'bunker'),
+          app(appPubkey: 'app2', bunkerPubkey: 'bunker'),
+        ]);
+        repository.bunker.apps.toList().forEach(repository.bunker.enableApp);
+        app1 = repository.bunker.apps.first;
+
+        for (final (id, appPubkey, kind, status) in [
+          ('note1', 'app1', 1, BunkerRequestStatus.pending),
+          ('note2', 'app1', 1, BunkerRequestStatus.pending),
+          ('note3', 'app1', 1, BunkerRequestStatus.pending),
+          ('reaction', 'app1', 7, BunkerRequestStatus.pending),
+          ('answered', 'app1', 1, BunkerRequestStatus.blocked),
+          ('otherApp', 'app2', 1, BunkerRequestStatus.pending),
+        ]) {
+          await repository.requestLog.put(
+            bunkerRequest(
+              id: id,
+              appPubkey: appPubkey,
+              command: Nip46Commands.signEvent,
+              params: [
+                jsonEncode({'kind': kind, 'content': ''}),
+              ],
+              status: status,
+            ),
+          );
+        }
+      });
+
+      Future<int> count(Rule rule, {Rule? replacing}) =>
+          repository.countAnswerable(app1, rule, replacing: replacing);
+
+      test('has those it matches, and changes nothing', () async {
+        final rules = app1.rules;
+
+        expect(await count(Rule(method: 'sign_event', kind: 1)), 3);
+        expect(await count(Rule(method: 'sign_event')), 4);
+        expect(await count(Rule(method: 'sign_event', kind: 3)), 0);
+        expect(repository.bunker.apps.first.rules, rules);
+      });
+
+      test('leaves out those of a narrower ask rule, unless the rule takes '
+          'its place', () async {
+        final ask = Rule(method: 'sign_event', kind: 1, action: RuleAction.ask);
+        repository.bunker.setRule(app: app1, rule: ask);
+        final anyKind = Rule(method: 'sign_event');
+
+        expect(await count(anyKind), 1);
+        expect(await count(anyKind, replacing: ask), 4);
+      });
+
+      test('stops at what the quota of the rule has left', () async {
+        final limited = Rule(
+          method: 'sign_event',
+          kind: 1,
+          quota: (count: 3, period: QuotaPeriod.hour),
+        );
+        repository.bunker.restoreRuleUses(app1, limited, [DateTime.now()]);
+
+        expect(await count(limited), 2);
+      });
+
+      test('is 0 for a disabled app, whose requests wait for it', () async {
+        repository.bunker.disableApp(app1);
+
+        expect(await count(Rule(method: 'sign_event')), 0);
+      });
+    });
+
     test('a quota counts what its rule allowed before a restart', () async {
       final rule = Rule(
         method: 'sign_event',

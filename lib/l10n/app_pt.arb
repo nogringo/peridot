@@ -469,7 +469,7 @@
   "ruleKind": "Tipo",
   "ruleTag": "Etiqueta {name}",
   "ruleEmptyContent": "Vazio",
-  "ruleAnswersPending": "Os pedidos pendentes correspondentes são respondidos de imediato.",
+  "ruleAnswersPending": "{count, plural, =0{Esta regra não responde a nenhum pedido pendente.} =1{Esta regra responde de imediato a 1 pedido pendente.} other{Esta regra responde de imediato a {count} pedidos pendentes.}}",
   "ruleSubject": "{method} para {app}",
   "ruleAllowsAnyEvent": "Esta regra permite que a aplicação assine qualquer evento, como o seu perfil, os seus contactos ou eliminações.",
   "ruleAllowsAnyMessage": "Esta regra permite que a aplicação leia qualquer mensagem encriptada para si.",

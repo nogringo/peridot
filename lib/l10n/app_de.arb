@@ -469,7 +469,7 @@
   "ruleKind": "Art",
   "ruleTag": "Tag {name}",
   "ruleEmptyContent": "Leer",
-  "ruleAnswersPending": "Passende wartende Anfragen werden sofort beantwortet.",
+  "ruleAnswersPending": "{count, plural, =0{Diese Regel beantwortet keine wartende Anfrage.} =1{Diese Regel beantwortet sofort 1 wartende Anfrage.} other{Diese Regel beantwortet sofort {count} wartende Anfragen.}}",
   "ruleSubject": "{method} für {app}",
   "ruleAllowsAnyEvent": "Diese Regel erlaubt der App, jedes Event zu signieren, etwa Ihr Profil, Ihre Kontakte oder Löschungen.",
   "ruleAllowsAnyMessage": "Diese Regel erlaubt der App, jede an Sie verschlüsselte Nachricht zu lesen.",

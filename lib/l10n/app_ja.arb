@@ -469,7 +469,7 @@
   "ruleKind": "種類",
   "ruleTag": "タグ {name}",
   "ruleEmptyContent": "空",
-  "ruleAnswersPending": "一致する保留中のリクエストにはすぐに応答します。",
+  "ruleAnswersPending": "{count, plural, =0{このルールが応答する保留中のリクエストはありません。} other{このルールは保留中のリクエスト{count}件にすぐ応答します。}}",
   "ruleSubject": "{app}: {method}",
   "ruleAllowsAnyEvent": "このルールにより、アプリはプロフィール、連絡先、削除など、あらゆるイベントに署名できます。",
   "ruleAllowsAnyMessage": "このルールにより、アプリはあなた宛ての暗号化されたメッセージをすべて読めます。",

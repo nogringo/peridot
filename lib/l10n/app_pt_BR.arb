@@ -469,7 +469,7 @@
   "ruleKind": "Tipo",
   "ruleTag": "Tag {name}",
   "ruleEmptyContent": "Vazio",
-  "ruleAnswersPending": "As solicitações pendentes correspondentes são respondidas na hora.",
+  "ruleAnswersPending": "{count, plural, =0{Esta regra não responde a nenhuma solicitação pendente.} =1{Esta regra responde na hora a 1 solicitação pendente.} other{Esta regra responde na hora a {count} solicitações pendentes.}}",
   "ruleSubject": "{method} para {app}",
   "ruleAllowsAnyEvent": "Esta regra permite que o app assine qualquer evento, como seu perfil, seus contatos ou exclusões.",
   "ruleAllowsAnyMessage": "Esta regra permite que o app leia qualquer mensagem criptografada para você.",

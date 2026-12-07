@@ -875,13 +875,10 @@ void main() {
       await pumpRequestPage(tester, request: signEventRequest());
       await tester.tap(find.text(l10n.createRule));
       await tester.pumpAndSettle();
-      expect(find.text(l10n.ruleAnswersPending), findsOneWidget);
-
       await tester.tap(find.text(l10n.ruleKind));
       await tester.tap(find.text(l10n.ruleTag('d')));
       await tester.pump();
       expect(find.text(l10n.ruleAllowsAnyEvent), findsOneWidget);
-      expect(find.text(l10n.ruleAnswersPending), findsNothing);
       expect(
         find.text(
           l10n.ruleSummaryAllow(
@@ -906,7 +903,7 @@ void main() {
       await tester.tap(find.text(l10n.ruleAsk));
       await tester.pump();
 
-      expect(find.text(l10n.ruleAnswersPending), findsNothing);
+      expect(find.textContaining('pending request'), findsNothing);
       expect(
         find.text(
           l10n.ruleSummaryAsk(

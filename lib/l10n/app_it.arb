@@ -469,7 +469,7 @@
   "ruleKind": "Tipo",
   "ruleTag": "Tag {name}",
   "ruleEmptyContent": "Vuoto",
-  "ruleAnswersPending": "Le richieste in attesa che corrispondono ricevono subito una risposta.",
+  "ruleAnswersPending": "{count, plural, =0{Questa regola non risponde a nessuna richiesta in attesa.} =1{Questa regola risponde subito a 1 richiesta in attesa.} other{Questa regola risponde subito a {count} richieste in attesa.}}",
   "ruleSubject": "{method} per {app}",
   "ruleAllowsAnyEvent": "Questa regola consente all'app di firmare qualsiasi evento, come il tuo profilo, i tuoi contatti o le eliminazioni.",
   "ruleAllowsAnyMessage": "Questa regola consente all'app di leggere qualsiasi messaggio cifrato per te.",

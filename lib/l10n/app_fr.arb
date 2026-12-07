@@ -469,7 +469,7 @@
   "ruleKind": "Type",
   "ruleTag": "Tag {name}",
   "ruleEmptyContent": "Vide",
-  "ruleAnswersPending": "Les requêtes en attente qui correspondent reçoivent leur réponse tout de suite.",
+  "ruleAnswersPending": "{count, plural, =0{Cette règle ne répondra à aucune requête en attente.} =1{Cette règle répondra tout de suite à 1 requête en attente.} other{Cette règle répondra tout de suite à {count} requêtes en attente.}}",
   "ruleSubject": "{method} pour {app}",
   "ruleAllowsAnyEvent": "Cette règle permet à l'application de signer n'importe quel événement, comme votre profil, vos contacts ou des suppressions.",
   "ruleAllowsAnyMessage": "Cette règle permet à l'application de lire tous les messages chiffrés pour vous.",

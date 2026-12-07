@@ -475,14 +475,46 @@ class Repository extends Controller {
   /// Answers the pending requests of [app] that [rule], given since, matches,
   /// unless a narrower rule leaves them to the user.
   Future<void> answerPendingRequests(App app, Rule rule) async {
+    // Read before answering, which moves requests out of the query.
+    final matching = await _pendingRequests(app, rule).toList();
+    await Future.wait(matching.map(bunker.answerAsDecided));
+  }
+
+  /// How many requests [answerPendingRequests] would answer, had [app] been
+  /// given [rule], in place of [replacing] for an edited one.
+  Future<int> countAnswerable(App app, Rule rule, {Rule? replacing}) async {
+    final current = bunker.appWithId(app.id);
+    if (current == null || !current.isEnabled) return 0;
+    final edited = current.copyWith(
+      rules: current.rulesWith(rule, replacing: replacing),
+    );
+
+    var count = 0;
+    final usesLeft = <Rule, int>{};
+    await for (final request in _pendingRequests(edited, rule)) {
+      final decided = edited.decide(request);
+      if (decided == null) continue;
+      if (decided.decision.rule case final deciding? when decided.isAllowed) {
+        if (deciding.quota case final quota?) {
+          final left = usesLeft[deciding] ??=
+              quota.count - bunker.ruleUses(edited, deciding)!;
+          if (left <= 0) continue;
+          usesLeft[deciding] = left - 1;
+        }
+      }
+      count++;
+    }
+    return count;
+  }
+
+  /// The pending requests of [app] that [rule] matches.
+  Stream<AppRequest> _pendingRequests(App app, Rule rule) async* {
     final query = RequestQuery(
       appId: app.id,
       status: BunkerRequestStatus.pending,
       command: _logCommand(rule),
     );
 
-    // Read before answering, which moves requests out of the query.
-    final matching = <AppRequest>[];
     const pageSize = 100;
     for (var offset = 0; ; offset += pageSize) {
       final page = await requestLog.find(
@@ -492,13 +524,11 @@ class Repository extends Controller {
       );
       for (final request in page) {
         if (rule.matches(request.originalRequest)) {
-          matching.add(request.originalRequest);
+          yield request.originalRequest;
         }
       }
       if (page.length < pageSize) break;
     }
-
-    await Future.wait(matching.map(bunker.answerAsDecided));
   }
 
   /// Fetches the pictures of the apps that have none yet, and forgets those of

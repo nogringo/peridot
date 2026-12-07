@@ -436,7 +436,10 @@ class Bunker {
         );
       case (isAllowed: true, :final decision):
         if (decision.rule case final rule? when rule.quota != null) {
-          _usesOf(app, rule).add(_clock());
+          final since = _quotaStart(rule.quota!);
+          _usesOf(app, rule)
+            ..removeWhere((time) => !time.isAfter(since))
+            ..add(_clock());
         }
         await processRequest(request, decision: decision);
     }
@@ -448,11 +451,13 @@ class Bunker {
   int? ruleUses(App app, Rule rule) {
     final quota = rule.quota;
     if (quota == null) return null;
-    final since = _clock().subtract(quota.period.duration);
-    final times = _usesOf(app, rule)
-      ..removeWhere((time) => !time.isAfter(since));
-    return times.length;
+    final since = _quotaStart(quota);
+    // Forgets none: the user may only be trying a shorter period for the rule
+    return _usesOf(app, rule).where((time) => time.isAfter(since)).length;
   }
+
+  DateTime _quotaStart(RuleQuota quota) =>
+      _clock().subtract(quota.period.duration);
 
   /// Whether [rule] of [app] allowed as many requests as its quota lets it.
   bool reachedQuota(App app, Rule rule) => switch (rule.quota) {

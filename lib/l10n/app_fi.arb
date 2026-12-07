@@ -469,7 +469,7 @@
   "ruleKind": "Tyyppi",
   "ruleTag": "Tagi {name}",
   "ruleEmptyContent": "Tyhjä",
-  "ruleAnswersPending": "Odottaviin pyyntöihin, joihin sääntö sopii, vastataan heti.",
+  "ruleAnswersPending": "{count, plural, =0{Tämä sääntö ei vastaa yhteenkään odottavaan pyyntöön.} other{Tämä sääntö vastaa heti {count} odottavaan pyyntöön.}}",
   "ruleSubject": "{app}: {method}",
   "ruleAllowsAnyEvent": "Tämä sääntö sallii sovelluksen allekirjoittaa minkä tahansa tapahtuman, kuten profiilisi, yhteystietosi tai poistot.",
   "ruleAllowsAnyMessage": "Tämä sääntö sallii sovelluksen lukea minkä tahansa sinulle salatun viestin.",

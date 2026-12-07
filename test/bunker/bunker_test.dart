@@ -2672,6 +2672,27 @@ void main() {
     expect(bunker.ruleUses(app, rule), 2);
     expect(await bunker.answerAsDecided(signEventRequest(kind: 1)), isFalse);
   });
+
+  test("Trying a shorter quota forgets no use of the rule", () {
+    final now = DateTime(2026, 12, 6, 12);
+    Rule limited(QuotaPeriod period) =>
+        Rule(method: "sign_event", kind: 1, quota: (count: 2, period: period));
+    final app = nip46App(
+      appPubkey: "app",
+      bunkerPubkey: "bunker",
+      userPubkey: "user",
+      relays: relayUrls,
+      rules: [limited(QuotaPeriod.hour)],
+      isEnabled: true,
+    );
+    final bunker = createBunker(apps: [app], clock: () => now);
+    bunker.restoreRuleUses(app, app.rules.single, [
+      now.subtract(const Duration(minutes: 30)),
+    ]);
+
+    expect(bunker.ruleUses(app, limited(QuotaPeriod.minute)), 0);
+    expect(bunker.ruleUses(app, limited(QuotaPeriod.hour)), 1);
+  });
 }
 
 /// A request of [method] that the bunker did not answer yet.

@@ -469,7 +469,7 @@
   "ruleKind": "Tipo",
   "ruleTag": "Etiqueta {name}",
   "ruleEmptyContent": "Vacío",
-  "ruleAnswersPending": "Las solicitudes pendientes que coincidan se responden al instante.",
+  "ruleAnswersPending": "{count, plural, =0{Esta regla no responde a ninguna solicitud pendiente.} =1{Esta regla responde al instante a 1 solicitud pendiente.} other{Esta regla responde al instante a {count} solicitudes pendientes.}}",
   "ruleSubject": "{method} para {app}",
   "ruleAllowsAnyEvent": "Esta regla permite que la app firme cualquier evento, como tu perfil, tus contactos o eliminaciones.",
   "ruleAllowsAnyMessage": "Esta regla permite que la app lea cualquier mensaje cifrado para ti.",
