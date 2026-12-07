@@ -36,6 +36,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -48,9 +51,11 @@ jobs:
         run: |
           # Linux and Windows artifacts keep their dist/<version>/ subfolder.
           shopt -s globstar
+          awk -v heading="## [${GITHUB_REF_NAME#v}]" '/^## |^\[/ {found = index($0, heading) == 1; next} found' CHANGELOG.md > notes.md
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
             --verify-tag \
+            --notes-file notes.md \
             --generate-notes \
             release/**/*.dmg release/**/*.deb release/**/*.AppImage release/**/*.tar.gz release/**/*.exe release/**/*.zip release/**/*.apk
