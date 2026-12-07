@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#F3F8D0",
     "theme_color": "#F3F8D0",
-    "description": "Nostr bunker for desktop.",
+    "description": "The Nostr bunker that can let an app sign kind X with tag Y and content Z, and nothing else.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

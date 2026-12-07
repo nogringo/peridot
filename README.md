@@ -2,7 +2,7 @@
 
 Peridot keeps your Nostr keys, so your apps do not have to. They ask it to sign events and to encrypt or decrypt messages, and you decide what each of them may do.
 
-It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhere as a bunker ([NIP-46](https://github.com/nostr-protocol/nips/blob/master/46.md)), and the apps of an Android device can also use it directly ([NIP-55](https://github.com/nostr-protocol/nips/blob/master/55.md)).
+It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhere as a bunker ([NIP-46](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-46)), and the apps of an Android device can also use it directly ([NIP-55](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-55)).
 
 ![A request to sign a follow list, which adds 1 follow and removes 3](assets/images/request.png)
 
@@ -12,11 +12,11 @@ It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhe
 - **Rules for each app**: allow, reject or always ask, by kind of event, tags, content or the other party of an encryption. A rule can expire, or limit how many requests it allows.
 - **Careful with new apps**: until you decide otherwise, Peridot asks you before a new app replaces your profile, follows, mutes, relays or Cashu wallet, deletes your events or reads your messages.
 - **A log of every request**: what each app asked for, and which rule or person answered. The log drops the text of a message once it is encrypted.
-- **Several accounts**: create a key, import one (nsec, hex or ncryptsec), or log in with a signer that keeps it: a remote signer, a browser extension on the web (NIP-07) or another signer app on Android.
+- **Several accounts**: create a key, import one (nsec, hex or ncryptsec), or log in with a signer that keeps it: a remote signer, a browser extension on the web ([NIP-07](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-07)) or another signer app on Android.
 - **A lock**: on Android, macOS and Windows, Peridot can ask for your fingerprint, your face or the password of the device before it opens or copies a key. Your rules still answer your apps while it is locked.
-- **Backups**: your accounts, apps and rules in one file encrypted with a password, to restore on any system. You can also back up a single key, encrypted with a password (NIP-49) or as an nsec.
+- **Backups**: your accounts, apps and rules in one file encrypted with a password, to restore on any system. You can also back up a single key, encrypted with a password ([NIP-49](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-49)) or as an nsec.
 - **In the background**: Peridot notifies you of new requests even when it is closed. On desktop, it stays in the system tray and can start at login. On Android, it stays connected while an app uses it as a bunker, and starts with the phone.
-- **Encryption** with NIP-44, and with NIP-04 for older apps, with a warning.
+- **Encryption** with [NIP-44](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-44), and with [NIP-04](https://openspecs.uid.ovh/spec/npub19vumfllx9yeal9cwrymxcgkpuzf0j5lc8l876a2wpuzdtga5t8usdm3xgr/nip-04) for older apps, with a warning.
 - **Ten languages**: English, French, German, Spanish, Italian, Portuguese, Russian, Japanese, Chinese and Finnish.
 
 ![The page of an app, with its pending request, its account and its rules](assets/images/application.png)

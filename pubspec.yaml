@@ -1,5 +1,5 @@
 name: peridot
-description: "Nostr bunker for desktop."
+description: "The Nostr bunker that can let an app sign kind X with tag Y and content Z, and nothing else."
 publish_to: 'none'
 version: 1.7.0
 
