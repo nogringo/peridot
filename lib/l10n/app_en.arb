@@ -854,8 +854,8 @@
   "@gitPullRequest": {
     "description": "Nostr event kind 1618"
   },
-  "gitStatusUpdate": "Git status update",
-  "@gitStatusUpdate": {
+  "gitPullRequestUpdate": "Git pull request update",
+  "@gitPullRequestUpdate": {
     "description": "Nostr event kind 1619"
   },
   "gitIssue": "Git issue",
@@ -866,20 +866,20 @@
   "@gitIssueUpdate": {
     "description": "Nostr event kind 1622"
   },
-  "status": "Status",
-  "@status": {
+  "gitStatusOpen": "Git status open",
+  "@gitStatusOpen": {
     "description": "Nostr event kind 1630"
   },
-  "statusUpdate": "Status update",
-  "@statusUpdate": {
+  "gitStatusMerged": "Git status merged or resolved",
+  "@gitStatusMerged": {
     "description": "Nostr event kind 1631"
   },
-  "statusDelete": "Status delete",
-  "@statusDelete": {
+  "gitStatusClosed": "Git status closed",
+  "@gitStatusClosed": {
     "description": "Nostr event kind 1632"
   },
-  "statusReply": "Status reply",
-  "@statusReply": {
+  "gitStatusDraft": "Git status draft",
+  "@gitStatusDraft": {
     "description": "Nostr event kind 1633"
   },
   "problemTracker": "Problem tracker",
@@ -942,12 +942,12 @@
   "@cashuWalletHistory": {
     "description": "Nostr event kind 7376"
   },
-  "geocacheCreate": "Geocache create",
-  "@geocacheCreate": {
+  "geocacheLog": "Geocache log",
+  "@geocacheLog": {
     "description": "Nostr event kind 7516"
   },
-  "geocacheUpdate": "Geocache update",
-  "@geocacheUpdate": {
+  "geocacheProofOfFind": "Geocache proof of find",
+  "@geocacheProofOfFind": {
     "description": "Nostr event kind 7517"
   },
   "groupControlEvent": "Group control event",
@@ -1014,12 +1014,12 @@
   "@userGroups": {
     "description": "Nostr event kind 10009"
   },
-  "favoritesList": "Favorites list",
-  "@favoritesList": {
+  "favoriteRelaysList": "Favorite relays list",
+  "@favoriteRelaysList": {
     "description": "Nostr event kind 10012"
   },
-  "privateEventsList": "Private events list",
-  "@privateEventsList": {
+  "privateEventRelayList": "Private event relay list",
+  "@privateEventRelayList": {
     "description": "Nostr event kind 10013"
   },
   "interestsList": "Interests list",
@@ -1174,12 +1174,12 @@
   "@emojiSets": {
     "description": "Nostr event kind 30030"
   },
-  "curatedPublicationItem": "Curated publication item",
-  "@curatedPublicationItem": {
+  "curatedPublicationIndex": "Curated publication index",
+  "@curatedPublicationIndex": {
     "description": "Nostr event kind 30040"
   },
-  "curatedPublicationDraft": "Curated publication draft",
-  "@curatedPublicationDraft": {
+  "curatedPublicationContent": "Curated publication content",
+  "@curatedPublicationContent": {
     "description": "Nostr event kind 30041"
   },
   "releaseArtifactSets": "Release artifact sets",
@@ -1286,8 +1286,8 @@
   "@mintAnnouncement": {
     "description": "Nostr event kind 38172"
   },
-  "mintQuote": "Mint quote",
-  "@mintQuote": {
+  "fedimintAnnouncement": "Fedimint announcement",
+  "@fedimintAnnouncement": {
     "description": "Nostr event kind 38173"
   },
   "peerToPeerOrder": "Peer-to-peer order",

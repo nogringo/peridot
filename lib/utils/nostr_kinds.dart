@@ -148,19 +148,19 @@ class NostrKinds {
       case 1618:
         return l10n.gitPullRequest;
       case 1619:
-        return l10n.gitStatusUpdate;
+        return l10n.gitPullRequestUpdate;
       case 1621:
         return l10n.gitIssue;
       case 1622:
         return l10n.gitIssueUpdate;
       case 1630:
-        return l10n.status;
+        return l10n.gitStatusOpen;
       case 1631:
-        return l10n.statusUpdate;
+        return l10n.gitStatusMerged;
       case 1632:
-        return l10n.statusDelete;
+        return l10n.gitStatusClosed;
       case 1633:
-        return l10n.statusReply;
+        return l10n.gitStatusDraft;
       case 1971:
         return l10n.problemTracker;
       case 1984:
@@ -188,9 +188,9 @@ class NostrKinds {
       case 7376:
         return l10n.cashuWalletHistory;
       case 7516:
-        return l10n.geocacheCreate;
+        return l10n.geocacheLog;
       case 7517:
-        return l10n.geocacheUpdate;
+        return l10n.geocacheProofOfFind;
       case 9041:
         return l10n.zapGoal;
       case 9321:
@@ -222,9 +222,9 @@ class NostrKinds {
       case 10009:
         return l10n.userGroups;
       case 10012:
-        return l10n.favoritesList;
+        return l10n.favoriteRelaysList;
       case 10013:
-        return l10n.privateEventsList;
+        return l10n.privateEventRelayList;
       case 10015:
         return l10n.interestsList;
       case 10019:
@@ -302,9 +302,9 @@ class NostrKinds {
       case 30030:
         return l10n.emojiSets;
       case 30040:
-        return l10n.curatedPublicationItem;
+        return l10n.curatedPublicationIndex;
       case 30041:
-        return l10n.curatedPublicationDraft;
+        return l10n.curatedPublicationContent;
       case 30063:
         return l10n.releaseArtifactSets;
       case 30078:
@@ -360,7 +360,7 @@ class NostrKinds {
       case 38172:
         return l10n.mintAnnouncement;
       case 38173:
-        return l10n.mintQuote;
+        return l10n.fedimintAnnouncement;
       case 38383:
         return l10n.peerToPeerOrder;
       case 39000:
