@@ -22,3 +22,4 @@ images:
   - ./assets/images/phone-rules.png
   - ./assets/images/phone-logs.png
 supported_nips: ["04", "44", "46", "49", "55"]
+metadata_sources: [github]
