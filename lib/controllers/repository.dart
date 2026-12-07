@@ -16,11 +16,8 @@ import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/event_lookup.dart';
 import 'package:peridot/controllers/replaced_versions.dart';
 import 'package:peridot/controllers/request_log.dart';
-import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/models/signer_account.dart';
-import 'package:peridot/routes/app_routes.dart';
-import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/open_app_storage.dart';
@@ -119,23 +116,11 @@ class Repository extends Controller {
     );
 
     pendingRequestsSub = bunker.pendingRequestsStream.listen((req) async {
-      final app = bunker.getApp(req);
       final pending = BunkerRequest(
         originalRequest: req,
         status: BunkerRequestStatus.pending,
       );
       final logged = requestLog.put(pending);
-
-      final context = AppRoutes.navigatorKey.currentContext;
-      // an Android app already opened Peridot for its request
-      if (req.origin is! Nip55Origin && context != null && context.mounted) {
-        final l10n = AppLocalizations.of(context)!;
-        final appName = app?.name ?? l10n.deletedApp;
-        NotificationService.to.showNotification(
-          title: l10n.newPendingRequest,
-          body: l10n.newPendingRequestBody(appName),
-        );
-      }
       update();
       await logged;
       _replacedVersions.logged(pending.key);

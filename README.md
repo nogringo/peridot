@@ -14,7 +14,7 @@ It runs on macOS, Linux, Windows, the web and Android. Apps reach it from anywhe
 - **A log of every request**: what each app asked for, and which rule or person answered. The log drops the text of a message once it is encrypted.
 - **Several accounts**: create a key, import one (nsec, hex or ncryptsec), or log in with a signer that keeps it: a remote signer, a browser extension on the web (NIP-07) or another signer app on Android.
 - **Backups** of a key, encrypted with a password (NIP-49) or as an nsec.
-- **In the background on desktop**: Peridot stays in the system tray when you close its window, can start at login, and notifies you of new requests.
+- **In the background**: Peridot notifies you of new requests even when it is closed. On desktop, it stays in the system tray and can start at login. On Android, it stays connected while an app uses it as a bunker, and starts with the phone.
 - **Encryption** with NIP-44, and with NIP-04 for older apps, with a warning.
 - **Ten languages**: English, French, German, Spanish, Italian, Portuguese, Russian, Japanese, Chinese and Finnish.
 
@@ -45,7 +45,7 @@ Download the [latest release](https://github.com/nogringo/peridot/releases/lates
 2. Choose "Add an app", then copy the `bunker://` link and paste it in the app. If the app shows a `nostrconnect://` link instead, paste that one in Peridot, or scan its QR code on Android.
 3. Name the app, review what it may do, and finish.
 
-Peridot answers these apps only while it is running. On the web, keep its tab open.
+Peridot answers these apps only while it is running. On Android, it keeps running when you close it, with a permanent notification, unless you turn off "Run in the background" in the settings. On the web, keep its tab open.
 
 The apps of an Android device need no link: pick Peridot when one of them offers to log in with a signer app. Peridot answers them even when it is closed.
 

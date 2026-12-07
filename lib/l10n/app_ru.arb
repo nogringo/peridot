@@ -114,6 +114,8 @@
   "closeToTrayDescription": "Оставлять Peridot работать в системном трее при закрытии окна",
   "showWindowOnRequest": "Показывать окно при запросах",
   "showWindowOnRequestDescription": "Выводить окно на передний план, не забирая фокус, когда запрос ждёт вашего ответа",
+  "runInBackground": "Работать в фоновом режиме",
+  "runInBackgroundDescription": "Отвечать приложениям на других ваших устройствах, даже когда Peridot закрыт. Показывает постоянное уведомление",
   "trayShow": "Показать Peridot",
   "trayQuit": "Выйти из Peridot",
   "desktopNotifications": "Уведомления на рабочем столе",

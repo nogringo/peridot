@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/secure_storage.dart';
+import 'package:peridot/utils/system_localizations.dart';
 import 'package:peridot/utils/translate_permission.dart';
 
 // Top-level function for background notification handling
@@ -68,9 +71,7 @@ class NotificationService {
         await _androidPlugin?.areNotificationsEnabled() ?? _hasPermission;
     isNotificationEnabled.value = savedPref != 'false' && hasPermission;
 
-    const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
-    );
+    const androidSettings = AndroidInitializationSettings('ic_notification');
 
     const darwinSettings = DarwinInitializationSettings(
       requestAlertPermission: true,
@@ -103,6 +104,22 @@ class NotificationService {
     );
 
     return this;
+  }
+
+  /// Shows a notification for each request of [repository] that starts to wait
+  /// for the user.
+  void notifyRequests(Repository repository) {
+    repository.newPendingRequests.listen((request) {
+      // an Android app already opened Peridot for its request
+      if (request.originalRequest.origin is Nip55Origin) return;
+
+      final l10n = systemLocalizations();
+      final app = repository.bunker.appWithId(request.appId);
+      showNotification(
+        title: l10n.newPendingRequest,
+        body: l10n.newPendingRequestBody(app?.name ?? l10n.deletedApp),
+      );
+    });
   }
 
   Future<void> setNotificationsEnabled(bool enabled) async {

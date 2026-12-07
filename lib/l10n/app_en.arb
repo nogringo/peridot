@@ -452,6 +452,14 @@
   "@showWindowOnRequestDescription": {
     "description": "Description for the setting that brings the window forward on a request"
   },
+  "runInBackground": "Run in the background",
+  "@runInBackground": {
+    "description": "Setting to keep Peridot running on Android once it is closed"
+  },
+  "runInBackgroundDescription": "Answer the apps of your other devices even when Peridot is closed, with a permanent notification",
+  "@runInBackgroundDescription": {
+    "description": "Description for the setting that keeps Peridot running on Android"
+  },
   "trayShow": "Show Peridot",
   "@trayShow": {
     "description": "Tray menu item that shows the main window"

@@ -114,6 +114,8 @@
   "closeToTrayDescription": "Garder Peridot actif dans la barre système à la fermeture de sa fenêtre",
   "showWindowOnRequest": "Afficher la fenêtre pour les requêtes",
   "showWindowOnRequestDescription": "Mettre la fenêtre au premier plan, sans prendre le focus, quand une requête attend votre réponse",
+  "runInBackground": "Fonctionner en arrière-plan",
+  "runInBackgroundDescription": "Répondre aux applications de vos autres appareils même quand Peridot est fermé, avec une notification permanente",
   "trayShow": "Afficher Peridot",
   "trayQuit": "Quitter Peridot",
   "desktopNotifications": "Notifications de bureau",

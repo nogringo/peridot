@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_channel">后台运行</string>
+    <string name="background_notification">正在等待应用程序的请求</string>
+</resources>

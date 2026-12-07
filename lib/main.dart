@@ -18,6 +18,7 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/startup_error_app.dart';
 import 'package:peridot/services/android_signer.dart';
+import 'package:peridot/services/background_service.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/request_window.dart';
@@ -31,7 +32,12 @@ void main() async {
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
 
   final relayManager = RelayManager(
-    nostrTransportFactory: webSocketTransportFactory(),
+    nostrTransportFactory: webSocketTransportFactory(
+      // each ping wakes the radio of a phone, where Peridot runs all day
+      pingInterval: AndroidSigner.isSupported
+          ? const Duration(minutes: 1)
+          : const Duration(seconds: 10),
+    ),
   );
   final relayReqs = RelayReqs(
     relayManager: relayManager,
@@ -70,16 +76,30 @@ void main() async {
   }
 
   AndroidSigner? androidSigner;
+  Future<void>? shown;
   if (AndroidSigner.isSupported) {
     androidSigner = AndroidSigner(repository);
+    final network = androidSigner.networks.first;
     await androidSigner.listen();
-    await _untilShown();
+    shown = _untilShown();
+    // Without either, Android started Peridot to answer the other apps, which
+    // needs neither the relays nor the interface.
+    await Future.any([shown, network]);
   }
-  repository.bunker.start();
-  repository.followRemoteSigners();
 
   TrayService.to = await TrayService().init();
-  NotificationService.to = await NotificationService().init();
+  NotificationService.to = await NotificationService().init()
+    ..notifyRequests(repository);
+
+  repository.bunker.start();
+  repository.followRemoteSigners();
+  if (androidSigner != null) {
+    androidSigner.networks.listen((_) async {
+      await relayManager.reconnectClosedConnections();
+      repository.bunker.start();
+    });
+    BackgroundService.to = await BackgroundService(repository).init();
+  }
 
   SettingsController.to = SettingsController(repository);
   SettingsController.to.checkAutoStartStatus();
@@ -96,11 +116,11 @@ void main() async {
     ).init();
   }
 
+  await shown;
   runApp(MainApp(repository: repository, router: router));
 }
 
-/// Waits for an activity: without one, Android started Peridot to answer the
-/// other apps, which needs neither the relays nor the interface.
+/// Waits for an activity.
 Future<void> _untilShown() async {
   bool isShown(AppLifecycleState? state) =>
       state != null && state != AppLifecycleState.detached;

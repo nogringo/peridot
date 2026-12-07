@@ -114,6 +114,8 @@
   "closeToTrayDescription": "Mantener Peridot en ejecución en la bandeja del sistema al cerrar la ventana",
   "showWindowOnRequest": "Mostrar la ventana con las solicitudes",
   "showWindowOnRequestDescription": "Traer la ventana al frente, sin quitar el foco, cuando una solicitud espera tu respuesta",
+  "runInBackground": "Ejecutar en segundo plano",
+  "runInBackgroundDescription": "Responder a las aplicaciones de tus otros dispositivos aunque Peridot esté cerrado, con una notificación permanente",
   "trayShow": "Mostrar Peridot",
   "trayQuit": "Salir de Peridot",
   "desktopNotifications": "Notificaciones de escritorio",

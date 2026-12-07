@@ -7,8 +7,8 @@ import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * The only Flutter engine of the process, for the activities and for
- * [Nip55Provider]: two would each have their own rules and quotas.
+ * The only Flutter engine of the process, for the activities, [Nip55Provider]
+ * and [RelayService]: two would each have their own rules and quotas.
  *
  * Call it on the main thread.
  */
@@ -41,6 +41,10 @@ object SignerEngine {
                 )
                 "copySecret" -> {
                     copySecret(context, call.arguments as String)
+                    result.success(null)
+                }
+                "runInBackground" -> {
+                    RelayService.setNeeded(context, call.arguments as Boolean)
                     result.success(null)
                 }
                 else -> result.notImplemented()

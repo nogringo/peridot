@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show MethodChannel;
-import 'package:material_ui/material_ui.dart'
-    show WidgetsBinding, basicLocaleListResolution;
 import 'package:nativeapi/nativeapi.dart' show Application;
 import 'package:peridot/config.dart';
-import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/storage/secure_storage.dart';
+import 'package:peridot/utils/system_localizations.dart';
 import 'package:tray_manager/tray_manager.dart' as tray;
 import 'package:window_manager/window_manager.dart'
     show Window, WindowCloseRequestedEvent, WindowEvent, WindowManager;
@@ -140,12 +138,7 @@ class TrayService {
     trayIcon.isIconTemplate = _isMacOS;
     trayIcon.setTooltip(appTitle);
 
-    final l10n = lookupAppLocalizations(
-      basicLocaleListResolution(
-        WidgetsBinding.instance.platformDispatcher.locales,
-        AppLocalizations.supportedLocales,
-      ),
-    );
+    final l10n = systemLocalizations();
     final menu = tray.Menu.create();
     if (menu != null) {
       menu.addItem(_menuItem(l10n.trayShow, showWindow));

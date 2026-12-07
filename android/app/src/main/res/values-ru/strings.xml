@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_channel">Работа в фоновом режиме</string>
+    <string name="background_notification">Ожидание запросов приложений</string>
+</resources>

@@ -116,6 +116,15 @@ void main() {
     RequestQuery(appId: app.id, status: BunkerRequestStatus.pending),
   );
 
+  test('tells each network that Android connects to', () async {
+    var networks = 0;
+    signer.networks.listen((_) => networks++);
+
+    await send('connect');
+    await send('connect');
+    expect(networks, 2);
+  });
+
   group('the Content Resolver', () {
     test('gets what a rule allows, without opening Peridot', () async {
       connect(rules: [Rule(method: 'sign_event', kind: 1)]);

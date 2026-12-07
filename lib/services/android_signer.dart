@@ -59,6 +59,7 @@ class AndroidSigner extends Controller {
   final Repository repository;
   final List<AndroidCall> _calls = [];
   late final StreamSubscription<void> _pendingSub;
+  final _networks = StreamController<void>.broadcast();
 
   /// An app shows Peridot in its own task, for its calls only.
   bool isOpen = false;
@@ -71,6 +72,10 @@ class AndroidSigner extends Controller {
       update();
     });
   }
+
+  /// Emits each time Android connects to a network, while the service of
+  /// [runInBackground] runs.
+  Stream<void> get networks => _networks.stream;
 
   /// The call to show the user, null while there is nothing to ask them.
   AndroidCall? get current =>
@@ -86,9 +91,13 @@ class AndroidSigner extends Controller {
   }
 
   Future<Object?> _onMethodCall(MethodCall message) async {
-    if (message.method == 'close') {
-      close();
-      return null;
+    switch (message.method) {
+      case 'close':
+        close();
+        return null;
+      case 'connect':
+        _networks.add(null);
+        return null;
     }
 
     final arguments = (message.arguments as Map).cast<String, String?>();
@@ -205,6 +214,7 @@ class AndroidSigner extends Controller {
   @override
   void dispose() {
     _pendingSub.cancel();
+    _networks.close();
     super.dispose();
   }
 
@@ -220,6 +230,11 @@ class AndroidSigner extends Controller {
   /// Copies [secret], which Android then hides in its preview of the clipboard.
   static Future<void> copySecret(String secret) =>
       _channel.invokeMethod<void>('copySecret', secret);
+
+  /// Keeps Peridot running once its activities are closed, and starts it with
+  /// the device, until it is called with false.
+  static Future<void> runInBackground(bool isNeeded) =>
+      _channel.invokeMethod<void>('runInBackground', isNeeded);
 
   /// The signer apps of this device, without Peridot.
   static Future<List<AndroidAppInfo>> otherSignerApps() async {

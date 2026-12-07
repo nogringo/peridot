@@ -114,6 +114,8 @@
   "closeToTrayDescription": "ウィンドウを閉じてもPeridotをシステムトレイで実行し続ける",
   "showWindowOnRequest": "リクエスト時にウィンドウを表示",
   "showWindowOnRequestDescription": "リクエストが応答を待っているとき、フォーカスを奪わずにウィンドウを前面に表示する",
+  "runInBackground": "バックグラウンドで実行",
+  "runInBackgroundDescription": "Peridotを閉じていても、他のデバイスのアプリに応答します。通知が常に表示されます",
   "trayShow": "Peridotを表示",
   "trayQuit": "Peridotを終了",
   "desktopNotifications": "デスクトップ通知",

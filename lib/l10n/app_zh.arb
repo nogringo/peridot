@@ -114,6 +114,8 @@
   "closeToTrayDescription": "关闭窗口后 Peridot 继续在系统托盘中运行",
   "showWindowOnRequest": "有请求时显示窗口",
   "showWindowOnRequestDescription": "有请求等待你的回复时，将窗口置于前台，但不抢占焦点",
+  "runInBackground": "后台运行",
+  "runInBackgroundDescription": "即使 Peridot 已关闭，也能响应您其他设备上的应用程序，并显示常驻通知",
   "trayShow": "显示 Peridot",
   "trayQuit": "退出 Peridot",
   "desktopNotifications": "桌面通知",

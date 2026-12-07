@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="background_channel">Fonctionnement en arrière-plan</string>
+    <string name="background_notification">À l\'écoute de vos applications</string>
+</resources>

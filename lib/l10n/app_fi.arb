@@ -114,6 +114,8 @@
   "closeToTrayDescription": "Pidä Peridot käynnissä ilmoitusalueella, kun ikkuna suljetaan",
   "showWindowOnRequest": "Näytä ikkuna pyynnöille",
   "showWindowOnRequestDescription": "Tuo ikkuna eteen viemättä kohdistusta, kun pyyntö odottaa vastaustasi",
+  "runInBackground": "Toimi taustalla",
+  "runInBackgroundDescription": "Vastaa muiden laitteidesi sovelluksille, vaikka Peridot on suljettu. Näyttää pysyvän ilmoituksen",
   "trayShow": "Näytä Peridot",
   "trayQuit": "Lopeta Peridot",
   "desktopNotifications": "Työpöytäilmoitukset",

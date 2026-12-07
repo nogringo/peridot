@@ -47,6 +47,7 @@ abstract class SharedEngineActivity : FlutterActivity(), SurfaceHolder.Callback 
     override fun onResume() {
         resumesOnSurface = !hasSurface
         super.onResume()
+        RelayService.startIfNeeded(this)
     }
 
     override fun onPause() {

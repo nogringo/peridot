@@ -114,6 +114,8 @@
   "closeToTrayDescription": "Peridot läuft in der Systemleiste weiter, wenn das Fenster geschlossen wird",
   "showWindowOnRequest": "Fenster bei Anfragen anzeigen",
   "showWindowOnRequestDescription": "Das Fenster in den Vordergrund holen, ohne den Fokus zu übernehmen, wenn eine Anfrage auf Ihre Antwort wartet",
+  "runInBackground": "Im Hintergrund ausführen",
+  "runInBackgroundDescription": "Den Apps Ihrer anderen Geräte auch bei geschlossenem Peridot antworten, mit einer dauerhaften Benachrichtigung",
   "trayShow": "Peridot anzeigen",
   "trayQuit": "Peridot beenden",
   "desktopNotifications": "Desktop-Benachrichtigungen",

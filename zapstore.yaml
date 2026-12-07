@@ -7,7 +7,7 @@ description: |
   Peridot keeps your Nostr keys, so your apps do not have to. They ask it to sign events and to encrypt or decrypt messages, and you decide what each of them may do.
 
   - **Signer for the apps of your phone** (NIP-55): pick Peridot when an app offers to log in with a signer app. It answers even when it is closed.
-  - **Bunker for your other devices** (NIP-46): paste a link or scan a QR code. Peridot answers these apps only while it is running.
+  - **Bunker for your other devices** (NIP-46): paste a link or scan a QR code. Peridot stays connected in the background and notifies you of their requests, even when it is closed.
   - **See what changes before you sign**: a new profile or follow list is compared with the version it replaces.
   - **Rules for each app**: allow, reject or always ask, by kind of event, tags, content or the other party of an encryption.
   - **A log of every request**, with the rule or person that answered.

@@ -1,0 +1,14 @@
+<!-- icons/peridot-monochrome.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="32"
+    android:viewportHeight="32">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M30.32 21.93 L21.93 30.32 L10.07 30.32 L1.68 21.93 L1.68 10.07 L10.07 1.68 L21.93 1.68 L30.32 10.07 Z M25.79 20.06 L20.06 25.79 L11.94 25.79 L6.21 20.06 L6.21 11.94 L11.94 6.21 L20.06 6.21 L25.79 11.94 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22.47 18.68 L18.68 22.47 L13.32 22.47 L9.53 18.68 L9.53 13.32 L13.32 9.53 L18.68 9.53 L22.47 13.32 Z" />
+</vector>
