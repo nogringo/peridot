@@ -224,6 +224,10 @@ class Bunker {
     _externalSigners.add(signer.publicKey);
   }
 
+  /// The signer that [addSigner] gave for [pubkey].
+  NostrSigner? signerOf(String pubkey) =>
+      _externalSigners.contains(pubkey) ? _signers[pubkey] : null;
+
   /// Forgets the signer that [addSigner] gave for [pubkey], without disposing
   /// it, and returns it.
   NostrSigner? removeSigner(String pubkey) =>

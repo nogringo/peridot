@@ -6,7 +6,9 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
+import 'package:dostr_nip46/dostr_nip46.dart' show Nip46Signer;
 import 'package:dostr_nip55/dostr_nip55.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -300,7 +302,48 @@ class Repository extends Controller {
     usersPubkeys.add(account.pubkey);
     update();
     await saveBunkerState();
+    unawaited(_followRelays(account));
     return true;
+  }
+
+  /// Moves to the relays the remote signers moved to, now and every day.
+  void followRemoteSigners() {
+    unawaited(switchSignerRelays());
+    // not more often: each time adds a line to the log of a signer like Peridot
+    Timer.periodic(const Duration(days: 1), (_) => switchSignerRelays());
+  }
+
+  @visibleForTesting
+  Future<void> switchSignerRelays() =>
+      Future.wait(signerAccounts.values.map(_followRelays));
+
+  /// Asks the remote signer of [account], if it has one, which relays to use
+  /// from now on, and saves them.
+  Future<void> _followRelays(SignerAccount account) async {
+    final signer = bunker.signerOf(account.pubkey);
+    if (account is! Nip46Account || signer is! Nip46Signer) return;
+    try {
+      // long, as a signer that answers too late would move without Peridot
+      await signer.switchRelays(timeout: const Duration(minutes: 1));
+    } on SignerRequestException {
+      // offline, or without switch_relays: it stays on the same relays
+      return;
+    }
+
+    final isRemoved = !identical(signerAccounts[account.pubkey], account);
+    final connection = signer.connection;
+    if (isRemoved ||
+        setEquals(
+          connection.relays.toSet(),
+          account.connection.relays.toSet(),
+        )) {
+      return;
+    }
+    signerAccounts[account.pubkey] = Nip46Account(
+      account.pubkey,
+      connection: connection,
+    );
+    await saveBunkerState();
   }
 
   /// The apps that sign with the account of [pubkey].

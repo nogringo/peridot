@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_nip07/dostr_nip07.dart';
+import 'package:dostr_nip46/dostr_nip46.dart'
+    show BunkerConnection, Nip46Signer;
 import 'package:dostr_nip55/dostr_nip55.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/config.dart';
@@ -18,6 +20,7 @@ import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/storage/setting_keys.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
+import '../bunker/mocks/mock_relay.dart';
 import '../bunker/mocks/spy_signer.dart';
 import '../helpers/fixtures.dart';
 
@@ -198,6 +201,151 @@ void main() {
       expect(signer.isDisposed, isTrue);
       expect(repository.bunker.removeSigner(signer.publicKey), isNull);
       expect(await storedAccounts(), isEmpty);
+    });
+  });
+
+  group('the relays of a remote signer', () {
+    late MockRelay oldRelay;
+    late MockRelay newRelay;
+    late Bunker remote;
+    late App session;
+    late BunkerConnection connection;
+
+    setUp(() async {
+      oldRelay = MockRelay();
+      newRelay = MockRelay();
+      for (final relay in [oldRelay, newRelay]) {
+        await relay.startServer();
+        addTearDown(relay.stopServer);
+      }
+
+      final user = Bip340.generateKeyPair();
+      final remoteKey = Bip340.generateKeyPair();
+      final client = Bip340.generateKeyPair();
+      session = nip46App(
+        appPubkey: client.publicKey,
+        bunkerPubkey: remoteKey.publicKey,
+        userPubkey: user.publicKey,
+        relays: [oldRelay.url],
+        rules: [Rule(method: 'ping')],
+        isEnabled: true,
+      );
+      connection = BunkerConnection(
+        privateKey: client.privateKey,
+        remotePubkey: remoteKey.publicKey,
+        relays: [RelayUrl.parse(oldRelay.url)],
+      );
+
+      final remoteRelayManager = RelayManager(
+        nostrTransportFactory: webSocketTransportFactory(),
+      );
+      remote = Bunker(
+        relayReqs: RelayReqs(
+          relayManager: remoteRelayManager,
+          eventVerifier: Bip340EventVerifier(),
+        ),
+        relayPublishes: RelayPublishes(relayManager: remoteRelayManager),
+        signerFactory: const Bip340SignerFactory(),
+        defaultBunkerRelays: const [],
+        privateKeys: [user.privateKey, remoteKey.privateKey],
+        apps: [session],
+      );
+      addTearDown(() async {
+        await remote.dispose();
+        await remoteRelayManager.dispose();
+      });
+      remote.start();
+    });
+
+    Future<void> waitUntil(FutureOr<bool> Function() condition) async {
+      final deadline = DateTime.now().add(const Duration(seconds: 5));
+      while (!await condition()) {
+        if (DateTime.now().isAfter(deadline)) fail('Waited too long');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    Future<void> moveRemote() async {
+      remote.updateApp(session.withNip46(relays: [newRelay.url]));
+      await waitUntil(
+        () => [oldRelay, newRelay].every(
+          (relay) => relay.activeFilters.any(
+            (filter) =>
+                filter.pTags?.contains(connection.remotePubkey) ?? false,
+          ),
+        ),
+      );
+    }
+
+    Nip46Signer restoreSigner(Repository repository) {
+      final signer = repository.remoteSigners.restore(
+        connection,
+        session.userPubkey,
+      );
+      addTearDown(signer.dispose);
+      return signer;
+    }
+
+    Future<List<RelayUrl>?> storedRelays() async {
+      final stored = await const FlutterSecureStorage().read(
+        key: StorageKeys.signerAccounts,
+      );
+      final accounts = jsonDecode(stored!) as List;
+      if (accounts.isEmpty) return null;
+      final account = SignerAccount.fromJson(accounts.single);
+      return (account! as Nip46Account).connection.relays;
+    }
+
+    test('are asked for once it is added, and saved', () async {
+      await moveRemote();
+      final signer = restoreSigner(repository);
+
+      await repository.addSignerAccount(
+        Nip46Account(session.userPubkey, connection: connection),
+        signer,
+      );
+
+      final moved = [RelayUrl.parse(newRelay.url)];
+      await waitUntil(() async => (await storedRelays())?.first == moved.first);
+      expect(await storedRelays(), moved);
+      expect(signer.connection.relays, moved);
+      await waitUntil(() => remote.apps.single.nip46.previousRelays.isEmpty);
+    });
+
+    test('are asked for again after a restart', () async {
+      await repository.addSignerAccount(
+        Nip46Account(session.userPubkey, connection: connection),
+        restoreSigner(repository),
+      );
+      await repository.switchSignerRelays();
+      expect(await storedRelays(), [RelayUrl.parse(oldRelay.url)]);
+
+      await moveRemote();
+      final restored = testRepository(relayManager: relayManager);
+      await restored.loadSignerAccounts();
+      await restored.open(storage);
+      final signer =
+          restored.bunker.signerOf(session.userPubkey)! as Nip46Signer;
+      addTearDown(signer.dispose);
+      await restored.switchSignerRelays();
+
+      expect(await storedRelays(), [RelayUrl.parse(newRelay.url)]);
+      await waitUntil(() => remote.apps.single.nip46.previousRelays.isEmpty);
+      expect(await signer.ping(), 'pong');
+    });
+
+    test('do not bring back an account removed meanwhile', () async {
+      await moveRemote();
+      await repository.addSignerAccount(
+        Nip46Account(session.userPubkey, connection: connection),
+        restoreSigner(repository),
+      );
+      final switched = repository.switchSignerRelays();
+      await repository.removeAccount(session.userPubkey);
+      await switched;
+
+      expect(repository.signerAccounts, isEmpty);
+      expect(await storedRelays(), isNull);
     });
   });
 

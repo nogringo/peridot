@@ -76,6 +76,7 @@ void main() async {
     await _untilShown();
   }
   repository.bunker.start();
+  repository.followRemoteSigners();
 
   TrayService.to = await TrayService().init();
   NotificationService.to = await NotificationService().init();
