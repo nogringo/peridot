@@ -18,7 +18,8 @@ class AddRemoteSignerController extends Controller with SignerLogin {
 
   static const _clientMetadata = Nip46ClientMetadata(
     name: appTitle,
-    url: 'https://github.com/nogringo/peridot',
+    url: 'https://peridot.uid.ovh',
+    image: 'https://peridot.uid.ovh/icons/icon-192.png',
     perms: [
       'sign_event',
       'nip04_encrypt',

@@ -157,8 +157,8 @@ class _NostrConnectView extends StatelessWidget {
                     BarcodeFormat.qrCode,
                     errorCorrection: ErrorCorrection.low,
                   ),
-                  // 4 pixels for each of its 73 modules, margin included.
-                  width: 292,
+                  // 4 pixels for each of its 77 modules, margin included.
+                  width: 308,
                 ),
               ),
             ),

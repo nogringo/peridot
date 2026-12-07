@@ -62,9 +62,14 @@ void main() {
     await repository.open(SqliteAppStorage.inMemory());
   });
 
-  Future<void> pumpPage(WidgetTester tester, Brightness brightness) async {
-    tester.view.physicalSize = const Size(800, 900);
-    tester.view.devicePixelRatio = 1;
+  Future<void> pumpPage(
+    WidgetTester tester,
+    Brightness brightness, {
+    Size size = const Size(800, 900),
+    double pixelRatio = 1,
+  }) async {
+    tester.view.physicalSize = size * pixelRatio;
+    tester.view.devicePixelRatio = pixelRatio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       testApp(
@@ -75,7 +80,10 @@ void main() {
     );
   }
 
-  Future<String?> readQrCode(WidgetTester tester) async {
+  Future<String?> readQrCode(
+    WidgetTester tester, {
+    double pixelRatio = 1,
+  }) async {
     final boundary = tester.renderObject<RenderRepaintBoundary>(
       find
           .ancestor(
@@ -85,7 +93,7 @@ void main() {
           .first,
     );
     return tester.runAsync<String?>(() async {
-      final image = await boundary.toImage();
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
       final barcode = await const BarcodeReader().read(
@@ -119,6 +127,26 @@ void main() {
       expect(await readQrCode(tester), remoteSigners.links.single);
     });
   }
+
+  testWidgets('each module of the QR code has 4 pixels', (tester) async {
+    await pumpPage(tester, Brightness.light);
+    final view = tester.widget<BarcodeView>(find.byType(BarcodeView));
+    final symbol = await tester.runAsync(() => view.writer!.encode(view.data!));
+
+    expect(view.width, 4 * (symbol!.width + 2 * symbol.quietZone));
+  });
+
+  testWidgets('the QR code reads on a narrow phone', (tester) async {
+    await pumpPage(
+      tester,
+      Brightness.light,
+      size: const Size(360, 800),
+      pixelRatio: 3,
+    );
+    await waitForQrCode(tester);
+
+    expect(await readQrCode(tester, pixelRatio: 3), remoteSigners.links.single);
+  });
 
   testWidgets('an expired link has no QR code until it is renewed', (
     tester,
