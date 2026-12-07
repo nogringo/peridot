@@ -32,7 +32,6 @@
   "requestedPermissions": "Permissions demandées",
   "noSpecificPermissionsRequested": "Aucune permission spécifique demandée",
   
-  "unknownPermission": "Permission Inconnue",
   "allow": "Autoriser",
   "deny": "Refuser",
 
@@ -85,12 +84,8 @@
   "permissionDescription_encrypt": "Permet à l'app de chiffrer des messages et données avec votre clé",
   "permissionDescription_decrypt": "Permet à l'app de lire vos messages et données chiffrés",
 
-  "permissionRequested": "Permission Demandée",
-  "appRequestingPermission": "{appName} demande une permission :",
-  "authorizeOrBlockRequest": "Voulez-vous autoriser ou bloquer cette demande ?",
   "block": "Bloquer",
   "reject": "Rejeter",
-  "authorize": "Autoriser",
 
   "removeAccount": "Supprimer le Compte",
   "removeAccountConfirm": "Êtes-vous sûr de vouloir supprimer ce compte ? Cette action ne peut pas être annulée.",

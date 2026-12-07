@@ -32,7 +32,6 @@
   "requestedPermissions": "请求的权限",
   "noSpecificPermissionsRequested": "未请求特定权限",
   
-  "unknownPermission": "未知权限",
   "allow": "允许",
   "deny": "拒绝",
 
@@ -85,12 +84,8 @@
   "permissionDescription_encrypt": "允许应用用你的密钥加密消息和数据",
   "permissionDescription_decrypt": "允许应用读取你的加密消息和数据",
 
-  "permissionRequested": "权限请求",
-  "appRequestingPermission": "{appName} 正在请求权限：",
-  "authorizeOrBlockRequest": "您要授权还是阻止此请求？",
   "block": "阻止",
   "reject": "拒绝",
-  "authorize": "授权",
 
   "removeAccount": "删除账户",
   "removeAccountConfirm": "您确定要删除此账户吗？此操作无法撤销。",

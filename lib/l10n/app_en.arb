@@ -127,10 +127,6 @@
     "description": "Message shown when no specific permissions are requested"
   },
 
-  "unknownPermission": "Unknown Permission",
-  "@unknownPermission": {
-    "description": "Title for unknown permission dialog"
-  },
   "allow": "Allow",
   "@allow": {
     "description": "Allow button text"
@@ -322,24 +318,6 @@
     "description": "Explanation of the permission for decryption (NIP-04 and NIP-44)"
   },
 
-  "permissionRequested": "Permission Requested",
-  "@permissionRequested": {
-    "description": "Dialog title for permission request"
-  },
-  "appRequestingPermission": "{appName} is requesting permission:",
-  "@appRequestingPermission": {
-    "description": "Message showing which app is requesting permission",
-    "placeholders": {
-      "appName": {
-        "type": "String",
-        "description": "Name of the requesting application"
-      }
-    }
-  },
-  "authorizeOrBlockRequest": "Would you like to authorize or block this request?",
-  "@authorizeOrBlockRequest": {
-    "description": "Question asking whether to authorize or block request"
-  },
   "block": "Block",
   "@block": {
     "description": "Block button text"
@@ -347,10 +325,6 @@
   "reject": "Reject",
   "@reject": {
     "description": "Reject button text"
-  },
-  "authorize": "Authorize",
-  "@authorize": {
-    "description": "Authorize button text"
   },
 
   "removeAccount": "Remove Account",

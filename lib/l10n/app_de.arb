@@ -32,7 +32,6 @@
   "requestedPermissions": "Angeforderte Berechtigungen",
   "noSpecificPermissionsRequested": "Keine spezifischen Berechtigungen angefordert",
 
-  "unknownPermission": "Unbekannte Berechtigung",
   "allow": "Erlauben",
   "deny": "Verweigern",
 
@@ -85,12 +84,8 @@
   "permissionDescription_encrypt": "Erlaubt der App, Nachrichten und Daten mit Ihrem Schlüssel zu verschlüsseln",
   "permissionDescription_decrypt": "Erlaubt der App, Ihre verschlüsselten Nachrichten und Daten zu lesen",
 
-  "permissionRequested": "Berechtigung angefordert",
-  "appRequestingPermission": "{appName} fordert Berechtigung an:",
-  "authorizeOrBlockRequest": "Möchten Sie diese Anfrage autorisieren oder blockieren?",
   "block": "Blockieren",
   "reject": "Ablehnen",
-  "authorize": "Autorisieren",
 
   "removeAccount": "Konto entfernen",
   "removeAccountConfirm": "Sind Sie sicher, dass Sie dieses Konto entfernen möchten? Diese Aktion kann nicht rückgängig gemacht werden.",

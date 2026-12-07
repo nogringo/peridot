@@ -32,7 +32,6 @@
   "requestedPermissions": "Pyydetyt käyttöoikeudet",
   "noSpecificPermissionsRequested": "Erityisiä käyttöoikeuksia ei pyydetty",
   
-  "unknownPermission": "Tuntematon käyttöoikeus",
   "allow": "Salli",
   "deny": "Kiellä",
 
@@ -85,12 +84,8 @@
   "permissionDescription_encrypt": "Sallii sovelluksen salata viestejä ja tietoja avaimellasi",
   "permissionDescription_decrypt": "Sallii sovelluksen lukea salattuja viestejäsi ja tietojasi",
 
-  "permissionRequested": "Käyttöoikeutta pyydetään",
-  "appRequestingPermission": "{appName} pyytää käyttöoikeutta:",
-  "authorizeOrBlockRequest": "Haluatko hyväksyä vai estää tämän pyynnön?",
   "block": "Estä",
   "reject": "Hylkää",
-  "authorize": "Hyväksy",
 
   "removeAccount": "Poista tili",
   "removeAccountConfirm": "Haluatko varmasti poistaa tämän tilin? Toimintoa ei voi kumota.",
