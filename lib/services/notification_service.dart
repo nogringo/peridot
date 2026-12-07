@@ -1,9 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:go_router/go_router.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/secure_storage.dart';
 import 'package:peridot/utils/system_localizations.dart';
@@ -39,6 +42,11 @@ class NotificationService {
 
   // Store callbacks for permission requests
   final Map<int, Function(bool)> _permissionCallbacks = {};
+
+  Future<void> Function(String requestKey)? _openRequest;
+
+  /// The request of the last notification tapped.
+  String? _tappedRequest;
 
   // Observable for notification enabled state
   final isNotificationEnabled = ValueNotifier(true);
@@ -118,8 +126,40 @@ class NotificationService {
       showNotification(
         title: l10n.newPendingRequest,
         body: l10n.newPendingRequestBody(app?.name ?? l10n.deletedApp),
+        payload: request.key,
       );
     });
+  }
+
+  /// Shows with [router] the request of each notification that the user taps,
+  /// starting with the one that opened Peridot, if it still waits for them.
+  Future<void> openTappedRequests(
+    Repository repository,
+    GoRouter router,
+  ) async {
+    _openRequest = (requestKey) async {
+      final request = await repository.requestLog.get(requestKey);
+      if (request?.status != BunkerRequestStatus.pending) return;
+      router.go(AppRoutes.pendingRequest(requestKey));
+    };
+    AppLifecycleListener(onResume: _openLaunchRequest);
+    await _openLaunchRequest();
+  }
+
+  /// A tap that creates the Android activity is only in its intent, which the
+  /// activity then keeps.
+  Future<void> _openLaunchRequest() async {
+    final launch = await _androidPlugin?.getNotificationAppLaunchDetails();
+    await _openRequestOf(launch?.notificationResponse);
+  }
+
+  Future<void> _openRequestOf(NotificationResponse? response) async {
+    final requestKey = response?.payload;
+    final openRequest = _openRequest;
+    if (requestKey == null || openRequest == null) return;
+    if (requestKey == _tappedRequest) return;
+    _tappedRequest = requestKey;
+    await openRequest(requestKey);
   }
 
   Future<void> setNotificationsEnabled(bool enabled) async {
@@ -141,6 +181,7 @@ class NotificationService {
     if (response.notificationResponseType ==
         NotificationResponseType.selectedNotification) {
       TrayService.to.showWindow();
+      _openRequestOf(response);
     }
 
     // Handle notification action

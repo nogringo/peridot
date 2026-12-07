@@ -3,17 +3,29 @@ import 'dart:io';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
+import 'package:peridot/models/bunker_request.dart';
+import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 
 import '../bunker/mocks/mock_relay.dart';
 import '../helpers/fixtures.dart';
+
+/// What Android says of a tap on a notification.
+Map<String, Object> tap(String payload) => {
+  'notificationId': 1,
+  'notificationResponseType': 0,
+  'payload': payload,
+};
 
 void main() {
   final messenger =
@@ -22,6 +34,7 @@ void main() {
   late bool isGranted;
   late int requests;
   late List<String> shown;
+  late String? launchPayload;
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
@@ -29,6 +42,7 @@ void main() {
     isGranted = false;
     requests = 0;
     shown = [];
+    launchPayload = null;
     messenger.setMockMethodCallHandler(channel, (call) async {
       switch (call.method) {
         case 'areNotificationsEnabled':
@@ -36,6 +50,12 @@ void main() {
         case 'requestNotificationsPermission':
           requests++;
           return isGranted = true;
+        case 'getNotificationAppLaunchDetails':
+          return {
+            'notificationLaunchedApp': launchPayload != null,
+            if (launchPayload != null)
+              'notificationResponse': tap(launchPayload!),
+          };
         case 'show':
           shown.add((call.arguments as Map)['body'] as String);
           return null;
@@ -166,6 +186,91 @@ void main() {
       await pumpEventQueue();
 
       expect(shown, isEmpty);
+    });
+  });
+
+  group('a tap on a notification', () {
+    late Repository repository;
+    late GoRouter router;
+    late NotificationService service;
+    final request = bunkerRequest(id: 'req1');
+    final other = bunkerRequest(id: 'req2');
+
+    setUpAll(() => TrayService.to = TrayService());
+
+    setUp(() async {
+      service = await NotificationService().init();
+      repository = testRepository();
+      await repository.open(SqliteAppStorage.inMemory());
+      await repository.requestLog.put(request);
+      await repository.requestLog.put(other);
+      router = GoRouter(
+        routes: [GoRoute(path: '/', builder: (_, _) => const SizedBox())],
+      );
+      addTearDown(repository.bunker.dispose);
+    });
+
+    String location() => router.routeInformationProvider.value.uri.path;
+
+    Future<void> tapWhileOpen(String payload) async {
+      await messenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          MethodCall('didReceiveNotificationResponse', tap(payload)),
+        ),
+        null,
+      );
+      await pumpEventQueue();
+    }
+
+    test('that opens Peridot shows its request', () async {
+      launchPayload = request.key;
+      await service.openTappedRequests(repository, router);
+      expect(location(), AppRoutes.pendingRequest(request.key));
+    });
+
+    test('while Peridot is open shows its request', () async {
+      await service.openTappedRequests(repository, router);
+      expect(location(), '/');
+
+      await tapWhileOpen(request.key);
+      expect(location(), AppRoutes.pendingRequest(request.key));
+      await tapWhileOpen(other.key);
+      expect(location(), AppRoutes.pendingRequest(other.key));
+    });
+
+    test('shows its request once, as the activity keeps it', () async {
+      launchPayload = request.key;
+      await service.openTappedRequests(repository, router);
+      router.go('/');
+
+      final binding = TestWidgetsFlutterBinding.instance;
+      binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(location(), '/');
+
+      launchPayload = other.key;
+      binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(location(), AppRoutes.pendingRequest(other.key));
+    });
+
+    test('shows nothing once the request is answered or unknown', () async {
+      await repository.requestLog.put(
+        BunkerRequest(
+          originalRequest: request.originalRequest,
+          status: BunkerRequestStatus.processed,
+        ),
+      );
+      await service.openTappedRequests(repository, router);
+
+      await tapWhileOpen(request.key);
+      await tapWhileOpen('unknown');
+      expect(location(), '/');
     });
   });
 }

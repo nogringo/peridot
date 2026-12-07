@@ -117,6 +117,7 @@ void main() async {
   }
 
   await shown;
+  await NotificationService.to.openTappedRequests(repository, router);
   runApp(MainApp(repository: repository, router: router));
 }
 
