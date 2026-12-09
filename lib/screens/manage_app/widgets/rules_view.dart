@@ -84,12 +84,21 @@ class _RuleTile extends StatelessWidget {
         l10n.ruleQuotaUses(quota.count, uses ?? 0, quota.period.name),
     ];
     final hasDetails = RuleDetails.hasDetails(rule);
+    final hasSubtitle = hasDetails || limits.isNotEmpty;
+    final delete = IconButton(
+      tooltip: l10n.deleteRule,
+      onPressed: onDelete,
+      icon: Icon(Icons.remove_circle_outline),
+    );
+    // like a three-line list item: icons beside the title, 12dp padding
     return ListTile(
       shape: borderAreaTileShape,
       contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+      titleAlignment: hasSubtitle ? ListTileTitleAlignment.top : null,
+      minVerticalPadding: hasSubtitle ? 12 : null,
       leading: _ActionIcon(action: rule.action),
       title: Text(ruleTitle(context, rule)),
-      subtitle: hasDetails || limits.isNotEmpty
+      subtitle: hasSubtitle
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -99,11 +108,10 @@ class _RuleTile extends StatelessWidget {
               ],
             )
           : null,
-      trailing: IconButton(
-        tooltip: l10n.deleteRule,
-        onPressed: onDelete,
-        icon: Icon(Icons.remove_circle_outline),
-      ),
+      trailing: hasSubtitle
+          // centers the icon, not its 48dp tap target, on the title
+          ? Transform.translate(offset: const Offset(0, -12), child: delete)
+          : delete,
       onTap: onEdit,
     );
   }
@@ -118,17 +126,20 @@ class _ActionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
     final label = actionLabel(l10n, action);
-    final (color, icon) = switch (action) {
-      RuleAction.allow => (colorScheme.primary, Icons.check_circle),
-      RuleAction.reject => (colorScheme.error, Icons.block),
-      RuleAction.ask => (colorScheme.tertiary, Icons.access_time),
+    final icon = switch (action) {
+      RuleAction.allow => Icons.check_circle,
+      RuleAction.reject => Icons.block,
+      RuleAction.ask => Icons.access_time,
     };
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
-      child: Icon(icon, color: color, semanticLabel: label),
+      child: Icon(
+        icon,
+        color: actionColors(Theme.of(context).colorScheme, action).color,
+        semanticLabel: label,
+      ),
     );
   }
 }

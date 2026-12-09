@@ -34,8 +34,8 @@ class OtherPartyName extends StatelessWidget {
   }
 }
 
-/// The conditions of [rule] that its title leaves out, one per line: its
-/// tags, its content and its other party.
+/// The conditions of [rule] that its title leaves out, one per row with the
+/// values in one column: its tags, its content and its other party.
 class RuleDetails extends StatelessWidget {
   final Rule rule;
 
@@ -50,41 +50,59 @@ class RuleDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
     final content = rule.content;
     final pubkey = rule.pubkey;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+
+    TableRow detail(String label, Widget value) => TableRow(
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: Text(
+            label,
+            style: TextStyle(color: colorScheme.onSurfaceVariant),
+          ),
+        ),
+        DefaultTextStyle.merge(
+          style: TextStyle(color: colorScheme.onSurface),
+          child: value,
+        ),
+      ],
+    );
+
+    return Table(
+      columnWidths: const {0: IntrinsicColumnWidth()},
+      defaultVerticalAlignment: TableCellVerticalAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
       children: [
         for (final tag in rule.tags)
-          _Detail(
-            label: l10n.ruleTag(tag.first),
-            value: TagValues(tag: tag),
-          ),
+          detail(l10n.ruleTag(tag.first), TagValues(tag: tag)),
         if (content != null)
-          _Detail(
-            label: l10n.content,
-            value: Text(
+          detail(
+            l10n.content,
+            Text(
               content.isEmpty ? l10n.ruleEmptyContent : content,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
         if (pubkey != null)
-          _Detail(
-            label: otherPartyLabel(l10n, rule.method),
-            value: OtherPartyName(pubkey: pubkey, userPubkey: userPubkey),
+          detail(
+            otherPartyLabel(l10n, rule.method),
+            OtherPartyName(pubkey: pubkey, userPubkey: userPubkey),
           ),
       ],
     );
   }
 }
 
-/// The values of [tag] after its name on one line, with the profile name of
-/// the pubkey of a `p` tag.
+/// The values of [tag] after its name on up to [maxLines] lines, with the
+/// profile name of the pubkey of a `p` tag.
 class TagValues extends StatelessWidget {
   final List<String> tag;
+  final int maxLines;
 
-  const TagValues({super.key, required this.tag});
+  const TagValues({super.key, required this.tag, this.maxLines = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -115,29 +133,6 @@ class TagValues extends StatelessWidget {
 
   static const _separator = '  ';
 
-  static Widget _line(TextSpan span) =>
-      Text.rich(span, maxLines: 1, overflow: TextOverflow.ellipsis);
-}
-
-class _Detail extends StatelessWidget {
-  final String label;
-  final Widget value;
-
-  const _Detail({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        Text(
-          label,
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-        ),
-        Flexible(child: value),
-      ],
-    );
-  }
+  Widget _line(TextSpan span) =>
+      Text.rich(span, maxLines: maxLines, overflow: TextOverflow.ellipsis);
 }

@@ -241,6 +241,7 @@ class _RuleDialogState extends State<RuleDialog> {
     final warning = _warning(l10n, edited);
     final endSummary = _endSummary(context, edited);
     final fullscreen = !isWideLayout(context);
+    final actionColor = actionColors(theme.colorScheme, _action);
 
     final margin = fullscreen ? 16.0 : 24.0;
     final padding = EdgeInsets.symmetric(horizontal: margin);
@@ -250,6 +251,11 @@ class _RuleDialogState extends State<RuleDialog> {
       start: margin,
       end: margin - 11,
     );
+    // a follow list has hundreds of tags to leave out at once
+    final groupsTags = rule.tags.length > 5;
+    final tagPadding = groupsTags
+        ? conditionPadding.copyWith(start: margin + 16)
+        : conditionPadding;
 
     final title = Column(
       mainAxisSize: MainAxisSize.min,
@@ -279,9 +285,14 @@ class _RuleDialogState extends State<RuleDialog> {
             ButtonSegment(value: RuleAction.ask, label: Text(l10n.ruleAsk)),
           ],
           selected: {_action},
+          // the check mark wraps the labels on a 360dp wide phone
           showSelectedIcon: false,
           onSelectionChanged: (selected) =>
               setState(() => _action = selected.single),
+          style: SegmentedButton.styleFrom(
+            selectedBackgroundColor: actionColor.color,
+            selectedForegroundColor: actionColor.onColor,
+          ),
         ),
       ),
       if (RuleDetails.hasDetails(rule) || kind != null) ...[
@@ -302,8 +313,7 @@ class _RuleDialogState extends State<RuleDialog> {
           title: Text(l10n.ruleKind),
           subtitle: Text(describeKind(context, kind)),
         ),
-      // a follow list has hundreds of tags to leave out at once
-      if (rule.tags.length > 3)
+      if (groupsTags)
         CheckboxListTile(
           contentPadding: conditionPadding,
           tristate: true,
@@ -317,14 +327,21 @@ class _RuleDialogState extends State<RuleDialog> {
             _keptTags.fillRange(0, _keptTags.length, keepsAll);
           }),
           title: Text(l10n.tags),
+          subtitle: Text(
+            l10n.ruleTagsKept(
+              _keptTags.where((kept) => kept).length,
+              _keptTags.length,
+            ),
+          ),
         ),
       for (final (i, tag) in rule.tags.indexed)
         CheckboxListTile(
-          contentPadding: conditionPadding,
+          contentPadding: tagPadding,
           value: _keptTags[i],
           onChanged: (value) => setState(() => _keptTags[i] = value!),
           title: Text(l10n.ruleTag(tag.first)),
-          subtitle: TagValues(tag: tag),
+          // whole, as the user decides on it, but a zap receipt's description holds a JSON event
+          subtitle: TagValues(tag: tag, maxLines: 6),
         ),
       if (content != null)
         CheckboxListTile(

@@ -177,6 +177,8 @@ class NostrKinds {
         return l10n.torrentComment;
       case 2022:
         return l10n.coinjoinPool;
+      case 3063:
+        return l10n.softwareAsset;
       case 4550:
         return l10n.communityPostApproval;
       case 7000:

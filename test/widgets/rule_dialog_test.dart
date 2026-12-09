@@ -1,4 +1,5 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
@@ -116,6 +117,27 @@ void main() {
       find.text(l10n.ruleEndRejects(forAnHour, titleOf(tester, rejected))),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the dialog shows the whole value of a tag', (tester) async {
+    const url =
+        'https://github.com/nogringo/nostr-mail-client/releases/download/'
+        'v1.4.0/app-arm64-v8a.apk';
+    await openDialog(
+      tester,
+      app: appWith([]),
+      rule: Rule(
+        method: 'sign_event',
+        kind: 3063,
+        tags: const [
+          ['url', url],
+        ],
+      ),
+      isNew: true,
+    );
+
+    final value = tester.renderObject<RenderParagraph>(find.text(url));
+    expect(value.didExceedMaxLines, isFalse);
   });
 
   testWidgets('the dialog counts the pending requests that the rule answers', (

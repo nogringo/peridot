@@ -914,6 +914,10 @@
   "@coinjoinPool": {
     "description": "Nostr event kind 2022"
   },
+  "softwareAsset": "Software asset",
+  "@softwareAsset": {
+    "description": "Nostr event kind 3063"
+  },
   "communityPostApproval": "Community post approval",
   "@communityPostApproval": {
     "description": "Nostr event kind 4550"
@@ -1942,6 +1946,18 @@
       "name": {
         "type": "String",
         "description": "The name of the tag, such as d"
+      }
+    }
+  },
+  "ruleTagsKept": "{kept} of {total}",
+  "@ruleTagsKept": {
+    "description": "How many of the tags of the event to sign a rule keeps as conditions, below the box that keeps or leaves them all",
+    "placeholders": {
+      "kept": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
       }
     }
   },

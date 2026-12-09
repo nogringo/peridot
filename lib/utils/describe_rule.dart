@@ -19,6 +19,22 @@ String actionLabel(AppLocalizations l10n, RuleAction action) =>
       RuleAction.ask => l10n.ruleAsk,
     };
 
+/// The color of [action] and the color to draw on it, as on its icon.
+({Color color, Color onColor}) actionColors(
+  ColorScheme colorScheme,
+  RuleAction action,
+) => switch (action) {
+  RuleAction.allow => (
+    color: colorScheme.primary,
+    onColor: colorScheme.onPrimary,
+  ),
+  RuleAction.reject => (color: colorScheme.error, onColor: colorScheme.onError),
+  RuleAction.ask => (
+    color: colorScheme.tertiary,
+    onColor: colorScheme.onTertiary,
+  ),
+};
+
 /// When a rule ends, such as `Dec 6 3:30 PM`.
 String formatRuleEnd(BuildContext context, DateTime date) {
   final locale = AppLocalizations.of(context)!.localeName;
