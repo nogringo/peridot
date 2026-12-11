@@ -280,7 +280,7 @@
   "walletRequest": "Lompakkopyyntö",
   "walletResponse": "Lompakon vastaus",
   "nostrConnectEvent": "Nostr Connect",
-  "blobsStoredOnMediaservers": "Mediapalvelimille tallennetut blobit",
+  "blossomAuthorization": "Blossom-valtuutus",
   "httpAuth": "HTTP-todennus",
   "categorizedPeopleList": "Luokiteltu henkilöluettelo",
   "categorizedBookmarkList": "Luokiteltu kirjanmerkkiluettelo",

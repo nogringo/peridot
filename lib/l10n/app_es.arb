@@ -280,7 +280,7 @@
   "walletRequest": "Solicitud de cartera",
   "walletResponse": "Respuesta de cartera",
   "nostrConnectEvent": "Nostr Connect",
-  "blobsStoredOnMediaservers": "Blobs almacenados en servidores de medios",
+  "blossomAuthorization": "Autorización Blossom",
   "httpAuth": "Autenticación HTTP",
   "categorizedPeopleList": "Lista de personas categorizadas",
   "categorizedBookmarkList": "Lista de marcadores categorizados",

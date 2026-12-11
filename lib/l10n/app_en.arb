@@ -1102,8 +1102,8 @@
   "@nostrConnectEvent": {
     "description": "Nostr event kind 24133"
   },
-  "blobsStoredOnMediaservers": "Blobs stored on mediaservers",
-  "@blobsStoredOnMediaservers": {
+  "blossomAuthorization": "Blossom authorization",
+  "@blossomAuthorization": {
     "description": "Nostr event kind 24242"
   },
   "httpAuth": "HTTP auth",

@@ -280,7 +280,7 @@
   "walletRequest": "Запрос к кошельку",
   "walletResponse": "Ответ кошелька",
   "nostrConnectEvent": "Nostr Connect",
-  "blobsStoredOnMediaservers": "Blobs, хранящиеся на медиасерверах",
+  "blossomAuthorization": "Авторизация Blossom",
   "httpAuth": "HTTP аутентификация",
   "categorizedPeopleList": "Категоризированный список людей",
   "categorizedBookmarkList": "Категоризированный список закладок",

@@ -280,7 +280,7 @@
   "walletRequest": "钱包请求",
   "walletResponse": "钱包响应",
   "nostrConnectEvent": "Nostr Connect",
-  "blobsStoredOnMediaservers": "存储在媒体服务器上的 Blobs",
+  "blossomAuthorization": "Blossom 授权",
   "httpAuth": "HTTP 认证",
   "categorizedPeopleList": "分类人物列表",
   "categorizedBookmarkList": "分类书签列表",

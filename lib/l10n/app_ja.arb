@@ -280,7 +280,7 @@
   "walletRequest": "ウォレットリクエスト",
   "walletResponse": "ウォレットレスポンス",
   "nostrConnectEvent": "Nostr Connect",
-  "blobsStoredOnMediaservers": "メディアサーバーに保存されたBlobs",
+  "blossomAuthorization": "Blossom認可",
   "httpAuth": "HTTP認証",
   "categorizedPeopleList": "カテゴリ分けされた人物リスト",
   "categorizedBookmarkList": "カテゴリ分けされたブックマークリスト",

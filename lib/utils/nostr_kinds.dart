@@ -266,7 +266,7 @@ class NostrKinds {
       case 24133:
         return l10n.nostrConnectEvent;
       case 24242:
-        return l10n.blobsStoredOnMediaservers;
+        return l10n.blossomAuthorization;
       case 27235:
         return l10n.httpAuth;
       case 30000:
