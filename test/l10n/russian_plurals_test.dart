@@ -11,6 +11,7 @@ void main() {
       l10n.removingFollowsCount,
       l10n.pendingRequestsCount,
       l10n.ruleAnswersPending,
+      l10n.rejectExpiredRequests,
     ]) {
       expect(describe(21), describe(1).replaceFirst('1', '21'));
     }

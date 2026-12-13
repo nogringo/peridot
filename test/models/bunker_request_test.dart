@@ -250,5 +250,102 @@ void main() {
         expect(BunkerRequest.fromJson(json).status, status);
       }
     });
+
+    group('expires', () {
+      final date = DateTime(2026, 12, 13, 13, 15);
+      final lifetime = BunkerRequest.nip46Lifetime;
+
+      test('once a NIP-46 app has waited its lifetime', () {
+        final request = bunkerRequest(id: 'r1', date: date);
+
+        expect(request.expiresAt, date.add(lifetime));
+        expect(
+          request.isExpiredAt(date.add(lifetime - Duration(seconds: 1))),
+          isFalse,
+        );
+        expect(request.isExpiredAt(date.add(lifetime)), isTrue);
+      });
+
+      test('only while pending', () {
+        for (final status in [
+          BunkerRequestStatus.blocked,
+          BunkerRequestStatus.processed,
+          BunkerRequestStatus.failed,
+        ]) {
+          final request = bunkerRequest(id: 'r1', date: date, status: status);
+          expect(request.expiresAt, isNull, reason: status.name);
+          expect(request.isExpiredAt(date.add(lifetime * 10)), isFalse);
+        }
+      });
+
+      test('never for a NIP-55 app, which cancels its requests', () {
+        final request = BunkerRequest(
+          originalRequest: AppRequest(
+            id: 'r1',
+            appId: 'android',
+            origin: const Nip55Origin(),
+            command: Nip46Commands.ping,
+            params: const [],
+          ),
+          date: date,
+        );
+
+        expect(request.expiresAt, isNull);
+        expect(request.isExpiredAt(date.add(lifetime * 10)), isFalse);
+      });
+    });
+  });
+
+  group('otherParty', () {
+    final pubkey = 'ab' * 32;
+
+    test('is the key an encryption or a decryption names', () {
+      for (final command in [
+        Nip46Commands.nip04Encrypt,
+        Nip46Commands.nip04Decrypt,
+        Nip46Commands.nip44Encrypt,
+        Nip46Commands.nip44Decrypt,
+      ]) {
+        final request = nip46Request(
+          id: 'r1',
+          command: command,
+          params: [pubkey, 'text'],
+        );
+        expect(request.otherParty, pubkey, reason: command.method);
+      }
+    });
+
+    test('is the key of an encryption that no longer keeps its text', () {
+      final request = nip46Request(
+        id: 'r1',
+        command: Nip46Commands.nip44Encrypt,
+        params: [pubkey, 'secret'],
+      ).withoutText();
+
+      expect(request.otherParty, pubkey);
+    });
+
+    test('is null for another method or a key that is not one', () {
+      expect(
+        nip46Request(
+          id: 'r1',
+          command: Nip46Commands.signEvent,
+          params: [pubkey, 'text'],
+        ).otherParty,
+        isNull,
+      );
+      expect(
+        nip46Request(
+          id: 'r1',
+          command: Nip46Commands.nip44Decrypt,
+          params: ['npub1nothex', 'text'],
+        ).otherParty,
+        isNull,
+      );
+      expect(
+        nip46Request(id: 'r1', command: Nip46Commands.nip44Decrypt).otherParty,
+        isNull,
+      );
+    });
   });
 }

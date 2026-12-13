@@ -7,7 +7,6 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
-import 'package:peridot/utils/describe_rule.dart';
 import 'package:peridot/utils/json_lines.dart';
 import 'package:peridot/utils/nostr_kinds.dart';
 import 'package:peridot/utils/rule_risk.dart';
@@ -186,19 +185,8 @@ class RequestController extends Controller {
     return eventIdOf(signed, pubkey: userPubkey);
   }
 
-  /// The other party of an encryption or a decryption, see [Rule.pubkey].
-  String? get otherParty => switch (request!.originalRequest) {
-    AppRequest(
-      command: Nip46Commands.nip04Encrypt ||
-          Nip46Commands.nip04Decrypt ||
-          Nip46Commands.nip44Encrypt ||
-          Nip46Commands.nip44Decrypt,
-      params: [final pubkey, _, ...],
-    )
-        when isHexKey(pubkey) =>
-      pubkey,
-    _ => null,
-  };
+  /// See [RequestOtherParty.otherParty].
+  String? get otherParty => request!.originalRequest.otherParty;
 
   bool get encrypts => switch (request!.originalRequest.command) {
     Nip46Commands.nip04Encrypt || Nip46Commands.nip44Encrypt => true,

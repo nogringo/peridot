@@ -2,6 +2,7 @@ import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -181,6 +182,125 @@ void main() {
     expect(find.text(l10n.today), findsOneWidget);
     expect(find.text('Alpha'), findsOneWidget);
     expect(find.byType(StatusIcon), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  Future<void> pumpRequests(WidgetTester tester, List<BunkerRequest> pending) =>
+      tester.pumpWidget(
+        testApp(
+          Scaffold(
+            body: RequestsView(
+              controller: HomeController(repository)..pendingRequests = pending,
+            ),
+          ),
+          repository: repository,
+        ),
+      );
+
+  final expiredIcon = find.byWidgetPredicate(
+    (widget) => widget is StatusIcon && widget.expired,
+  );
+
+  testWidgets('a pending request its app stopped waiting for shows expired', (
+    tester,
+  ) async {
+    await pumpRequests(tester, [
+      request(
+        'a',
+        status: BunkerRequestStatus.pending,
+        date: DateTime.now().subtract(BunkerRequest.nip46Lifetime),
+      ),
+    ]);
+
+    expect(expiredIcon, findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a pending request shows expired once it is, while shown', (
+    tester,
+  ) async {
+    const margin = Duration(seconds: 1);
+    await pumpRequests(tester, [
+      request(
+        'a',
+        status: BunkerRequestStatus.pending,
+        date: DateTime.now().subtract(BunkerRequest.nip46Lifetime - margin),
+      ),
+    ]);
+    expect(find.byType(StatusIcon), findsNothing);
+    expect(find.text(l10n.rejectExpiredRequests(1)), findsNothing);
+
+    // The tile reads the real time, which the fake timers of the test leave.
+    await tester.runAsync(() => Future<void>.delayed(margin * 1.2));
+    await tester.pump(margin * 1.2);
+    expect(expiredIcon, findsOneWidget);
+    expect(find.text(l10n.rejectExpiredRequests(1)), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('the expired requests are rejected at once, the others kept', (
+    tester,
+  ) async {
+    final expiredDate = DateTime.now().subtract(BunkerRequest.nip46Lifetime);
+    final rejected = <String>[];
+    final subscription = repository.bunker.blockedRequestsStream.listen(
+      (answered) => rejected.add(answered.request.id),
+    );
+    addTearDown(subscription.cancel);
+    await pumpRequests(tester, [
+      request('a', status: BunkerRequestStatus.pending, date: expiredDate),
+      request('b', status: BunkerRequestStatus.pending, date: expiredDate),
+      request('c', status: BunkerRequestStatus.pending),
+    ]);
+
+    await tester.tap(find.text(l10n.rejectExpiredRequests(2)));
+    await tester.pumpAndSettle();
+
+    expect(rejected, unorderedEquals(['a', 'b']));
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('without expired requests there is nothing to reject', (
+    tester,
+  ) async {
+    await pumpRequests(tester, [
+      request('a', status: BunkerRequestStatus.pending),
+    ]);
+
+    expect(find.byIcon(Icons.block), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a decryption names its other party', (tester) async {
+    await pumpRequests(tester, [
+      bunkerRequest(
+        id: 'a',
+        appPubkey: 'app1',
+        command: Nip46Commands.nip44Decrypt,
+        params: [otherUser, 'cipher'],
+      ),
+      bunkerRequest(
+        id: 'b',
+        appPubkey: 'app1',
+        command: Nip46Commands.nip44Encrypt,
+        params: [otherUser, 'text'],
+      ),
+      bunkerRequest(
+        id: 'c',
+        appPubkey: 'app1',
+        command: Nip46Commands.nip44Decrypt,
+        params: [user, 'cipher'],
+      ),
+    ]);
+
+    final permission = l10n.permission_nip44_decrypt;
+    final name = shortNpub(otherUser);
+    expect(find.text(l10n.permissionWith(permission, name)), findsOneWidget);
+    expect(
+      find.text(l10n.permissionFor(l10n.permission_nip44_encrypt, name)),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.permissionForYourself(permission)), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 }

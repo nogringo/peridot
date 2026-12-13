@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
 import 'package:peridot/bunker/bunker.dart';
+import 'package:peridot/utils/describe_rule.dart' show isHexKey;
 
 enum BunkerRequestStatus {
   pending,
@@ -36,7 +37,27 @@ extension RequestKey on AppRequest {
       .toString();
 }
 
+extension RequestOtherParty on AppRequest {
+  /// The other party of an encryption or a decryption, see [Rule.pubkey].
+  String? get otherParty => switch (this) {
+    AppRequest(
+      command: Nip46Commands.nip04Encrypt ||
+          Nip46Commands.nip04Decrypt ||
+          Nip46Commands.nip44Encrypt ||
+          Nip46Commands.nip44Decrypt,
+      params: [final pubkey, _, ...],
+    )
+        when isHexKey(pubkey) =>
+      pubkey,
+    _ => null,
+  };
+}
+
 class BunkerRequest {
+  /// How long a NIP-46 app is taken to wait for the answer to a request, see
+  /// [expiresAt]. NIP-46 sets no limit.
+  static const nip46Lifetime = Duration(minutes: 5);
+
   AppRequest originalRequest;
 
   String get key => originalRequest.key;
@@ -75,6 +96,19 @@ class BunkerRequest {
     this.signedId,
     this.error,
   }) : date = date ?? DateTime.now();
+
+  /// When the app of a pending request has probably stopped waiting for the
+  /// answer. Null for a NIP-55 app, which cancels a request it gave up.
+  DateTime? get expiresAt =>
+      status == BunkerRequestStatus.pending &&
+          originalRequest.origin is Nip46Origin
+      ? date.add(nip46Lifetime)
+      : null;
+
+  bool isExpiredAt(DateTime time) => switch (expiresAt) {
+    final expiresAt? => !time.isBefore(expiresAt),
+    null => false,
+  };
 
   /// [apps] find the app of a request saved before the log kept it.
   factory BunkerRequest.fromJson(

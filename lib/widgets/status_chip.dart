@@ -5,10 +5,16 @@ import 'package:peridot/models/bunker_request.dart';
 (String, Color, IconData) _statusLook(
   BuildContext context,
   BunkerRequestStatus status,
+  bool expired,
 ) {
   final l10n = AppLocalizations.of(context)!;
   final colorScheme = Theme.of(context).colorScheme;
   return switch (status) {
+    BunkerRequestStatus.pending when expired => (
+      l10n.expired,
+      colorScheme.onSurfaceVariant,
+      Icons.timer_off_outlined,
+    ),
     BunkerRequestStatus.pending => (
       l10n.pending,
       colorScheme.tertiary,
@@ -35,11 +41,14 @@ import 'package:peridot/models/bunker_request.dart';
 class StatusChip extends StatelessWidget {
   final BunkerRequestStatus status;
 
-  const StatusChip({super.key, required this.status});
+  /// Shows a pending request as expired, see [BunkerRequest.isExpiredAt].
+  final bool expired;
+
+  const StatusChip({super.key, required this.status, this.expired = false});
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon) = _statusLook(context, status);
+    final (label, color, icon) = _statusLook(context, status, expired);
     return Chip(
       avatar: Icon(icon, size: 16, color: color),
       label: Text(label, style: TextStyle(color: color)),
@@ -53,11 +62,14 @@ class StatusChip extends StatelessWidget {
 class StatusIcon extends StatelessWidget {
   final BunkerRequestStatus status;
 
-  const StatusIcon({super.key, required this.status});
+  /// See [StatusChip.expired].
+  final bool expired;
+
+  const StatusIcon({super.key, required this.status, this.expired = false});
 
   @override
   Widget build(BuildContext context) {
-    final (label, color, icon) = _statusLook(context, status);
+    final (label, color, icon) = _statusLook(context, status, expired);
     return Tooltip(
       message: label,
       excludeFromSemantics: true,

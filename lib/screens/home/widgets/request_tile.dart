@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/models/bunker_request.dart';
-import 'package:peridot/utils/translate_permission.dart';
 import 'package:peridot/widgets/app_avatar.dart';
 import 'package:peridot/widgets/request_date.dart';
+import 'package:peridot/widgets/request_label.dart';
 import 'package:peridot/widgets/request_menu.dart';
 import 'package:peridot/widgets/status_chip.dart';
 
@@ -45,19 +45,21 @@ class RequestTile extends StatelessWidget {
             RequestTime(date: request.date),
           ],
         ),
-        subtitle: Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Text(
-                translatePermission(
-                  context,
-                  request.originalRequest.commandString,
+        subtitle: ExpiryBuilder.single(
+          request: request,
+          builder: (context, expired) => Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: RequestLabel(
+                  request: request.originalRequest,
+                  userPubkey: app.userPubkey,
                 ),
               ),
-            ),
-            if (showsStatus) StatusIcon(status: request.status),
-          ],
+              if (showsStatus || expired)
+                StatusIcon(status: request.status, expired: expired),
+            ],
+          ),
         ),
         onTap: onTap,
       ),

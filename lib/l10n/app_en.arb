@@ -1521,6 +1521,44 @@
       }
     }
   },
+  "permissionFor": "{permission} for {name}",
+  "@permissionFor": {
+    "description": "An encryption in a list of requests, with the person the text is for",
+    "placeholders": {
+      "permission": {
+        "type": "String",
+        "description": "The name of the permission, such as Decrypt (NIP-44)"
+      },
+      "name": {
+        "type": "String",
+        "description": "The profile name or the short npub of the other party"
+      }
+    }
+  },
+  "permissionWith": "{permission} with {name}",
+  "@permissionWith": {
+    "description": "A decryption in a list of requests, with the person the text was sent to or received from",
+    "placeholders": {
+      "permission": {
+        "type": "String",
+        "description": "The name of the permission, such as Decrypt (NIP-44)"
+      },
+      "name": {
+        "type": "String",
+        "description": "The profile name or the short npub of the other party"
+      }
+    }
+  },
+  "permissionForYourself": "{permission} for yourself",
+  "@permissionForYourself": {
+    "description": "An encryption or a decryption in a list of requests, when the other party is the account itself",
+    "placeholders": {
+      "permission": {
+        "type": "String",
+        "description": "The name of the permission, such as Decrypt (NIP-44)"
+      }
+    }
+  },
   "kindWithNumber": "{description} (kind {kind})",
   "@kindWithNumber": {
     "description": "An event kind with its number, such as Reaction (kind 7)",
@@ -2563,6 +2601,30 @@
   "failed": "Failed",
   "@failed": {
     "description": "Status label for a request that was allowed but that Peridot could not run"
+  },
+  "expired": "Expired",
+  "@expired": {
+    "description": "Status label for a pending request old enough that its app has probably stopped waiting for the answer"
+  },
+  "requestExpiredMessage": "{appName} has probably stopped waiting for the answer",
+  "@requestExpiredMessage": {
+    "description": "Why a pending request is expired, under the date it came",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "The name of the app"
+      }
+    }
+  },
+  "rejectExpiredRequests": "{count, plural, =1{Reject the expired request} other{Reject the {count} expired requests}}",
+  "@rejectExpiredRequests": {
+    "description": "Button above the pending requests that rejects those their apps have probably stopped waiting for",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "How many pending requests expired"
+      }
+    }
   },
   "requestError": "Error",
   "@requestError": {

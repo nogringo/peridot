@@ -250,48 +250,57 @@ class _Summary extends StatelessWidget {
       theme.textTheme.bodyLarge?.copyWith(color: secondaryColor),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: Text(
-                translatePermission(context, method),
-                style: theme.textTheme.headlineSmall,
+    final dateStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: secondaryColor,
+    );
+
+    return ExpiryBuilder.single(
+      request: request,
+      builder: (context, expired) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: Text(
+                  translatePermission(context, method),
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+              if (!controller.isRequestPending || expired)
+                StatusChip(status: request.status, expired: expired),
+            ],
+          ),
+          if (description != null) ...[SizedBox(height: 4), description],
+          SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ReceivedDate(date: request.date, style: dateStyle),
+          ),
+          if (expired && app != null)
+            Text(
+              l10n.requestExpiredMessage(app.name ?? l10n.unnamedApp),
+              style: dateStyle,
+            ),
+          if (app != null) ...[
+            SizedBox(height: 16),
+            BorderAreaView(
+              child: Column(
+                children: [
+                  _PartyTile(pubkey: app.userPubkey, role: l10n.account),
+                  // the description already says when it is the account itself
+                  if (otherParty != null && otherParty != app.userPubkey)
+                    _PartyTile(
+                      pubkey: otherParty,
+                      role: otherPartyLabel(l10n, method),
+                    ),
+                ],
               ),
             ),
-            if (!controller.isRequestPending)
-              StatusChip(status: request.status),
           ],
-        ),
-        if (description != null) ...[SizedBox(height: 4), description],
-        SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: ReceivedDate(
-            date: request.date,
-            style: theme.textTheme.bodyMedium?.copyWith(color: secondaryColor),
-          ),
-        ),
-        if (app != null) ...[
-          SizedBox(height: 16),
-          BorderAreaView(
-            child: Column(
-              children: [
-                _PartyTile(pubkey: app.userPubkey, role: l10n.account),
-                // the description already says when it is the account itself
-                if (otherParty != null && otherParty != app.userPubkey)
-                  _PartyTile(
-                    pubkey: otherParty,
-                    role: otherPartyLabel(l10n, method),
-                  ),
-              ],
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 

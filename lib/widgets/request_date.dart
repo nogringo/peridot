@@ -69,6 +69,77 @@ class RequestTime extends StatelessWidget {
   }
 }
 
+/// Builds with the [requests] that expired, see [BunkerRequest.isExpiredAt],
+/// and again each time another one does.
+class ExpiryBuilder extends StatefulWidget {
+  final List<BunkerRequest> requests;
+  final Widget Function(BuildContext context, List<BunkerRequest> expired)
+  builder;
+
+  const ExpiryBuilder({
+    super.key,
+    required this.requests,
+    required this.builder,
+  });
+
+  /// Builds with whether [request] expired.
+  ExpiryBuilder.single({
+    super.key,
+    required BunkerRequest request,
+    required Widget Function(BuildContext context, bool expired) builder,
+  }) : requests = [request],
+       builder = ((context, expired) => builder(context, expired.isNotEmpty));
+
+  @override
+  State<ExpiryBuilder> createState() => _ExpiryBuilderState();
+}
+
+class _ExpiryBuilderState extends State<ExpiryBuilder> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleExpiry();
+  }
+
+  @override
+  void didUpdateWidget(ExpiryBuilder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _scheduleExpiry();
+  }
+
+  void _scheduleExpiry() {
+    _timer?.cancel();
+    _timer = null;
+    final now = DateTime.now();
+    DateTime? next;
+    for (final request in widget.requests) {
+      final expiresAt = request.expiresAt;
+      if (expiresAt == null || !expiresAt.isAfter(now)) continue;
+      if (next == null || expiresAt.isBefore(next)) next = expiresAt;
+    }
+    if (next == null) return;
+    // rescheduled in case a browser fires the timer a little early
+    _timer = Timer(next.difference(now), () => setState(_scheduleExpiry));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return widget.builder(context, [
+      for (final request in widget.requests)
+        if (request.isExpiredAt(now)) request,
+    ]);
+  }
+}
+
 /// When a request came, such as `Received 5 min ago` with the full date in a
 /// tooltip, kept up to date while shown.
 class ReceivedDate extends StatefulWidget {

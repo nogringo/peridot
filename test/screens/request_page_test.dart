@@ -268,6 +268,32 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a pending request its app stopped waiting for says so', (
+    tester,
+  ) async {
+    await pumpRequest(
+      tester,
+      bunkerRequest(
+        id: 'req1',
+        appPubkey: alpha,
+        date: DateTime.now().subtract(BunkerRequest.nip46Lifetime),
+      ),
+    );
+
+    expect(find.text(l10n.expired), findsOneWidget);
+    expect(find.text(l10n.requestExpiredMessage('Alpha')), findsOneWidget);
+    expect(find.text(l10n.allow), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a recent pending request shows no status', (tester) async {
+    await pumpRequest(tester, bunkerRequest(id: 'req1', appPubkey: alpha));
+
+    expect(find.text(l10n.expired), findsNothing);
+    expect(find.text(l10n.pending), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('an encrypted text is no longer there once answered', (
     tester,
   ) async {
