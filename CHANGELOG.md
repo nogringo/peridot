@@ -2,6 +2,22 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions up to 1.7.0 are on the [releases page](https://github.com/nogringo/peridot/releases).
 
+## [1.9.0] - 2026-12-14
+
+### Added
+
+- **Expired requests**: a request from an app on another device that is still pending after 5 minutes shows as expired, in the lists and on its page, since the app has probably stopped waiting. A button at the top of the requests rejects them all at once.
+- The lists name the other party of an encryption or a decryption, such as "Decrypt (NIP-44) with Alice".
+
+### Changed
+
+- The conditions of a rule line up in two columns, in the list and in the editor. The editor shows the whole value of a tag, on up to 6 lines, and fills the chosen action with its color.
+- The themed icon on Android shows the facets of the gem instead of a flat ring.
+
+### Fixed
+
+- Kind 24242 showed as "Blobs stored on mediaservers" instead of "Blossom authorization", and kind 3063 (a software asset) as "Event kind 3063".
+
 ## [1.8.0] - 2026-12-07
 
 ### Added
@@ -30,4 +46,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Peridot now asks you before a new app replaces your mute list, the relays where you receive your messages, your nutzap settings or your Cashu wallet. These were allowed when the app asked for them as it connected. Apps that are already connected keep their rules, so review them.
 
+[1.9.0]: https://github.com/nogringo/peridot/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/nogringo/peridot/compare/v1.7.0...v1.8.0
