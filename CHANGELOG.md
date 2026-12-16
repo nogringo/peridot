@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions up to 1.7.0 are on the [releases page](https://github.com/nogringo/peridot/releases).
 
+## [Unreleased]
+
+### Fixed
+
+- An app you were adding, with a `nostrconnect://` link or a bunker url, got an error for each request it sent before you finished, so its login failed even though you refused nothing. Its requests now wait until you finish, then your rules answer them.
+
 ## [1.9.0] - 2026-12-14
 
 ### Added

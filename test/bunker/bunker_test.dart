@@ -460,12 +460,18 @@ void main() {
     await Future.wait([runApp(), runBunker()]);
   });
 
-  test("A request of an app not enabled gets an error", () async {
+  test("A request of an app being added waits until it is enabled", () async {
     final userKeyPair = Bip340.generateKeyPair();
 
     final bunker = createBunker();
     bunker.addPrivateKey(userKeyPair.privateKey);
     bunker.start();
+    final received = <AppRequest>[];
+    bunker.receivedRequestsStream.listen(received.add);
+    final blocked = <AnsweredRequest>[];
+    bunker.blockedRequestsStream.listen(blocked.add);
+    final pending = <AppRequest>[];
+    bunker.pendingRequestsStream.listen(pending.add);
 
     final clientSideGeneratedNostrConnect = bunkers.createNostrConnect(
       relays: rawRelays(),
@@ -480,6 +486,7 @@ void main() {
           clientSideGeneratedNostrConnect.nostrConnectURL,
         ),
         userPubkey: userKeyPair.publicKey,
+        rules: allowEverythingRules,
       );
     }
 
@@ -495,16 +502,47 @@ void main() {
         recipientPubkey: signer.publicKey,
       );
 
-      await expectLater(
-        signer.decryptNip44(
-          ciphertext: encryptedMessage,
-          senderPubkey: recipientSigner.publicKey,
-        ),
-        throwsA(isA<SignerRequestRejectedException>()),
+      var answered = false;
+      final decrypted = signer.decryptNip44(
+        ciphertext: encryptedMessage,
+        senderPubkey: recipientSigner.publicKey,
       );
+      unawaited(
+        decrypted.then(
+          (_) => answered = true,
+          onError: (Object _) => answered = true,
+        ),
+      );
+      await waitUntil(
+        () => received.any(
+          (request) => request.command == Nip46Commands.nip44Decrypt,
+        ),
+        "The bunker never received the decryption",
+      );
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(answered, isFalse);
+      expect(blocked, isEmpty);
+      expect(pending, isEmpty);
+
+      bunker.enableApp(bunker.apps.single);
+      expect(await decrypted, equals(clearMessage));
     }
 
     await Future.wait([runApp(), runBunker()]);
+  });
+
+  test("A request of a disabled app gets an error", () async {
+    final (:bunker, :app, :appPrivateKey) = await startBunkerWithApp(
+      isEnabled: false,
+    );
+
+    final response = await sendRawNip46Request(
+      appPrivateKey: appPrivateKey,
+      bunkerPubkey: app.nip46.bunkerPubkey,
+      method: "ping",
+      params: [],
+    );
+    expect(response?["error"], isNotNull);
   });
 
   test("Test all bunker commands", () async {
@@ -1374,9 +1412,13 @@ void main() {
     expect(clientSigner.publicKey, equals(userKeyPair.publicKey));
     expect(connectedApp?.isEnabled, isFalse);
 
+    // only the first get_public_key is answered before the app is enabled
     await expectLater(
-      bunkers.createSigner(connection),
-      throwsA(isA<SignerRequestRejectedException>()),
+      bunkers.createSigner(
+        connection,
+        timeout: const Duration(milliseconds: 500),
+      ),
+      throwsA(isA<SignerRequestFailedException>()),
     );
   });
 

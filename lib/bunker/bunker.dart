@@ -49,6 +49,9 @@ class Bunker {
   // the id of the connected apps that get the user pubkey once, even before being enabled, so their login completes
   final Set<String> _awaitingPublicKey = {};
 
+  // the requests of the apps being added, by id: they wait for the user to enable the app, rather than get the error of a disabled app
+  final Map<String, List<AppRequest>> _awaitingEnabling = {};
+
   bool _disposed = false;
 
   /// When the rules with a quota allowed a request, by [App.id]. Each rule
@@ -324,6 +327,7 @@ class Bunker {
     if (index == -1) return;
     _apps.removeAt(index);
     _awaitingPublicKey.remove(app.id);
+    _awaitingEnabling.remove(app.id);
     _ruleUses.remove(app.id);
 
     if (app.connection case Nip46Connection(:final bunkerPubkey)
@@ -351,9 +355,16 @@ class Bunker {
     final index = _indexOf(app);
     if (index == -1) return;
 
-    _apps[index] = edit(_apps[index]);
+    final edited = _apps[index] = edit(_apps[index]);
     _nip46.refresh();
     _changed();
+    if (edited.isEnabled) _answerAwaitingEnabling(edited);
+  }
+
+  void _answerAwaitingEnabling(App app) {
+    for (final request in _awaitingEnabling.remove(app.id) ?? const []) {
+      unawaited(_answerOrWait(request, app));
+    }
   }
 
   /// Listens to the requests of [apps], or listens again if already started.
@@ -373,6 +384,14 @@ class Bunker {
       return;
     }
 
+    if (_awaitingEnabling[app.id] case final waiting? when !app.isEnabled) {
+      waiting.add(request);
+      return;
+    }
+    await _answerOrWait(request, app);
+  }
+
+  Future<void> _answerOrWait(AppRequest request, App app) async {
     if (!await _answerAsDecided(request, app)) {
       _emit(_pendingRequestsController, request);
     }
@@ -713,7 +732,9 @@ class Bunker {
   /// response. The app gets [rules] and those of every new app, such as
   /// `ping`: show the [NostrConnectUrl.requestedPermissions] to the user and
   /// pass the accepted ones, see [Rule.fromPermission]. Its requests are
-  /// answered while the bunker is started.
+  /// answered while the bunker is started. Until the app is enabled, they
+  /// wait, except those that need no permission, such as its first
+  /// `get_public_key`.
   Future<App> connectApp({
     required String userPubkey,
     required NostrConnectUrl nostrConnect,
@@ -743,6 +764,7 @@ class Bunker {
     ).withMissingRules(_newAppRules);
     _apps.add(app);
     _awaitingPublicKey.add(app.id);
+    if (!enableApp) _awaitingEnabling[app.id] = [];
     // Opened before the connect response, so the first request of the app is not missed
     _nip46.refresh();
     _changed();
@@ -779,7 +801,9 @@ class Bunker {
   /// Returns a bunker url for [userPubkey]. The first app that connects with
   /// it is added to [apps] and given to [onConnected]. Until then, the url can
   /// be revoked with [cancelBunkerUrl]. The requests of the app are answered
-  /// while the bunker is started.
+  /// while the bunker is started. Until the app is enabled, they wait,
+  /// except those that need no permission, such as its first
+  /// `get_public_key`.
   String getBunkerUrl({
     required String userPubkey,
     String? appName,
@@ -812,6 +836,7 @@ class Bunker {
         _privateKeys[bunkerPubkey] = bunkerPrivateKey;
         _apps.add(app);
         _awaitingPublicKey.add(app.id);
+        if (!enableApp) _awaitingEnabling[app.id] = [];
         _nip46.refresh();
         _changed();
         return app;
