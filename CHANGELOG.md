@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions up to 1.7.0 are on the [releases page](https://github.com/nogringo/peridot/releases).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-17
 
 ### Changed
 
@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - An app you were adding, with a `nostrconnect://` link or a bunker url, got an error for each request it sent before you finished, so its login failed even though you refused nothing. Its requests now wait until you finish, then your rules answer them.
+- An app added with a `bunker://` link reached the last step with no name, no logo and only "Get public key". Peridot now fills in the name, picture and permissions the app sends, with the risky ones set to ask, as for a `nostrconnect://` link.
 
 ## [1.9.0] - 2026-12-14
 
@@ -56,5 +57,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Peridot now asks you before a new app replaces your mute list, the relays where you receive your messages, your nutzap settings or your Cashu wallet. These were allowed when the app asked for them as it connected. Apps that are already connected keep their rules, so review them.
 
+[1.10.0]: https://github.com/nogringo/peridot/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/nogringo/peridot/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/nogringo/peridot/compare/v1.7.0...v1.8.0
