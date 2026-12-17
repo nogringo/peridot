@@ -180,6 +180,10 @@
   "@defaultBunkerRelays": {
     "description": "Label for default bunker relays section"
   },
+  "defaultBunkerRelaysDescription": "Relays put into each new bunker:// link. Apps already connected keep their own.",
+  "@defaultBunkerRelaysDescription": {
+    "description": "Under the title of the default bunker relays section"
+  },
   "addRelay": "Add a relay",
   "@addRelay": {
     "description": "Label of the relay field and tooltip of its add button"
@@ -345,9 +349,9 @@
     "description": "Button text to add a new account"
   },
 
-  "removeRelay": "Remove Relay",
+  "removeRelay": "Remove relay",
   "@removeRelay": {
-    "description": "Dialog title for removing a relay"
+    "description": "Tooltip of the remove button of a relay, and title of the dialog that confirms it"
   },
   "removeRelayConfirm": "Are you sure you want to remove this relay?\n{relay}",
   "@removeRelayConfirm": {
@@ -363,17 +367,9 @@
   "@relayRemoved": {
     "description": "Toast message when relay is removed"
   },
-  "cannotRemoveLastRelay": "Cannot Remove Last Relay",
-  "@cannotRemoveLastRelay": {
-    "description": "Dialog title when trying to remove the last relay"
-  },
-  "cannotRemoveLastRelayMessage": "You must have at least one relay. Please add another relay before removing this one.",
-  "@cannotRemoveLastRelayMessage": {
-    "description": "Message explaining why the last relay cannot be removed"
-  },
-  "ok": "OK",
-  "@ok": {
-    "description": "OK button text"
+  "addRelayBeforeRemoving": "Add another relay before removing this one",
+  "@addRelayBeforeRemoving": {
+    "description": "Tooltip of the disabled remove button of the only relay left"
   },
 
   "systemSettings": "System Settings",

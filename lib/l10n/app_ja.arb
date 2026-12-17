@@ -46,6 +46,7 @@
   
   "loggedAccounts": "ログイン済みアカウント",
   "defaultBunkerRelays": "デフォルト Bunker リレー",
+  "defaultBunkerRelaysDescription": "新しい bunker:// リンクに入れるリレーです。接続済みのアプリは今のリレーをそのまま使います。",
   "addRelay": "リレーを追加",
   
   "enterPrivateKey": "秘密鍵（nsecまたはhex）を入力してください",
@@ -96,9 +97,7 @@
   "removeRelay": "リレーを削除",
   "removeRelayConfirm": "このリレーを削除してもよろしいですか？\n{relay}",
   "relayRemoved": "リレーを削除しました",
-  "cannotRemoveLastRelay": "最後のリレーは削除できません",
-  "cannotRemoveLastRelayMessage": "少なくとも1つのリレーが必要です。このリレーを削除する前に別のリレーを追加してください。",
-  "ok": "OK",
+  "addRelayBeforeRemoving": "このリレーを削除する前に別のリレーを追加してください",
 
   "systemSettings": "システム設定",
   "startOnSystemStartup": "システム起動時に開始",

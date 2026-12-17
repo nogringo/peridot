@@ -46,6 +46,7 @@
   
   "loggedAccounts": "Kirjautuneet tilit",
   "defaultBunkerRelays": "Bunkerin oletusreleet",
+  "defaultBunkerRelaysDescription": "Releet, jotka lisätään jokaiseen uuteen bunker://-linkkiin. Jo yhdistetyt sovellukset pitävät omansa.",
   "addRelay": "Lisää rele",
   
   "enterPrivateKey": "Anna yksityinen avaimesi (nsec tai hex)",
@@ -96,9 +97,7 @@
   "removeRelay": "Poista rele",
   "removeRelayConfirm": "Haluatko varmasti poistaa tämän releen?\n{relay}",
   "relayRemoved": "Rele poistettu",
-  "cannotRemoveLastRelay": "Viimeistä relettä ei voi poistaa",
-  "cannotRemoveLastRelayMessage": "Tarvitset vähintään yhden releen. Lisää toinen rele ennen kuin poistat tämän.",
-  "ok": "OK",
+  "addRelayBeforeRemoving": "Lisää toinen rele ennen kuin poistat tämän",
 
   "systemSettings": "Järjestelmäasetukset",
   "startOnSystemStartup": "Käynnistä järjestelmän mukana",

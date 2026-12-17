@@ -45,7 +45,8 @@
   "permissionCount": "{count, plural, =0{sin permisos} =1{1 permiso} other{{count} permisos}}",
   
   "loggedAccounts": "Cuentas conectadas",
-  "defaultBunkerRelays": "Relés Bunker predeterminados",
+  "defaultBunkerRelays": "Relés bunker predeterminados",
+  "defaultBunkerRelaysDescription": "Relés que se incluyen en cada nuevo enlace bunker://. Las aplicaciones ya conectadas conservan los suyos.",
   "addRelay": "Añadir relé",
   
   "enterPrivateKey": "Ingresa tu clave privada (nsec o hex)",
@@ -93,12 +94,10 @@
   "copyNpub": "Copiar npub",
   "addAnAccount": "Añadir una cuenta",
 
-  "removeRelay": "Eliminar Relé",
+  "removeRelay": "Eliminar relé",
   "removeRelayConfirm": "¿Estás seguro de que quieres eliminar este relé?\n{relay}",
   "relayRemoved": "Relé eliminado",
-  "cannotRemoveLastRelay": "No se puede eliminar el último relé",
-  "cannotRemoveLastRelayMessage": "Debes tener al menos un relé. Por favor, añade otro relé antes de eliminar este.",
-  "ok": "OK",
+  "addRelayBeforeRemoving": "Añade otro relé antes de eliminar este",
 
   "systemSettings": "Configuración del sistema",
   "startOnSystemStartup": "Iniciar con el sistema",

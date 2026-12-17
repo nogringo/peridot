@@ -11,39 +11,43 @@ class DefaultBunkerRelaysView extends StatelessWidget {
   Widget build(BuildContext context) {
     final repository = Repository.of(context);
     final l10n = AppLocalizations.of(context)!;
+    final textTheme = Theme.of(context).textTheme;
 
     return BorderAreaView(
       padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.defaultBunkerRelays,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          ListenableBuilder(
-            listenable: SettingsController.to,
-            builder: (context, _) {
-              return Column(
-                children: repository.bunker.defaultBunkerRelays.map((relay) {
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(relay),
-                    trailing: IconButton(
-                      tooltip: l10n.removeRelay,
-                      onPressed: () => _confirmRemoveRelay(context, relay),
-                      icon: Icon(Icons.close),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-          SizedBox(height: 8),
-          ListenableBuilder(
-            listenable: SettingsController.to,
-            builder: (context, _) {
-              return TextField(
+      child: ListenableBuilder(
+        listenable: SettingsController.to,
+        builder: (context, _) {
+          final relays = repository.bunker.defaultBunkerRelays;
+          final canRemove = relays.length > 1;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.defaultBunkerRelays, style: textTheme.titleLarge),
+              SizedBox(height: 8),
+              Text(l10n.defaultBunkerRelaysDescription),
+              SizedBox(height: 8),
+              for (final relay in relays)
+                // Not a ListTile: its height ignores the button's tap target.
+                ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: 40),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(relay, style: textTheme.bodyLarge)),
+                      IconButton(
+                        tooltip: canRemove
+                            ? l10n.removeRelay
+                            : l10n.addRelayBeforeRemoving,
+                        onPressed: canRemove
+                            ? () => _confirmRemoveRelay(context, relay)
+                            : null,
+                        icon: Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                ),
+              SizedBox(height: 8),
+              TextField(
                 controller: SettingsController.to.newRelayFieldController,
                 decoration: InputDecoration(
                   labelText: l10n.addRelay,
@@ -62,10 +66,10 @@ class DefaultBunkerRelaysView extends StatelessWidget {
                 onChanged: (_) => SettingsController.to.clearNewRelayError(),
                 onSubmitted: (_) =>
                     SettingsController.to.addDefaultBunkerRelay(context),
-              );
-            },
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -73,24 +77,6 @@ class DefaultBunkerRelaysView extends StatelessWidget {
   void _confirmRemoveRelay(BuildContext context, String relay) async {
     final l10n = AppLocalizations.of(context)!;
     final repository = Repository.of(context);
-
-    // Check if this is the last relay
-    if (repository.bunker.defaultBunkerRelays.length <= 1) {
-      await showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l10n.cannotRemoveLastRelay),
-          content: Text(l10n.cannotRemoveLastRelayMessage),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n.ok),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
 
     final confirmed = await showDialog<bool>(
       context: context,

@@ -46,6 +46,7 @@
   
   "loggedAccounts": "Учетные записи",
   "defaultBunkerRelays": "Реле Bunker по умолчанию",
+  "defaultBunkerRelaysDescription": "Реле, которые добавляются в каждую новую ссылку bunker://. Уже подключенные приложения сохраняют свои.",
   "addRelay": "Добавить реле",
   
   "enterPrivateKey": "Введите ваш приватный ключ (nsec или hex)",
@@ -96,9 +97,7 @@
   "removeRelay": "Удалить реле",
   "removeRelayConfirm": "Вы уверены, что хотите удалить это реле?\n{relay}",
   "relayRemoved": "Реле удалено",
-  "cannotRemoveLastRelay": "Невозможно удалить последнее реле",
-  "cannotRemoveLastRelayMessage": "У вас должно быть хотя бы одно реле. Пожалуйста, добавьте другое реле перед удалением этого.",
-  "ok": "OK",
+  "addRelayBeforeRemoving": "Добавьте другое реле, прежде чем удалять это",
 
   "systemSettings": "Системные настройки",
   "startOnSystemStartup": "Запуск при старте системы",

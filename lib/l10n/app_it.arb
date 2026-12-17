@@ -46,6 +46,7 @@
 
   "loggedAccounts": "Account connessi",
   "defaultBunkerRelays": "Relay bunker predefiniti",
+  "defaultBunkerRelaysDescription": "Relay inseriti in ogni nuovo link bunker://. Le app già connesse mantengono i propri.",
   "addRelay": "Aggiungi un relay",
 
   "enterPrivateKey": "Inserisci la tua chiave privata (nsec o hex)",
@@ -96,9 +97,7 @@
   "removeRelay": "Rimuovi relay",
   "removeRelayConfirm": "Vuoi davvero rimuovere questo relay?\n{relay}",
   "relayRemoved": "Relay rimosso",
-  "cannotRemoveLastRelay": "Impossibile rimuovere l'ultimo relay",
-  "cannotRemoveLastRelayMessage": "Devi avere almeno un relay. Aggiungine un altro prima di rimuovere questo.",
-  "ok": "OK",
+  "addRelayBeforeRemoving": "Aggiungi un altro relay prima di rimuovere questo",
 
   "systemSettings": "Impostazioni di sistema",
   "startOnSystemStartup": "Avvia con il sistema",
