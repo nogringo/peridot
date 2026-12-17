@@ -47,7 +47,6 @@
   "loggedAccounts": "Comptes connectés",
   "defaultBunkerRelays": "Relais Bunker par défaut",
   "addRelay": "Ajouter un relais",
-  "enterRelayUrl": "Entrez l'URL du relais",
   
   "enterPrivateKey": "Entrez votre clé privée (nsec ou hex)",
   "accountAddedSuccessfully": "Compte ajouté avec succès",
@@ -410,9 +409,8 @@
   "permissionNotifications": "Notifications de permissions",
   "permissionNotificationsDescription": "Notifications pour les demandes de permissions",
   "appBrandName": "Peridot",
-  "relayUrlProtocolError": "L'URL du relais doit utiliser le protocole wss:// ou ws://",
-  "invalidRelayUrlFormat": "Format d'URL de relais invalide",
-  "invalidRelayUrl": "URL de relais invalide",
+  "notARelayAddress": "Ce n'est pas une adresse de relais",
+  "relayAlreadyAdded": "Ce relais est déjà dans la liste",
 
   "sortByName": "Nom",
   "sortByLastUsed": "Dernière utilisation",

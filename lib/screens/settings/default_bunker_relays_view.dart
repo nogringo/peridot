@@ -40,22 +40,30 @@ class DefaultBunkerRelaysView extends StatelessWidget {
             },
           ),
           SizedBox(height: 8),
-          TextField(
-            controller: SettingsController.to.newRelayFieldController,
-            decoration: InputDecoration(
-              labelText: l10n.enterRelayUrl,
-              suffixIcon: IconButton(
-                tooltip: l10n.addRelay,
-                onPressed: () =>
+          ListenableBuilder(
+            listenable: SettingsController.to,
+            builder: (context, _) {
+              return TextField(
+                controller: SettingsController.to.newRelayFieldController,
+                decoration: InputDecoration(
+                  labelText: l10n.addRelay,
+                  hintText: 'wss://relay.example.com',
+                  errorText: SettingsController.to.newRelayError,
+                  suffixIcon: IconButton(
+                    tooltip: l10n.addRelay,
+                    onPressed: () =>
+                        SettingsController.to.addDefaultBunkerRelay(context),
+                    icon: Icon(Icons.add),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onChanged: (_) => SettingsController.to.clearNewRelayError(),
+                onSubmitted: (_) =>
                     SettingsController.to.addDefaultBunkerRelay(context),
-                icon: Icon(Icons.add),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            onSubmitted: (_) =>
-                SettingsController.to.addDefaultBunkerRelay(context),
+              );
+            },
           ),
         ],
       ),

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/services.dart';
+import 'package:dostr_core/dostr_core.dart' show RelayUrl;
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/utils/toast_utils.dart';
@@ -22,6 +23,7 @@ class SettingsController extends Controller {
   SettingsController(this.repository);
 
   final newRelayFieldController = TextEditingController();
+  String? newRelayError;
   bool isAutoStartEnabled = false;
 
   bool get supportsAutoStart =>
@@ -106,27 +108,31 @@ class SettingsController extends Controller {
     await repository.removeAccount(pubkey);
   }
 
+  void clearNewRelayError() {
+    if (newRelayError == null) return;
+    newRelayError = null;
+    update();
+  }
+
   Future<void> addDefaultBunkerRelay(BuildContext context) async {
-    final relay = newRelayFieldController.text.trim();
-    if (relay.isEmpty) return;
+    final input = newRelayFieldController.text;
+    if (input.trim().isEmpty) return;
 
     final l10n = AppLocalizations.of(context)!;
-    try {
-      final uri = Uri.parse(relay);
-      if (uri.scheme != 'wss' && uri.scheme != 'ws') {
-        showErrorToast(l10n.relayUrlProtocolError, context);
-        return;
-      }
-      if (!uri.hasAuthority) {
-        showErrorToast(l10n.invalidRelayUrlFormat, context);
-        return;
-      }
-    } catch (e) {
-      showErrorToast(l10n.invalidRelayUrl, context);
+    final relays = repository.bunker.defaultBunkerRelays;
+    final relay = RelayUrl.fromUserInput(input);
+    if (relay == null) {
+      newRelayError = l10n.notARelayAddress;
+      update();
+      return;
+    }
+    if (relays.any((r) => RelayUrl.tryParse(r) == relay)) {
+      newRelayError = l10n.relayAlreadyAdded;
+      update();
       return;
     }
 
-    repository.bunker.defaultBunkerRelays.add(relay);
+    relays.add(relay);
     newRelayFieldController.clear();
     update();
     await repository.saveBunkerState();

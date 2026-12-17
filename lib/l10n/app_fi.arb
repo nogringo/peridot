@@ -47,7 +47,6 @@
   "loggedAccounts": "Kirjautuneet tilit",
   "defaultBunkerRelays": "Bunkerin oletusreleet",
   "addRelay": "Lisää rele",
-  "enterRelayUrl": "Anna releen osoite",
   
   "enterPrivateKey": "Anna yksityinen avaimesi (nsec tai hex)",
   "accountAddedSuccessfully": "Tili lisätty",
@@ -410,9 +409,8 @@
   "permissionNotifications": "Käyttöoikeusilmoitukset",
   "permissionNotificationsDescription": "Ilmoitukset käyttöoikeuspyynnöistä",
   "appBrandName": "Peridot",
-  "relayUrlProtocolError": "Releen osoitteen on alettava wss:// tai ws://",
-  "invalidRelayUrlFormat": "Releen osoitteen muoto on virheellinen",
-  "invalidRelayUrl": "Virheellinen releen osoite",
+  "notARelayAddress": "Tämä ei ole releen osoite",
+  "relayAlreadyAdded": "Tämä rele on jo listalla",
 
   "sortByName": "Nimi",
   "sortByLastUsed": "Viimeksi käytetty",

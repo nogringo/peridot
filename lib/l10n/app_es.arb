@@ -47,7 +47,6 @@
   "loggedAccounts": "Cuentas conectadas",
   "defaultBunkerRelays": "Relés Bunker predeterminados",
   "addRelay": "Añadir relé",
-  "enterRelayUrl": "Ingresa la URL del relé",
   
   "enterPrivateKey": "Ingresa tu clave privada (nsec o hex)",
   "accountAddedSuccessfully": "Cuenta añadida exitosamente",
@@ -410,9 +409,8 @@
   "permissionNotifications": "Notificaciones de permisos",
   "permissionNotificationsDescription": "Notificaciones para solicitudes de permisos",
   "appBrandName": "Peridot",
-  "relayUrlProtocolError": "La URL del relay debe usar el protocolo wss:// o ws://",
-  "invalidRelayUrlFormat": "Formato de URL de relay inválido",
-  "invalidRelayUrl": "URL de relay inválida",
+  "notARelayAddress": "Esta no es una dirección de relé",
+  "relayAlreadyAdded": "Este relé ya está en la lista",
 
   "sortByName": "Nombre",
   "sortByLastUsed": "Último uso",

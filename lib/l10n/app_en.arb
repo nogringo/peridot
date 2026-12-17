@@ -180,13 +180,9 @@
   "@defaultBunkerRelays": {
     "description": "Label for default bunker relays section"
   },
-  "addRelay": "Add relay",
+  "addRelay": "Add a relay",
   "@addRelay": {
-    "description": "Button text to add a relay"
-  },
-  "enterRelayUrl": "Enter relay URL",
-  "@enterRelayUrl": {
-    "description": "Placeholder text for relay URL input"
+    "description": "Label of the relay field and tooltip of its add button"
   },
 
   "enterPrivateKey": "Enter your private key (nsec or hex)",
@@ -1775,19 +1771,14 @@
     "description": "Application brand name (not translated)"
   },
 
-  "relayUrlProtocolError": "Relay URL must use wss:// or ws:// protocol",
-  "@relayUrlProtocolError": {
-    "description": "Error message when relay URL uses wrong protocol"
+  "notARelayAddress": "This is not a relay address",
+  "@notARelayAddress": {
+    "description": "Error under the relay field when the text typed cannot be read as a relay address"
   },
 
-  "invalidRelayUrlFormat": "Invalid relay URL format",
-  "@invalidRelayUrlFormat": {
-    "description": "Error message when relay URL format is invalid"
-  },
-
-  "invalidRelayUrl": "Invalid relay URL",
-  "@invalidRelayUrl": {
-    "description": "Error message when relay URL is invalid"
+  "relayAlreadyAdded": "This relay is already in the list",
+  "@relayAlreadyAdded": {
+    "description": "Error under the relay field when the relay typed is already in the list"
   },
 
   "sortByName": "Name",

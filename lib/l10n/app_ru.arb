@@ -47,7 +47,6 @@
   "loggedAccounts": "Учетные записи",
   "defaultBunkerRelays": "Реле Bunker по умолчанию",
   "addRelay": "Добавить реле",
-  "enterRelayUrl": "Введите URL реле",
   
   "enterPrivateKey": "Введите ваш приватный ключ (nsec или hex)",
   "accountAddedSuccessfully": "Аккаунт успешно добавлен",
@@ -411,9 +410,8 @@
   "permissionNotifications": "Уведомления о разрешениях",
   "permissionNotificationsDescription": "Уведомления о запросах разрешений",
   "appBrandName": "Перидот",
-  "relayUrlProtocolError": "URL ретранслятора должен использовать протокол wss:// или ws://",
-  "invalidRelayUrlFormat": "Неверный формат URL ретранслятора",
-  "invalidRelayUrl": "Неверный URL ретранслятора",
+  "notARelayAddress": "Это не адрес реле",
+  "relayAlreadyAdded": "Это реле уже есть в списке",
 
   "sortByName": "Имя",
   "sortByLastUsed": "Последнее использование",
