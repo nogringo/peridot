@@ -803,11 +803,13 @@ class Bunker {
   /// be revoked with [cancelBunkerUrl]. The requests of the app are answered
   /// while the bunker is started. Until the app is enabled, they wait,
   /// except those that need no permission, such as its first
-  /// `get_public_key`.
+  /// `get_public_key`. The permissions the app asks for in its `connect`
+  /// become rules with [requestedRule], and are ignored without it.
   String getBunkerUrl({
     required String userPubkey,
     String? appName,
     bool enableApp = false,
+    Rule Function(String permission)? requestedRule,
     void Function(App app)? onConnected,
   }) {
     _checkAccount(userPubkey);
@@ -823,16 +825,19 @@ class Bunker {
     _nip46.awaitApp(
       bunkerUrl,
       bunkerSigner: bunkerSigner,
-      addApp: (connection, metadata) {
+      addApp: (connection, metadata, requestedPermissions) {
         final app = App(
           connection: connection,
           userPubkey: userPubkey,
           name: appName ?? metadata.name,
           url: metadata.url,
           image: metadata.image,
-          rules: _newAppRules,
+          rules: [
+            if (requestedRule != null)
+              ...requestedPermissions.map(requestedRule),
+          ],
           isEnabled: enableApp,
-        );
+        ).withMissingRules(_newAppRules);
         _privateKeys[bunkerPubkey] = bunkerPrivateKey;
         _apps.add(app);
         _awaitingPublicKey.add(app.id);

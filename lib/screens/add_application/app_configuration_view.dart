@@ -3,6 +3,7 @@ import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
 import 'package:peridot/screens/add_application/requested_permissions_view.dart';
+import 'package:peridot/widgets/app_avatar.dart';
 
 class AppConfigurationView extends StatelessWidget {
   final AddApplicationController controller;
@@ -23,10 +24,18 @@ class AppConfigurationView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(l10n.appName, style: textTheme.titleMedium),
-            TextField(
-              controller: controller.appNameFieldController,
-              onChanged: (value) => controller.update(),
-              decoration: InputDecoration(hintText: l10n.enterAppName),
+            Row(
+              spacing: 16,
+              children: [
+                if (app != null) AppAvatar(app: app),
+                Expanded(
+                  child: TextField(
+                    controller: controller.appNameFieldController,
+                    onChanged: (value) => controller.update(),
+                    decoration: InputDecoration(hintText: l10n.enterAppName),
+                  ),
+                ),
+              ],
             ),
             RequestedPermissionsView(
               rules: app?.rules ?? const [],

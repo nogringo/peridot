@@ -1,4 +1,5 @@
 import 'package:dostr_core/dostr_core.dart';
+import 'package:peridot/bunker/nip46_parser.dart';
 
 class NostrConnectUrl {
   final String clientPubkey;
@@ -73,10 +74,7 @@ class NostrConnectUrl {
       throw FormatException('Missing required secret parameter');
     }
 
-    final requestedPermissions = [
-      for (final permission in (uri.queryParameters['perms'] ?? '').split(','))
-        if (permission.trim().isNotEmpty) permission.trim(),
-    ];
+    final requestedPermissions = splitPermissions(uri.queryParameters['perms']);
 
     String? optional(String key) {
       final value = uri.queryParameters[key]?.trim();

@@ -118,6 +118,16 @@ void checkParams(Nip46Commands command, List<String> params) {
   }
 }
 
+/// The permissions of a comma-separated [perms], such as `sign_event:1,ping`.
+List<String> splitPermissions(String? perms) => [
+  for (final permission in (perms ?? '').split(','))
+    if (permission.trim().isNotEmpty) permission.trim(),
+];
+
+/// The permissions a `connect` asks for, its third param.
+List<String> connectRequestedPermissions(List<String> connectParams) =>
+    splitPermissions(connectParams.elementAtOrNull(2));
+
 /// The client metadata, the fourth param of a `connect`.
 ({String? name, String? url, String? image}) connectClientMetadata(
   List<String> connectParams,

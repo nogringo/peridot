@@ -77,6 +77,10 @@ class AddApplicationController extends Controller {
     }
   }
 
+  void _prefillName() {
+    if (app?.name case final name?) appNameFieldController.text = name;
+  }
+
   void copyBunkerUrl() {
     if (bunkerUrl == null || bunkerUrl!.isEmpty) return;
 
@@ -91,8 +95,10 @@ class AddApplicationController extends Controller {
   void chooseAccountStepDone() {
     bunkerUrl = repository.bunker.getBunkerUrl(
       userPubkey: selectedPubkey,
+      requestedRule: requestedRule,
       onConnected: (app) {
         this.app = app;
+        _prefillName();
         update();
         repository.update();
       },
@@ -121,11 +127,7 @@ class AddApplicationController extends Controller {
     );
 
     isNostrConnectConnecting = false;
-
-    if (app!.name != null) {
-      appNameFieldController.text = app!.name!;
-    }
-
+    _prefillName();
     update();
     repository.update();
   }

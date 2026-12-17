@@ -2168,6 +2168,38 @@ void main() {
     expect(connectedApp?.image, equals("https://raw.example.com/icon.png"));
   });
 
+  test("A bunker url app takes the permissions of its connect", () async {
+    final userKeyPair = Bip340.generateKeyPair();
+    final bunker = createBunker(privateKeys: [userKeyPair.privateKey]);
+
+    App? connectedApp;
+    final bunkerUrl = bunker.getBunkerUrl(
+      userPubkey: userKeyPair.publicKey,
+      requestedRule: (permission) =>
+          Rule.fromPermission(permission, action: RuleAction.ask),
+      onConnected: (app) => connectedApp = app,
+    );
+    await waitForListening(Uri.parse(bunkerUrl).host);
+
+    await bunkers.connectWithBunkerUrl(
+      bunkerUrl,
+      clientMetadata: const Nip46ClientMetadata(
+        perms: ['sign_event:1', 'nip44_decrypt', 'get_public_key'],
+      ),
+    );
+
+    expect(
+      connectedApp?.rules.map((rule) => (rule.method, rule.kind, rule.action)),
+      unorderedEquals([
+        ('sign_event', 1, RuleAction.ask),
+        ('nip44_decrypt', null, RuleAction.ask),
+        ('get_public_key', null, RuleAction.ask),
+        ('connect', null, RuleAction.allow),
+        ('ping', null, RuleAction.allow),
+      ]),
+    );
+  });
+
   test(
     "A nostrconnect app takes the name, url and image of its link",
     () async {

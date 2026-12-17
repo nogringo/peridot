@@ -272,6 +272,7 @@ class Nip46Transport {
     required App Function(
       Nip46Connection connection,
       ({String? name, String? url, String? image}) metadata,
+      List<String> requestedPermissions,
     )
     addApp,
     void Function(App app)? onConnected,
@@ -305,7 +306,11 @@ class Nip46Transport {
         bunkerPubkey: bunkerPubkey,
         relays: bunkerUrl.relays,
       );
-      final app = addApp(connection, connectClientMetadata(message.params));
+      final app = addApp(
+        connection,
+        connectClientMetadata(message.params),
+        connectRequestedPermissions(message.params),
+      );
       respond(message.id, message.origin, connection, result: 'ack').ignore();
 
       // Not after the response, which can wait for a slow relay until it times out
