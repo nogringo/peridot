@@ -515,10 +515,6 @@
   "@connectWithBunkerUrl": {
     "description": "Title for Bunker URL connection method"
   },
-  "copyBunkerUrl": "Copy Bunker URL",
-  "@copyBunkerUrl": {
-    "description": "Button to copy Bunker URL"
-  },
   "nostrConnectUrlHint": "nostrconnect://",
   "@nostrConnectUrlHint": {
     "description": "Hint text for nostr connect URL input"
@@ -611,7 +607,7 @@
   "@backupInsecurelyWithoutPassword": {
     "description": "Description for insecure backup option"
   },
-  "connectWithNostrConnectUrl": "Connect with Nostr connect URL",
+  "connectWithNostrConnectUrl": "Connect with Nostr Connect URL",
   "@connectWithNostrConnectUrl": {
     "description": "Title for Nostr connect URL connection method"
   },
@@ -1409,8 +1405,8 @@
   "@disableApp": {
     "description": "App menu action that disables an enabled app"
   },
-  "appConfiguration": "App configuration",
-  "@appConfiguration": {
+  "configureTheApp": "Configure the app",
+  "@configureTheApp": {
     "description": "Stepper step title for app configuration"
   },
   "finish": "Finish",
@@ -1840,10 +1836,6 @@
   "sortDescending": "Descending",
   "@sortDescending": {
     "description": "Screen reader value for a descending sort"
-  },
-  "nostrConnectUrl": "Nostr Connect URL",
-  "@nostrConnectUrl": {
-    "description": "Label for the Nostr Connect URL field"
   },
   "showMore": "Show more",
   "@showMore": {
@@ -2789,5 +2781,41 @@
   "restore": "Restore",
   "@restore": {
     "description": "Button that adds what the opened backup shows"
+  },
+  "appAsksForBunkerUrl": "The app asks for a bunker:// link",
+  "@appAsksForBunkerUrl": {
+    "description": "Title of the card with the bunker link, for an app that asks for one"
+  },
+  "pasteBunkerUrlInTheApp": "Paste this link into the app, or scan its QR code.",
+  "@pasteBunkerUrlInTheApp": {
+    "description": "Under the title of the card with the bunker link"
+  },
+  "waitingForTheApp": "Waiting for the app to connect",
+  "@waitingForTheApp": {
+    "description": "Shown while no app has connected with the bunker link"
+  },
+  "showQrCode": "Show QR code",
+  "@showQrCode": {
+    "description": "Button that shows the QR code of a link"
+  },
+  "hideQrCode": "Hide QR code",
+  "@hideQrCode": {
+    "description": "Button that hides the QR code of a link"
+  },
+  "appShowsNostrConnectUrl": "The app shows a nostrconnect:// link",
+  "@appShowsNostrConnectUrl": {
+    "description": "Title of the card for the nostrconnect:// link an app shows"
+  },
+  "scanOrPasteNostrConnectUrl": "Scan its QR code, or paste the link here.",
+  "@scanOrPasteNostrConnectUrl": {
+    "description": "Under the title of the nostrconnect:// card, where the camera can scan"
+  },
+  "pasteNostrConnectUrl": "Paste the link here.",
+  "@pasteNostrConnectUrl": {
+    "description": "Under the title of the nostrconnect:// card, where the camera cannot scan"
+  },
+  "invalidNostrConnectUrl": "Invalid nostrconnect:// link",
+  "@invalidNostrConnectUrl": {
+    "description": "Error under the field when its text is not a nostrconnect:// link"
   }
 }

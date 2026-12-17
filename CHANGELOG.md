@@ -4,6 +4,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Adding an app**: each way to connect says when to use it. The bunker link fits on one line, with buttons to copy it and to show its QR code, and the page says it is waiting for the app. A `nostrconnect://` link that cannot be read now shows an error instead of leaving Connect greyed out. With a single account, the step to choose it is gone, and the steps you passed show a check.
+
 ### Fixed
 
 - An app you were adding, with a `nostrconnect://` link or a bunker url, got an error for each request it sent before you finished, so its login failed even though you refused nothing. Its requests now wait until you finish, then your rules answer them.

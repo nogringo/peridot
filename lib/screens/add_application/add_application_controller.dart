@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/controller.dart';
-import 'package:peridot/utils/toast_utils.dart';
 import 'package:flutter/widgets.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -25,9 +24,13 @@ class AddApplicationController extends Controller {
   App? app;
 
   bool isNostrConnectConnecting = false;
+  bool isNostrConnectUrlInvalid = false;
 
-  bool get hasNostrConnectURL =>
-      NostrConnectUrl.tryParse(nostrConnectFieldController.text.trim()) != null;
+  bool get canConnectWithNostrConnect =>
+      nostrConnectFieldController.text.trim().isNotEmpty &&
+      !isNostrConnectConnecting;
+
+  bool get canChooseAccount => repository.usersPubkeys.length > 1;
 
   bool get canContinue {
     if (currentStep == 0) return true;
@@ -78,7 +81,6 @@ class AddApplicationController extends Controller {
     if (bunkerUrl == null || bunkerUrl!.isEmpty) return;
 
     Clipboard.setData(ClipboardData(text: bunkerUrl!));
-    showCopyToast();
   }
 
   void selectAccount(String pubkey) {
@@ -99,12 +101,19 @@ class AddApplicationController extends Controller {
   }
 
   void connectWithNostrConnect() async {
+    if (isNostrConnectConnecting) return;
+    final nostrConnect = NostrConnectUrl.tryParse(
+      nostrConnectFieldController.text.trim(),
+    );
+    if (nostrConnect == null) {
+      isNostrConnectUrlInvalid = true;
+      update();
+      return;
+    }
+
     isNostrConnectConnecting = true;
     update();
 
-    final nostrConnect = NostrConnectUrl.fromUrl(
-      nostrConnectFieldController.text.trim(),
-    );
     app = await repository.bunker.connectApp(
       userPubkey: selectedPubkey,
       nostrConnect: nostrConnect,
@@ -130,6 +139,7 @@ class AddApplicationController extends Controller {
   }
 
   void onNostrConnectFieldChanged(String value) {
+    isNostrConnectUrlInvalid = false;
     update();
   }
 

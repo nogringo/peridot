@@ -161,7 +161,7 @@ void main() {
     (tester) async {
       await pumpNostrConnectView(tester);
 
-      expect(find.text(l10n.connectWithNostrConnectUrl), findsOneWidget);
+      expect(find.text(l10n.pasteNostrConnectUrl), findsOneWidget);
       expect(find.text(l10n.scanQrCode), findsNothing);
     },
   );

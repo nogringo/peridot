@@ -32,9 +32,27 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final colorScheme = Theme.of(context).colorScheme;
+    // Material's grey circle under a white number is too faint to read.
+    final upcomingStepStyle = StepStyle(
+      color: colorScheme.surfaceContainerHighest,
+      indexStyle: TextStyle(fontSize: 12, color: colorScheme.onSurfaceVariant),
+    );
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
+        Step step(int index, {required Widget title, required Widget content}) {
+          return Step(
+            isActive: index <= c.currentStep,
+            state: index < c.currentStep
+                ? StepState.complete
+                : StepState.indexed,
+            stepStyle: index > c.currentStep ? upcomingStepStyle : null,
+            title: title,
+            content: content,
+          );
+        }
+
         return Scaffold(
           appBar: AppBar(title: Text(l10n.addAnApp)),
           bottomNavigationBar: c.currentStep == 2
@@ -45,40 +63,44 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
               final isWide = constraints.maxWidth > 500;
               return Stepper(
                 type: isWide ? StepperType.horizontal : StepperType.vertical,
-                currentStep: c.currentStep,
+                elevation: 0,
+                currentStep: c.canChooseAccount
+                    ? c.currentStep
+                    : c.currentStep - 1,
                 steps: [
-                  Step(
-                    isActive: c.currentStep == 0,
-                    title: isWide
-                        ? Text(l10n.chooseTheAccount)
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(l10n.chooseTheAccount),
-                              Builder(
-                                builder: (context) {
-                                  if (c.currentStep == 0) {
-                                    return Container();
-                                  }
+                  if (c.canChooseAccount)
+                    step(
+                      0,
+                      title: isWide
+                          ? Text(l10n.chooseTheAccount)
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(l10n.chooseTheAccount),
+                                Builder(
+                                  builder: (context) {
+                                    if (c.currentStep == 0) {
+                                      return Container();
+                                    }
 
-                                  return ProfilePicture(
-                                    pubkey: c.selectedPubkey,
-                                    radius: 14,
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                    content: ChooseAccountView(controller: c),
-                  ),
-                  Step(
-                    isActive: c.currentStep == 1,
+                                    return ProfilePicture(
+                                      pubkey: c.selectedPubkey,
+                                      radius: 14,
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                      content: ChooseAccountView(controller: c),
+                    ),
+                  step(
+                    1,
                     title: Text(l10n.connectAnApp),
                     content: ConnectAnAppView(controller: c),
                   ),
-                  Step(
-                    isActive: c.currentStep == 2,
-                    title: Text(l10n.appConfiguration),
+                  step(
+                    2,
+                    title: Text(l10n.configureTheApp),
                     content: AppConfigurationView(controller: c),
                   ),
                 ],
