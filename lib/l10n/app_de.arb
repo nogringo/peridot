@@ -116,7 +116,7 @@
   "notificationsDescription": "Benachrichtigungen für Berechtigungsanfragen anzeigen",
   "useTor": "Tor verwenden",
   "useTorDescription": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten",
-  "useTorComingSoon": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten (Demnächst)",
+  "useTorComingSoon": "Verbindungen über Tor-Netzwerk für erhöhte Privatsphäre leiten (demnächst)",
   "removeClientTag": "Verbergen, welche App Sie nutzen",
   "removeClientTagDescription": "Entfernt das Client-Tag, das anderen zeigt, mit welcher App Sie veröffentlichen",
   "removeClientTagForApp": "Für jedes Ereignis, das {appName} Ihnen zum Signieren schickt",

@@ -13,7 +13,7 @@
   "@requests": {
     "description": "Title for the requests screen"
   },
-  "unnamedApp": "Unnamed App",
+  "unnamedApp": "Unnamed app",
   "@unnamedApp": {
     "description": "Default name for an app if not specified"
   },
@@ -44,7 +44,7 @@
     "description": "Label for pending requests"
   },
 
-  "manageApplication": "Manage Application",
+  "manageApplication": "Manage application",
   "@manageApplication": {
     "description": "Title for the manage application screen"
   },
@@ -63,7 +63,7 @@
     }
   },
 
-  "deleteApplication": "Delete Application",
+  "deleteApplication": "Delete application",
   "@deleteApplication": {
     "description": "Dialog title for deleting an application"
   },
@@ -86,7 +86,7 @@
     "description": "Delete button text"
   },
 
-  "addApplication": "Add Application",
+  "addApplication": "Add application",
   "@addApplication": {
     "description": "Title for the add application screen"
   },
@@ -199,27 +199,27 @@
     "description": "Success message when account is added"
   },
 
-  "backupAccount": "Backup Account",
+  "backupAccount": "Back up account",
   "@backupAccount": {
     "description": "Menu option to backup account"
   },
-  "showPrivateKey": "Show Private Key",
+  "showPrivateKey": "Show private key",
   "@showPrivateKey": {
     "description": "Button text to show private key"
   },
-  "hidePrivateKey": "Hide Private Key",
+  "hidePrivateKey": "Hide private key",
   "@hidePrivateKey": {
     "description": "Button text to hide private key"
   },
-  "showPassword": "Show Password",
+  "showPassword": "Show password",
   "@showPassword": {
     "description": "Tooltip to show a password field's content"
   },
-  "hidePassword": "Hide Password",
+  "hidePassword": "Hide password",
   "@hidePassword": {
     "description": "Tooltip to hide a password field's content"
   },
-  "copyPrivateKey": "Copy Private Key",
+  "copyPrivateKey": "Copy private key",
   "@copyPrivateKey": {
     "description": "Button text to copy private key"
   },
@@ -327,7 +327,7 @@
     "description": "Reject button text"
   },
 
-  "removeAccount": "Remove Account",
+  "removeAccount": "Remove account",
   "@removeAccount": {
     "description": "Dialog title and menu option for removing an account"
   },
@@ -372,7 +372,7 @@
     "description": "Tooltip of the disabled remove button of the only relay left"
   },
 
-  "systemSettings": "System Settings",
+  "systemSettings": "System settings",
   "@systemSettings": {
     "description": "Title for system settings section"
   },
@@ -440,7 +440,7 @@
   "@useTorDescription": {
     "description": "Description for Tor setting"
   },
-  "useTorComingSoon": "Route connections through Tor network for enhanced privacy (Coming soon)",
+  "useTorComingSoon": "Route connections through Tor network for enhanced privacy (coming soon)",
   "@useTorComingSoon": {
     "description": "Description for Tor setting when it's not yet available"
   },
@@ -503,7 +503,7 @@
   "@connect": {
     "description": "Connect button text"
   },
-  "connectWithBunkerUrl": "Connect with Bunker URL",
+  "connectWithBunkerUrl": "Connect with bunker URL",
   "@connectWithBunkerUrl": {
     "description": "Title for Bunker URL connection method"
   },
@@ -587,7 +587,7 @@
   "@ncryptsecPassword": {
     "description": "Label for ncryptsec password field"
   },
-  "importKey": "Import Key",
+  "importKey": "Import key",
   "@importKey": {
     "description": "Button text to import a private key"
   },
@@ -1752,7 +1752,7 @@
     "description": "Default action name for opening notifications"
   },
 
-  "permissionNotifications": "Permission Notifications",
+  "permissionNotifications": "Permission notifications",
   "@permissionNotifications": {
     "description": "Notification channel name for permission requests"
   },
