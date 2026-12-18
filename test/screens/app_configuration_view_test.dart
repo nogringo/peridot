@@ -1,4 +1,5 @@
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
@@ -16,8 +17,16 @@ import '../helpers/test_app.dart';
 final l10n = AppLocalizationsEn();
 final user = Bip340.generateKeyPair();
 
+const wideSize = Size(800, 2400);
+const phoneSize = Size(360, 2400);
+
 late Repository repository;
 late AddApplicationController controller;
+
+double _textWidth(WidgetTester tester, Finder text) {
+  final paragraph = tester.renderObject<RenderParagraph>(text);
+  return paragraph.getMaxIntrinsicWidth(double.infinity);
+}
 
 Rule ruleOf(String permission) => repository.bunker.apps.single.rules
     .singleWhere(Rule.fromPermission(permission).hasSameConditions);
@@ -26,6 +35,7 @@ Future<void> pumpView(
   WidgetTester tester,
   List<String> permissions, {
   ThemeData? theme,
+  Size size = wideSize,
 }) async {
   setBunkerApps(repository, [
     nip46App(
@@ -41,7 +51,7 @@ Future<void> pumpView(
     ),
   ]);
   controller.app = repository.bunker.apps.single;
-  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -158,18 +168,73 @@ void main() {
     expect(ruleOf('get_public_key').action, RuleAction.ask);
   });
 
+  testWidgets('names each button of a picker above it', (tester) async {
+    await pumpView(tester, ['get_public_key', 'sign_event:13']);
+
+    for (final name in [l10n.allow, l10n.ruleAsk, l10n.reject]) {
+      expect(find.text(name), findsNWidgets(2), reason: 'one in each group');
+      for (final (index, button) in [
+        find.byTooltip(name).first,
+        find.byTooltip(name).last,
+      ].indexed) {
+        final header = find.text(name).at(index);
+        expect(
+          tester.getCenter(header).dx,
+          moreOrLessEquals(tester.getCenter(button).dx),
+          reason: name,
+        );
+        expect(
+          tester.getBottomLeft(header).dy,
+          lessThan(tester.getTopLeft(button).dy),
+        );
+        expect(
+          tester.getSize(button).width,
+          greaterThanOrEqualTo(_textWidth(tester, header)),
+          reason: '$name fits above its button',
+        );
+      }
+    }
+  });
+
+  testWidgets('names the buttons themselves where a picker is under its '
+      'permission', (tester) async {
+    await pumpView(tester, [
+      'get_public_key',
+      'sign_event:13',
+    ], size: phoneSize);
+
+    final title = find.text(l10n.permission_get_public_key);
+    for (final name in [l10n.allow, l10n.ruleAsk, l10n.reject]) {
+      expect(find.byTooltip(name), findsNothing);
+      expect(find.text(name), findsNWidgets(2), reason: 'one in each picker');
+      expect(
+        tester.getTopLeft(find.text(name).first).dy,
+        greaterThan(tester.getBottomLeft(title).dy),
+      );
+    }
+
+    await tester.tap(find.text(l10n.reject).last);
+    await tester.pump();
+    expect(ruleOf('sign_event:13').action, RuleAction.reject);
+  });
+
   for (final brightness in Brightness.values) {
-    testWidgets('is readable in the ${brightness.name} theme', (tester) async {
-      final handle = tester.ensureSemantics();
-      await pumpView(tester, [
-        'get_public_key',
-        'sign_event:62',
-        'sign_event:4999',
-      ], theme: appTheme(brightness));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      handle.dispose();
-    });
+    for (final (device, size) in [('', wideSize), (' on a phone', phoneSize)]) {
+      testWidgets('is readable in the ${brightness.name} theme$device', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await pumpView(
+          tester,
+          ['get_public_key', 'sign_event:62', 'sign_event:4999'],
+          theme: appTheme(brightness),
+          size: size,
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        handle.dispose();
+      });
+    }
   }
 }

@@ -166,7 +166,7 @@ class _PermissionGroup extends StatelessWidget {
         BorderAreaView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
+            children: [const PermissionActionsHeader(), ...children],
           ),
         ),
       ],
