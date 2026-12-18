@@ -295,6 +295,7 @@ void main() {
           {'type': 'sign_event', 'kind': 1},
           {'type': 'sign_event', 'kind': 1},
           {'type': 'sign_event', 'kind': 3},
+          {'type': 'nip44_encrypt'},
           {'type': 'decrypt_zap_event'},
         ]),
       });
@@ -316,8 +317,9 @@ void main() {
       expect(
         [for (final rule in app.rules) (rule.method, rule.kind, rule.action)],
         [
-          ('sign_event', 1, RuleAction.allow),
+          ('sign_event', 1, RuleAction.ask),
           ('sign_event', 3, RuleAction.ask),
+          ('nip44_encrypt', null, RuleAction.allow),
         ],
       );
       expect(repository.appImages[app.id], transparentImage);

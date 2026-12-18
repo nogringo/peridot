@@ -81,33 +81,38 @@ void main() {
 
   tearDown(() => controller.dispose());
 
-  test(
-    'asks first for the permissions that can replace, erase or read data',
-    () {
-      expect(requestedRule('sign_event:1').action, RuleAction.allow);
-      expect(requestedRule('nip44_encrypt').action, RuleAction.allow);
-      for (final permission in [
-        'sign_event',
-        'sign_event:0',
-        'sign_event:3',
-        'sign_event:5',
-        'sign_event:62',
-        'sign_event:10000',
-        'sign_event:10002',
-        'sign_event:10019',
-        'sign_event:10050',
-        'sign_event:17375',
-        'nip04_decrypt',
-        'nip44_decrypt',
-      ]) {
-        expect(
-          requestedRule(permission).action,
-          RuleAction.ask,
-          reason: permission,
-        );
-      }
-    },
-  );
+  test('asks first for what an app requests, unless it is harmless', () {
+    for (final permission in [
+      'connect',
+      'ping',
+      'get_public_key',
+      'nip04_encrypt',
+      'nip44_encrypt',
+    ]) {
+      expect(
+        requestedRule(permission).action,
+        RuleAction.allow,
+        reason: permission,
+      );
+    }
+    for (final permission in [
+      'sign_event',
+      'sign_event:0',
+      'sign_event:1',
+      'sign_event:4999',
+      'sign_event:27235',
+      'sign_event:30078',
+      'nip04_decrypt',
+      'nip44_decrypt',
+      'a_method_from_the_future',
+    ]) {
+      expect(
+        requestedRule(permission).action,
+        RuleAction.ask,
+        reason: permission,
+      );
+    }
+  });
 
   test('decrypting with a single other party is no risk', () {
     final rule = Rule(method: 'nip44_decrypt', pubkey: user.publicKey);

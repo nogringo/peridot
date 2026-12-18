@@ -61,7 +61,24 @@ enum RuleRisk {
 Rule askIfRisky(Rule rule) =>
     RuleRisk.of(rule) == null ? rule : rule.copyWith(action: RuleAction.ask);
 
-/// The rule a new app gets for a [permission] it asks for: allowed, unless it
-/// is risky.
-Rule requestedRule(String permission) =>
-    askIfRisky(Rule.fromPermission(permission));
+// They let an app neither read, publish nor replace anything of the account.
+final _harmlessMethods = {
+  for (final command in [
+    Nip46Commands.connect,
+    Nip46Commands.ping,
+    Nip46Commands.getPublicKey,
+    Nip46Commands.nip04Encrypt,
+    Nip46Commands.nip44Encrypt,
+  ])
+    command.method,
+};
+
+/// The rule a new app gets for a [permission] it asks for: to ask the user,
+/// unless it is harmless. A permission covers a whole kind, more than the app
+/// needs.
+Rule requestedRule(String permission) {
+  final rule = Rule.fromPermission(permission);
+  return _harmlessMethods.contains(rule.method)
+      ? rule
+      : rule.copyWith(action: RuleAction.ask);
+}
