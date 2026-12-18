@@ -19,7 +19,7 @@ List<PopupMenuEntry<_AppMenuAction>> _menuItems(BuildContext context, App app) {
     if (app.missingRules(allowEverythingRules).isNotEmpty)
       iconMenuItem(
         _AppMenuAction.allowEverything,
-        Icons.done_all,
+        Icons.verified_user_outlined,
         l10n.allowEverything,
       ),
     PopupMenuDivider(),

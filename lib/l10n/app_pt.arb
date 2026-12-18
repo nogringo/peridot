@@ -352,7 +352,7 @@
   "alwaysAskPermission": "Pedir sempre permissão",
   "smartMode": "Modo inteligente",
   "fullyTrust": "Confiança total",
-  "allowEverything": "Permitir tudo",
+  "allowEverything": "Confiar totalmente",
   "allowEverythingConfirmTitle": "Confiar totalmente nesta aplicação?",
   "allowEverythingConfirmMessage": "Esta aplicação poderá fazer tudo em seu nome sem perguntar: ler as suas mensagens privadas, alterar o seu perfil e os seus contactos, publicar ou eliminar o que quiser. Escolha esta opção apenas para uma aplicação em que confia totalmente.",
   "appDisabled": "Desativada",

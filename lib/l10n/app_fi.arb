@@ -352,7 +352,7 @@
   "alwaysAskPermission": "Kysy aina lupaa",
   "smartMode": "Älykäs tila",
   "fullyTrust": "Luota täysin",
-  "allowEverything": "Salli kaikki",
+  "allowEverything": "Luota täysin",
   "allowEverythingConfirmTitle": "Luotetaanko tähän sovellukseen täysin?",
   "allowEverythingConfirmMessage": "Tämä sovellus voi tehdä mitä tahansa puolestasi kysymättä: lukea yksityisviestisi, muuttaa profiiliasi ja yhteystietojasi sekä julkaista tai poistaa mitä tahansa. Valitse tämä vain sovellukselle, johon luotat täysin.",
   "appDisabled": "Poistettu käytöstä",

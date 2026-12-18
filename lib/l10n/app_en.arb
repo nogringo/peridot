@@ -1393,7 +1393,7 @@
   "@fullyTrust": {
     "description": "Name of a trust level, which apps had before rules replaced them. Shown on the requests it answered"
   },
-  "allowEverything": "Allow everything",
+  "allowEverything": "Fully trust",
   "@allowEverything": {
     "description": "App menu action, button of the add app step and confirm button: gives the app the rules that allow every request"
   },

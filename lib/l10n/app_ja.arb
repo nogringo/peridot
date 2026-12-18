@@ -352,7 +352,7 @@
   "alwaysAskPermission": "常に許可を求める",
   "smartMode": "スマートモード",
   "fullyTrust": "完全に信頼",
-  "allowEverything": "すべて許可",
+  "allowEverything": "完全に信頼する",
   "allowEverythingConfirmTitle": "このアプリを完全に信頼しますか？",
   "allowEverythingConfirmMessage": "このアプリは確認なしで、あなたの名前であらゆる操作を行えるようになります。プライベートメッセージの閲覧、プロフィールや連絡先の変更、あらゆる投稿や削除が可能です。完全に信頼できるアプリの場合のみ選択してください。",
   "appDisabled": "無効",

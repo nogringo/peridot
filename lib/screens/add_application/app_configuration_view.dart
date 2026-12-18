@@ -48,7 +48,7 @@ class AppConfigurationView extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   onPressed: () => controller.allowEverything(context),
-                  icon: Icon(Icons.done_all),
+                  icon: Icon(Icons.verified_user_outlined),
                   label: Text(l10n.allowEverything),
                 ),
               ),
