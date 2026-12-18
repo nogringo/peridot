@@ -139,6 +139,8 @@ class NostrKinds {
         return l10n.voiceMessage;
       case 1244:
         return l10n.voiceMessageComment;
+      case 1301:
+        return l10n.emailOrWorkoutRecord;
       case 1311:
         return l10n.liveChatMessage;
       case 1337:
@@ -171,6 +173,10 @@ class NostrKinds {
         return l10n.relayReviews;
       case 1987:
         return l10n.aiEmbeddings;
+      case 1990:
+        return l10n.addToList;
+      case 1991:
+        return l10n.removeFromList;
       case 2003:
         return l10n.torrent;
       case 2004:
@@ -357,12 +363,16 @@ class NostrKinds {
         return l10n.videoView;
       case 34550:
         return l10n.communityDefinition;
+      case 36767:
+        return l10n.themeDefinition;
       case 37516:
         return l10n.geocacheListing;
       case 38172:
         return l10n.mintAnnouncement;
       case 38173:
         return l10n.fedimintAnnouncement;
+      case 38522:
+        return l10n.addressBookContact;
       case 38383:
         return l10n.peerToPeerOrder;
       case 39000:

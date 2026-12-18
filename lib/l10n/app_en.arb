@@ -826,6 +826,10 @@
   "@voiceMessageComment": {
     "description": "Nostr event kind 1244"
   },
+  "emailOrWorkoutRecord": "Email / workout record",
+  "@emailOrWorkoutRecord": {
+    "description": "Nostr event kind 1301"
+  },
   "liveChatMessage": "Live chat message",
   "@liveChatMessage": {
     "description": "Nostr event kind 1311"
@@ -889,6 +893,14 @@
   "aiEmbeddings": "AI embeddings / vector lists",
   "@aiEmbeddings": {
     "description": "Nostr event kind 1987"
+  },
+  "addToList": "Add to list",
+  "@addToList": {
+    "description": "Nostr event kind 1990"
+  },
+  "removeFromList": "Remove from list",
+  "@removeFromList": {
+    "description": "Nostr event kind 1991"
   },
   "torrent": "Torrent",
   "@torrent": {
@@ -1270,6 +1282,10 @@
   "@communityDefinition": {
     "description": "Nostr event kind 34550"
   },
+  "themeDefinition": "Theme definition",
+  "@themeDefinition": {
+    "description": "Nostr event kind 36767"
+  },
   "geocacheListing": "Geocache listing",
   "@geocacheListing": {
     "description": "Nostr event kind 37516"
@@ -1281,6 +1297,10 @@
   "fedimintAnnouncement": "Fedimint announcement",
   "@fedimintAnnouncement": {
     "description": "Nostr event kind 38173"
+  },
+  "addressBookContact": "Address book contact",
+  "@addressBookContact": {
+    "description": "Nostr event kind 38522"
   },
   "peerToPeerOrder": "Peer-to-peer order",
   "@peerToPeerOrder": {

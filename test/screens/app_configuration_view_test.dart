@@ -131,7 +131,7 @@ void main() {
     await pumpView(tester, [
       'sign_event:13',
       'sign_event:62',
-      'sign_event:1301',
+      'sign_event:4999',
     ]);
 
     expect(find.text(l10n.riskVanish), findsOneWidget);
@@ -142,7 +142,7 @@ void main() {
         tester.getTopLeft(find.text(l10n.kindWithNumber(l10n.seal, 13))).dy,
       ),
     );
-    expect(find.text(l10n.unknownEventKind(1301)), findsOneWidget);
+    expect(find.text(l10n.unknownEventKind(4999)), findsOneWidget);
     expect(find.text(l10n.unknownKindDescription), findsOneWidget);
   });
 
@@ -164,7 +164,7 @@ void main() {
       await pumpView(tester, [
         'get_public_key',
         'sign_event:62',
-        'sign_event:1301',
+        'sign_event:4999',
       ], theme: appTheme(brightness));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
