@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:material_ui/material_ui.dart';
@@ -216,6 +218,21 @@ void main() {
       expect(router.state.uri.path, AppRoutes.logs);
       await unmount(tester);
     });
+  });
+
+  testWidgets('the settings show the version of the pubspec', (tester) async {
+    final version = RegExp(
+      r'^version: ([^+\s]+)',
+      multiLine: true,
+    ).firstMatch(File('pubspec.yaml').readAsStringSync())!.group(1);
+    await pumpRouter(
+      tester,
+      size: const Size(400, 3000),
+      location: AppRoutes.settings,
+    );
+
+    expect(find.text('Peridot $version'), findsOneWidget);
+    await unmount(tester);
   });
 
   group('a created account', () {
