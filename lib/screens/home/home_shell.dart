@@ -4,6 +4,7 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/widgets/requests_icon_view.dart';
+import 'package:peridot/screens/home/widgets/settings_icon_view.dart';
 import 'package:peridot/widgets/brand_logo.dart';
 import 'package:peridot/controllers/repository.dart';
 
@@ -205,7 +206,7 @@ class _HomeShellState extends State<HomeShell> {
                             child: OutlinedButton.icon(
                               onPressed: () => context.go(AppRoutes.settings),
                               label: Text(l10n.settings),
-                              icon: Icon(Icons.settings),
+                              icon: SettingsIconView(),
                             ),
                           ),
                         );
@@ -213,7 +214,7 @@ class _HomeShellState extends State<HomeShell> {
                       return IconButton(
                         tooltip: l10n.settings,
                         onPressed: () => context.go(AppRoutes.settings),
-                        icon: Icon(Icons.settings),
+                        icon: SettingsIconView(),
                       );
                     },
                   ),

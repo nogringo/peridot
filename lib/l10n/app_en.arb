@@ -2842,5 +2842,31 @@
         "example": "https://github.com/nogringo/peridot"
       }
     }
+  },
+  "newVersionAvailable": "Version {version} is available",
+  "@newVersionAvailable": {
+    "description": "Title at the top of the settings when a newer version of Peridot exists",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.11.0"
+      }
+    }
+  },
+  "download": "Download",
+  "@download": {
+    "description": "Button that opens the page of the latest release"
+  },
+  "reload": "Reload",
+  "@reload": {
+    "description": "Button that reloads the web app to get its new version"
+  },
+  "checkForUpdates": "Check for updates",
+  "@checkForUpdates": {
+    "description": "Setting to look for a newer version of Peridot"
+  },
+  "checkForUpdatesDescription": "Ask GitHub for the latest version when Peridot starts, then once a day",
+  "@checkForUpdatesDescription": {
+    "description": "Description for the setting that looks for a newer version"
   }
 }

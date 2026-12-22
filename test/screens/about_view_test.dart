@@ -5,6 +5,8 @@ import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/settings/about_view.dart';
+import 'package:peridot/screens/settings/new_version_view.dart';
+import 'package:peridot/services/update_checker.dart';
 import 'package:toastification/toastification.dart';
 import 'package:url_launcher_platform_interface/link.dart';
 import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
@@ -31,16 +33,17 @@ void main() {
 
   setUp(() => UrlLauncherPlatform.instance = launcher = FakeUrlLauncher());
 
-  Future<void> show(WidgetTester tester) => tester.pumpWidget(
-    ToastificationWrapper(
-      child: MaterialApp(
-        navigatorKey: AppRoutes.navigatorKey,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: AboutView()),
-      ),
-    ),
-  );
+  Future<void> show(WidgetTester tester, [Widget view = const AboutView()]) =>
+      tester.pumpWidget(
+        ToastificationWrapper(
+          child: MaterialApp(
+            navigatorKey: AppRoutes.navigatorKey,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(body: view),
+          ),
+        ),
+      );
 
   testWidgets('the links open the repository and its issues', (tester) async {
     await show(tester);
@@ -53,6 +56,17 @@ void main() {
       'https://github.com/nogringo/peridot/issues',
     ]);
     expect(find.textContaining('Could not open'), findsNothing);
+  });
+
+  testWidgets('a new version opens the latest release', (tester) async {
+    final checker = UpdateChecker()..newVersion.value = '1.11.0';
+    await show(tester, NewVersionView(checker: checker));
+    await tester.tap(find.text(l10n.download));
+    await tester.pumpAndSettle();
+
+    expect(launcher.opened, [
+      'https://github.com/nogringo/peridot/releases/latest',
+    ]);
   });
 
   for (final (name, answer) in <(String, Future<bool> Function())>[

@@ -21,6 +21,7 @@ import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
 import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/services/notification_service.dart';
+import 'package:peridot/services/update_checker.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
 import 'package:toastification/toastification.dart';
 
@@ -232,6 +233,52 @@ void main() {
     );
 
     expect(find.text('Peridot $version'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  for (final (name, size) in [
+    ('small', const Size(400, 800)),
+    ('wide', const Size(800, 800)),
+    ('extra wide', const Size(1200, 800)),
+  ]) {
+    testWidgets('a new version shows from the home on a $name screen', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final checker = UpdateChecker();
+      UpdateChecker.to = checker;
+      addTearDown(() => UpdateChecker.to = null);
+      await pumpRouter(tester, size: size, location: AppRoutes.applications);
+      final notice = l10n.newVersionAvailable('1.11.0');
+      expect(find.bySemanticsLabel(RegExp(notice)), findsNothing);
+
+      checker.newVersion.value = '1.11.0';
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel(RegExp(notice)));
+      await settle(tester);
+
+      expect(find.text(notice).hitTestable(), findsOneWidget);
+      expect(find.text(l10n.download).hitTestable(), findsOneWidget);
+      semantics.dispose();
+      await unmount(tester);
+    });
+  }
+
+  testWidgets('the settings turn the update check off', (tester) async {
+    final checker = UpdateChecker()..newVersion.value = '1.11.0';
+    UpdateChecker.to = checker;
+    addTearDown(() => UpdateChecker.to = null);
+    await pumpRouter(
+      tester,
+      size: const Size(400, 3000),
+      location: AppRoutes.settings,
+    );
+
+    await tester.tap(find.text(l10n.checkForUpdates));
+    await settle(tester);
+
+    expect(checker.isEnabled.value, isFalse);
+    expect(find.text(l10n.newVersionAvailable('1.11.0')), findsNothing);
     await unmount(tester);
   });
 

@@ -624,5 +624,10 @@
   "invalidNostrConnectUrl": "Link nostrconnect:// non valido",
   "sourceCode": "Codice sorgente",
   "reportProblem": "Segnala un problema",
-  "linkNotOpened": "Impossibile aprire {url}"
+  "linkNotOpened": "Impossibile aprire {url}",
+  "newVersionAvailable": "È disponibile la versione {version}",
+  "download": "Scarica",
+  "reload": "Ricarica",
+  "checkForUpdates": "Cerca aggiornamenti",
+  "checkForUpdatesDescription": "Chiedi a GitHub l'ultima versione all'avvio di Peridot, poi una volta al giorno"
 }

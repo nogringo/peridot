@@ -26,6 +26,7 @@ import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/remote_signers.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/services/tray_service.dart';
+import 'package:peridot/services/update_checker.dart';
 import 'package:peridot/theme.dart';
 import 'package:peridot/widgets/lock_gate.dart';
 import 'package:toastification/toastification.dart';
@@ -129,6 +130,7 @@ void main(List<String> arguments) async {
   final links = NostrConnectLinks(router);
   await links.listen(arguments);
   androidSigner?.links.listen(links.open);
+  UpdateChecker.to = await UpdateChecker().init();
   runApp(MainApp(repository: repository, router: router));
   AppLock.to?.askOnReturn();
 }

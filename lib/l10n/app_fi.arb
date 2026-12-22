@@ -624,5 +624,10 @@
   "invalidNostrConnectUrl": "Virheellinen nostrconnect://-linkki",
   "sourceCode": "Lähdekoodi",
   "reportProblem": "Ilmoita ongelmasta",
-  "linkNotOpened": "Linkkiä {url} ei voitu avata"
+  "linkNotOpened": "Linkkiä {url} ei voitu avata",
+  "newVersionAvailable": "Versio {version} on saatavilla",
+  "download": "Lataa",
+  "reload": "Lataa sivu uudelleen",
+  "checkForUpdates": "Tarkista päivitykset",
+  "checkForUpdatesDescription": "Kysy uusin versio GitHubista, kun Peridot käynnistyy, ja sen jälkeen kerran päivässä"
 }

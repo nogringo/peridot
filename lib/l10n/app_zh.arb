@@ -625,5 +625,10 @@
   "invalidNostrConnectUrl": "无效的 nostrconnect:// 链接",
   "sourceCode": "源代码",
   "reportProblem": "报告问题",
-  "linkNotOpened": "无法打开 {url}"
+  "linkNotOpened": "无法打开 {url}",
+  "newVersionAvailable": "版本 {version} 现已推出",
+  "download": "下载",
+  "reload": "重新加载",
+  "checkForUpdates": "检查更新",
+  "checkForUpdatesDescription": "Peridot 启动时向 GitHub 查询最新版本，之后每天查询一次"
 }

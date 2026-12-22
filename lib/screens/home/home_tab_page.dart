@@ -6,6 +6,7 @@ import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/destinations/logs_view.dart';
 import 'package:peridot/screens/home/destinations/requests_view.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/home/widgets/settings_icon_view.dart';
 import 'package:peridot/widgets/brand_logo.dart';
 
 class HomeTabPage extends StatelessWidget {
@@ -36,7 +37,7 @@ class HomeTabPage extends StatelessWidget {
                 IconButton(
                   tooltip: l10n.settings,
                   onPressed: () => context.go(AppRoutes.settings),
-                  icon: Icon(Icons.settings),
+                  icon: SettingsIconView(),
                 ),
                 SizedBox(width: 12),
               ],

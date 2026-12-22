@@ -624,5 +624,10 @@
   "invalidNostrConnectUrl": "無効な nostrconnect:// リンク",
   "sourceCode": "ソースコード",
   "reportProblem": "問題を報告",
-  "linkNotOpened": "{url} を開けませんでした"
+  "linkNotOpened": "{url} を開けませんでした",
+  "newVersionAvailable": "バージョン {version} を利用できます",
+  "download": "ダウンロード",
+  "reload": "再読み込み",
+  "checkForUpdates": "アップデートを確認",
+  "checkForUpdatesDescription": "Peridotの起動時と、その後1日1回、GitHubに最新バージョンを問い合わせます"
 }

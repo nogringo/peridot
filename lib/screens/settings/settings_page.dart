@@ -5,9 +5,11 @@ import 'package:peridot/screens/settings/about_view.dart';
 import 'package:peridot/screens/settings/backup_settings_view.dart';
 import 'package:peridot/screens/settings/default_bunker_relays_view.dart';
 import 'package:peridot/screens/settings/logged_accounts_view.dart';
+import 'package:peridot/screens/settings/new_version_view.dart';
 import 'package:peridot/screens/settings/security_settings_view.dart';
 import 'package:peridot/screens/settings/system_settings_view.dart';
 import 'package:peridot/services/app_lock.dart';
+import 'package:peridot/services/update_checker.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -28,6 +30,8 @@ class SettingsPage extends StatelessWidget {
       body: ResponsiveListView(
         padding: const EdgeInsets.symmetric(horizontal: 12),
         children: [
+          if (UpdateChecker.to case final checker?)
+            NewVersionView(checker: checker),
           LoggedAccountsView(),
           SizedBox(height: 16),
           BackupSettingsView(),

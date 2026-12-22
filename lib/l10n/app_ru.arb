@@ -625,5 +625,10 @@
   "invalidNostrConnectUrl": "Недопустимая ссылка nostrconnect://",
   "sourceCode": "Исходный код",
   "reportProblem": "Сообщить о проблеме",
-  "linkNotOpened": "Не удалось открыть {url}"
+  "linkNotOpened": "Не удалось открыть {url}",
+  "newVersionAvailable": "Доступна версия {version}",
+  "download": "Скачать",
+  "reload": "Перезагрузить",
+  "checkForUpdates": "Проверять обновления",
+  "checkForUpdatesDescription": "Запрашивать последнюю версию у GitHub при запуске Peridot, затем раз в день"
 }
