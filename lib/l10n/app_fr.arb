@@ -621,5 +621,8 @@
   "appShowsNostrConnectUrl": "L'application affiche un lien nostrconnect://",
   "scanOrPasteNostrConnectUrl": "Scannez son QR code, ou collez le lien ici.",
   "pasteNostrConnectUrl": "Collez le lien ici.",
-  "invalidNostrConnectUrl": "Lien nostrconnect:// invalide"
+  "invalidNostrConnectUrl": "Lien nostrconnect:// invalide",
+  "sourceCode": "Code source",
+  "reportProblem": "Signaler un problème",
+  "linkNotOpened": "Impossible d'ouvrir {url}"
 }

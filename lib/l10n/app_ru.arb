@@ -622,5 +622,8 @@
   "appShowsNostrConnectUrl": "Приложение показывает ссылку nostrconnect://",
   "scanOrPasteNostrConnectUrl": "Отсканируйте её QR-код или вставьте ссылку сюда.",
   "pasteNostrConnectUrl": "Вставьте ссылку сюда.",
-  "invalidNostrConnectUrl": "Недопустимая ссылка nostrconnect://"
+  "invalidNostrConnectUrl": "Недопустимая ссылка nostrconnect://",
+  "sourceCode": "Исходный код",
+  "reportProblem": "Сообщить о проблеме",
+  "linkNotOpened": "Не удалось открыть {url}"
 }

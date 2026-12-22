@@ -2824,5 +2824,23 @@
   "invalidNostrConnectUrl": "Invalid nostrconnect:// link",
   "@invalidNostrConnectUrl": {
     "description": "Error under the field when its text is not a nostrconnect:// link"
+  },
+  "sourceCode": "Source code",
+  "@sourceCode": {
+    "description": "Button at the bottom of the settings that opens the GitHub repository"
+  },
+  "reportProblem": "Report a problem",
+  "@reportProblem": {
+    "description": "Button at the bottom of the settings that opens the issues on GitHub"
+  },
+  "linkNotOpened": "Could not open {url}",
+  "@linkNotOpened": {
+    "description": "Error when no browser opens a link",
+    "placeholders": {
+      "url": {
+        "type": "String",
+        "example": "https://github.com/nogringo/peridot"
+      }
+    }
   }
 }

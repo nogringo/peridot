@@ -621,5 +621,8 @@
   "appShowsNostrConnectUrl": "アプリが nostrconnect:// リンクを表示する場合",
   "scanOrPasteNostrConnectUrl": "QRコードをスキャンするか、ここにリンクを貼り付けてください。",
   "pasteNostrConnectUrl": "ここにリンクを貼り付けてください。",
-  "invalidNostrConnectUrl": "無効な nostrconnect:// リンク"
+  "invalidNostrConnectUrl": "無効な nostrconnect:// リンク",
+  "sourceCode": "ソースコード",
+  "reportProblem": "問題を報告",
+  "linkNotOpened": "{url} を開けませんでした"
 }

@@ -622,5 +622,8 @@
   "appShowsNostrConnectUrl": "应用显示了 nostrconnect:// 链接",
   "scanOrPasteNostrConnectUrl": "扫描其二维码，或将链接粘贴到此处。",
   "pasteNostrConnectUrl": "将链接粘贴到此处。",
-  "invalidNostrConnectUrl": "无效的 nostrconnect:// 链接"
+  "invalidNostrConnectUrl": "无效的 nostrconnect:// 链接",
+  "sourceCode": "源代码",
+  "reportProblem": "报告问题",
+  "linkNotOpened": "无法打开 {url}"
 }

@@ -1,8 +1,7 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:peridot/config.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/settings/about_view.dart';
 import 'package:peridot/screens/settings/backup_settings_view.dart';
 import 'package:peridot/screens/settings/default_bunker_relays_view.dart';
 import 'package:peridot/screens/settings/logged_accounts_view.dart';
@@ -17,7 +16,6 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -41,16 +39,8 @@ class SettingsPage extends StatelessWidget {
             SizedBox(height: 16),
           ],
           SystemSettingsView(),
-          if (appBuildName case final version?) ...[
-            SizedBox(height: 16),
-            SelectableText(
-              '$appTitle $version',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          SizedBox(height: 16),
+          AboutView(),
           SizedBox(height: kToolbarHeight),
         ],
       ),

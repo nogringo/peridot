@@ -621,5 +621,8 @@
   "appShowsNostrConnectUrl": "Sovellus näyttää nostrconnect://-linkin",
   "scanOrPasteNostrConnectUrl": "Skannaa sen QR-koodi tai liitä linkki tähän.",
   "pasteNostrConnectUrl": "Liitä linkki tähän.",
-  "invalidNostrConnectUrl": "Virheellinen nostrconnect://-linkki"
+  "invalidNostrConnectUrl": "Virheellinen nostrconnect://-linkki",
+  "sourceCode": "Lähdekoodi",
+  "reportProblem": "Ilmoita ongelmasta",
+  "linkNotOpened": "Linkkiä {url} ei voitu avata"
 }

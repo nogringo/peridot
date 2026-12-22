@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 const appTitle = "Peridot";
 const lowerCaseAppTitle = "Peridot";
+const repositoryUrl = 'https://github.com/nogringo/peridot';
+const issuesUrl = '$repositoryUrl/issues';
 const storageName = "${StorageKeys.secureStoragePrefix}peridot_data";
 
 /// The sembast database of Peridot 1.6 and older, imported once into [storageName], then deleted.
