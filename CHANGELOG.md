@@ -2,6 +2,29 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions up to 1.7.0 are on the [releases page](https://github.com/nogringo/peridot/releases).
 
+## [1.11.0] - 2026-12-22
+
+### Added
+
+- **New versions**: Peridot tells you when one is available, with a dot on the settings icon and a button at the top of the settings. It asks GitHub when it starts, then once a day. To turn this off, use "Check for updates" in the settings. The web app checks its own site instead, and offers to reload.
+- The bottom of the settings shows the version of Peridot, with links to its source code and to report a problem.
+- Five more kinds of events have a name: emails and workout records (1301), additions to a list (1990) and removals from it (1991), theme definitions (36767) and address book contacts (38522).
+
+### Changed
+
+- **Adding an app**: the choices for each permission are named "Allow", "Ask" and "Reject", instead of only showing icons. "Allow everything" is now "Fully trust", since it allows every request, even those the app did not ask for.
+- The settings say what the default bunker relays are for. The button that removes the last one is greyed out, instead of opening an error.
+- In English, French and Spanish, buttons, menus and titles no longer Capitalize Each Word.
+
+### Fixed
+
+- On the web, Peridot could no longer read the first account added in a browser once the page was reloaded.
+- A default bunker relay typed with `https://`, or without `wss://`, was refused. Peridot now corrects the address, and shows an error under the field when it cannot.
+
+### Security
+
+- Peridot now asks you about everything a new app requests, except to get your public key and to encrypt. Before, it only asked about the permissions known to be risky, and allowed the others as the app connected, such as logging in to websites, authorizing file uploads or signing kinds that Peridot does not know. Apps that are already connected keep their rules, so review them.
+
 ## [1.10.0] - 2026-12-17
 
 ### Changed
@@ -57,6 +80,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Peridot now asks you before a new app replaces your mute list, the relays where you receive your messages, your nutzap settings or your Cashu wallet. These were allowed when the app asked for them as it connected. Apps that are already connected keep their rules, so review them.
 
+[1.11.0]: https://github.com/nogringo/peridot/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/nogringo/peridot/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/nogringo/peridot/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/nogringo/peridot/compare/v1.7.0...v1.8.0
