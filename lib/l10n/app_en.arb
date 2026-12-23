@@ -466,6 +466,10 @@
   "@clientTagRemoved": {
     "description": "Under a struck client tag of an event to sign, which the bunker leaves out of the signed event"
   },
+  "protectedTagNote": "Protected: only you can publish this event",
+  "@protectedTagNote": {
+    "description": "Under the '-' tag of an event to sign (NIP-70)"
+  },
   "listenOnUserPubkey": "Accept requests sent to your public key",
   "@listenOnUserPubkey": {
     "description": "Setting to also take the requests this app sends to the user public key instead of the bunker key"
@@ -1109,6 +1113,14 @@
   "httpAuth": "HTTP auth",
   "@httpAuth": {
     "description": "Nostr event kind 27235"
+  },
+  "requestToJoinRelay": "Request to join a relay",
+  "@requestToJoinRelay": {
+    "description": "Nostr event kind 28934"
+  },
+  "requestToLeaveRelay": "Request to leave a relay",
+  "@requestToLeaveRelay": {
+    "description": "Nostr event kind 28936"
   },
   "categorizedPeopleList": "Categorized people list",
   "@categorizedPeopleList": {
@@ -2459,6 +2471,14 @@
   "deletionWarningMessage": "Relays delete the events named in its tags. This cannot be undone.",
   "@deletionWarningMessage": {
     "description": "Under deletionWarning"
+  },
+  "leaveRelayWarning": "This request makes you leave a relay",
+  "@leaveRelayWarning": {
+    "description": "Banner on a request to sign a kind 28936 event (NIP-43)"
+  },
+  "leaveRelayWarningMessage": "The relay that receives it takes away your access. This kind of event does not say which relay that is.",
+  "@leaveRelayWarningMessage": {
+    "description": "Under leaveRelayWarning"
   },
   "allRelays": "All relays",
   "@allRelays": {

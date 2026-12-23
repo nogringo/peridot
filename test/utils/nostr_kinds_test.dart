@@ -14,6 +14,8 @@ void main() {
     expect(NostrKinds.getDescription(context, 1), l10n.shortTextNote);
     expect(NostrKinds.getDescription(context, 10019), l10n.nutzapSettings);
     expect(NostrKinds.getDescription(context, 10020), l10n.mediaFollowsList);
+    expect(NostrKinds.getDescription(context, 28934), l10n.requestToJoinRelay);
+    expect(NostrKinds.getDescription(context, 28936), l10n.requestToLeaveRelay);
     expect(NostrKinds.getDescription(context, 39701), l10n.webBookmarks);
   });
 

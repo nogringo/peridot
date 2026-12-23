@@ -742,6 +742,24 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a compared event explains the protected tag it adds', (
+    tester,
+  ) async {
+    currentVersions[(10002, null)] = versionOf(10002, [
+      ['r', 'wss://a.example.com'],
+    ]);
+    await pumpRequest(
+      tester,
+      replaceableRequest(10002, [
+        ['-'],
+        ['r', 'wss://a.example.com'],
+      ]),
+    );
+
+    expect(find.text(l10n.protectedTagNote), findsOneWidget);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('an event that replaces nothing is not compared', (tester) async {
     await pumpRequest(
       tester,

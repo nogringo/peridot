@@ -149,7 +149,13 @@ class TagChangesView extends StatelessWidget {
         case (Change.erased, final person?, _):
           removed.add(person);
         case (Change.unchanged, _, _) when !isRemovedAtSigning:
-          unchanged.add(ValuesRow(tag.after.first, tag.after.sublist(1)));
+          unchanged.add(
+            ValuesRow(
+              tag.after.first,
+              tag.after.sublist(1),
+              note: tagNote(l10n, tag.after),
+            ),
+          );
         case (Change.erased, _, _):
           changed.add(
             ValuesRow(
@@ -169,7 +175,9 @@ class TagChangesView extends StatelessWidget {
                   ? tag.before.sublist(1)
                   : const [],
               isStruck: isRemovedAtSigning,
-              note: isRemovedAtSigning ? l10n.clientTagRemoved : null,
+              note: isRemovedAtSigning
+                  ? l10n.clientTagRemoved
+                  : tagNote(l10n, tag.after),
             ),
           );
       }

@@ -650,6 +650,30 @@ void main() {
       await drainMetadataRequests(tester);
     });
 
+    testWidgets('a request to leave a relay says so, and explains its tag', (
+      tester,
+    ) async {
+      final leave = signEventJson(
+        kind: 28936,
+        content: '',
+        tags: [
+          ['-'],
+        ],
+      );
+      await pumpRequestPage(tester, request: signEventRequest(json: leave));
+
+      expect(
+        find.text(l10n.kindWithNumber(l10n.requestToLeaveRelay, 28936)),
+        findsOneWidget,
+      );
+      expect(find.text(l10n.leaveRelayWarning), findsOneWidget);
+      expect(find.text(l10n.leaveRelayWarningMessage), findsOneWidget);
+      expect(find.text('-'), findsOneWidget);
+      expect(find.text(l10n.protectedTagNote), findsOneWidget);
+      expect(allowColor(tester), isNull);
+      await drainMetadataRequests(tester);
+    });
+
     testWidgets('an ordinary request neither warns nor colors Allow', (
       tester,
     ) async {

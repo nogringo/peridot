@@ -275,6 +275,10 @@ class NostrKinds {
         return l10n.blossomAuthorization;
       case 27235:
         return l10n.httpAuth;
+      case 28934:
+        return l10n.requestToJoinRelay;
+      case 28936:
+        return l10n.requestToLeaveRelay;
       case 30000:
         return l10n.categorizedPeopleList;
       case 30001:

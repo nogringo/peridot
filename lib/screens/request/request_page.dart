@@ -79,9 +79,10 @@ class _RequestPageState extends State<RequestPage> {
         final request = c.request!.originalRequest;
         // The bunker ignores the requests of a deleted app.
         final hasActions = app != null && (c.canAllow || c.canCreateRule);
-        final eraseWarning = switch (c.eventKind) {
+        final kindWarning = switch (c.eventKind) {
           5 => (l10n.deletionWarning, l10n.deletionWarningMessage),
           62 => (l10n.vanishWarning, l10n.vanishWarningMessage),
+          28936 => (l10n.leaveRelayWarning, l10n.leaveRelayWarningMessage),
           _ => null,
         };
         return Scaffold(
@@ -158,7 +159,7 @@ class _RequestPageState extends State<RequestPage> {
                               subtitle: l10n.metadataLeakWarningMessage,
                             ),
                           ),
-                        if (eraseWarning case (final title, final message))
+                        if (kindWarning case (final title, final message))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 16),
                             child: WarningBannerView(
@@ -626,7 +627,11 @@ class _EventContents extends StatelessWidget {
                         note: AppLocalizations.of(context)!.clientTagRemoved,
                       )
                     else
-                      ValuesRow(tag.first, tag.sublist(1)),
+                      ValuesRow(
+                        tag.first,
+                        tag.sublist(1),
+                        note: tagNote(AppLocalizations.of(context)!, tag),
+                      ),
                 ],
                 valueStyle: monospace,
               ),

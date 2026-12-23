@@ -93,3 +93,9 @@ List<String> shortTagValues(List<String> tag) => [
         ? '${value.substring(0, 8)}...${value.substring(60)}'
         : value,
 ];
+
+/// What [tag] means, when its name and its values do not tell.
+String? tagNote(AppLocalizations l10n, List<String> tag) => switch (tag) {
+  ['-'] => l10n.protectedTagNote, // NIP-70
+  _ => null,
+};
