@@ -2,6 +2,25 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions up to 1.7.0 are on the [releases page](https://github.com/nogringo/peridot/releases).
 
+## [1.12.0] - 2026-12-26
+
+### Added
+
+- **Account names**: you can rename an account from the settings, or with the pencil shown right after you create it. Only Peridot shows this name, so you can tell your keys apart without publishing a profile. Full backups include it.
+- **Waiting requests**: while you are on another page, a banner at the bottom names the app that is waiting for your answer. Its button opens the request, then Peridot goes back to your page once you answered.
+- Requests to join a relay (28934) and to leave one (28936) have a name, and a banner warns you before you sign the second. Under the `-` tag, Peridot says that only you can publish the event.
+
+### Changed
+
+- On a computer, a request no longer replaces the page you are on in Peridot, nor takes the keyboard from the field you are typing in: the banner shows instead. The window still comes forward by itself when you are in another app.
+- **Adding an app**: the selected account stands out, and "Continue" is a button at the bottom of the page. You can go back to choose another account until an app connects, which revokes the bunker link made for the first one.
+- The account filter of the applications shows the name of each account, instead of a shortened npub.
+
+### Fixed
+
+- While you were adding an app from a `nostrconnect://` link, a request from another app made Peridot lose the link: once you answered, "Add an app" was empty.
+- After you answered a request, Peridot stayed on the requests, with its window in front, when an older one had expired.
+
 ## [1.11.0] - 2026-12-22
 
 ### Added
@@ -80,6 +99,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Peridot now asks you before a new app replaces your mute list, the relays where you receive your messages, your nutzap settings or your Cashu wallet. These were allowed when the app asked for them as it connected. Apps that are already connected keep their rules, so review them.
 
+[1.12.0]: https://github.com/nogringo/peridot/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/nogringo/peridot/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/nogringo/peridot/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/nogringo/peridot/compare/v1.8.0...v1.9.0
