@@ -16,6 +16,7 @@ import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 import 'package:peridot/screens/android_app/android_login_page.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/services/android_signer.dart';
+import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -328,6 +329,29 @@ void main() {
       await tester.runAsync(() => send('close'));
       await settle(tester);
       expect(router.state.uri.path, AppRoutes.logs);
+      await unmount(tester);
+    });
+
+    testWidgets('goes back to the app of a nostrconnect:// link', (
+      tester,
+    ) async {
+      await pumpRouter(tester);
+      NostrConnectLinks(router).open(
+        'nostrconnect://${'a' * 64}?relay=wss://relay.example.com&secret=abc'
+        '&name=linked',
+      );
+      await settle(tester);
+      expect(find.text('linked'), findsOneWidget);
+
+      final answer = send('open', {'type': 'get_public_key'});
+      await settle(tester);
+      expect(router.state.uri.path, AppRoutes.androidApp);
+      await tester.runAsync(() => send('close'));
+      await settle(tester);
+
+      expect(await answer, {'rejected': 'true'});
+      expect(router.state.uri.path, AppRoutes.addApplication);
+      expect(find.text('linked'), findsOneWidget);
       await unmount(tester);
     });
 

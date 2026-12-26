@@ -76,8 +76,9 @@ class AppRoutes {
       () => isForAndroidApp.value = androidSigner.isOpen,
     );
     var returnLocation = applications;
+    Object? returnExtra;
 
-    return GoRouter(
+    final router = GoRouter(
       navigatorKey: navigatorKey,
       refreshListenable: Listenable.merge([hasAccounts, isForAndroidApp]),
       redirect: (context, state) {
@@ -88,6 +89,7 @@ class AppRoutes {
         if (isForAndroidApp.value == (location == androidApp)) return null;
         if (!isForAndroidApp.value) return returnLocation;
         returnLocation = state.uri.toString();
+        returnExtra = state.extra;
         return androidApp;
       },
       onException: (context, state, router) => router.go(applications),
@@ -199,6 +201,12 @@ class AppRoutes {
         ),
       ],
     );
+    // A redirect drops the extra, such as the link of [addApplication].
+    isForAndroidApp.addListener(() {
+      if (isForAndroidApp.value) return;
+      router.go(returnLocation, extra: returnExtra);
+    });
+    return router;
   }
 
   static GoRoute _remoteSignerRoute() => GoRoute(

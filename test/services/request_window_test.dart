@@ -10,6 +10,7 @@ import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
+import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/services/tray_service.dart';
@@ -18,7 +19,8 @@ import 'package:peridot/storage/sqlite_app_storage.dart';
 import '../helpers/fixtures.dart';
 
 final l10n = AppLocalizationsEn();
-final user = Bip340.generateKeyPair().publicKey;
+final userKeys = Bip340.generateKeyPair();
+final user = userKeys.publicKey;
 final appPubkey = Bip340.generateKeyPair().publicKey;
 final bunkerPubkey = Bip340.generateKeyPair().publicKey;
 
@@ -179,6 +181,25 @@ void main() {
     await answer(tester, req1);
     await answer(tester, req2);
     expect(tray.calls, ['raise', 'raise', 'lower hidden']);
+    await unmount(tester);
+  });
+
+  testWidgets('goes back to the app of a nostrconnect:// link', (tester) async {
+    repository.bunker.addPrivateKey(userKeys.privateKey);
+    final window = await pumpApp(tester, AppRoutes.applications);
+    NostrConnectLinks(router).open(
+      'nostrconnect://${'a' * 64}?relay=wss://relay.example.com&secret=abc'
+      '&name=linked',
+    );
+    await settle(tester);
+    expect(find.text('linked'), findsOneWidget);
+
+    await arrive(tester, window, req1);
+    expect(location(), AppRoutes.pendingRequest(req1.key));
+
+    await answer(tester, req1);
+    expect(location(), AppRoutes.addApplication);
+    expect(find.text('linked'), findsOneWidget);
     await unmount(tester);
   });
 

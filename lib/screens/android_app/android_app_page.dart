@@ -22,7 +22,10 @@ class _AndroidAppPageState extends State<AndroidAppPage> {
   void initState() {
     super.initState();
     widget.signer.addListener(_lockAnswers);
-    _lockAnswers();
+    // not during the build: the page it covers may listen to the lock
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _lockAnswers();
+    });
   }
 
   @override

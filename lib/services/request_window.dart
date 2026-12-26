@@ -37,7 +37,7 @@ class RequestWindow {
   bool _hasNavigated = false;
 
   /// The page shown before [_hasNavigated], null when there was none yet.
-  String? _returnLocation;
+  RouteMatchList? _returnTo;
 
   /// Where the window was when it first came forward, to put it back.
   WindowPlace? _raisedFrom;
@@ -76,7 +76,7 @@ class RequestWindow {
     final current = router.routerDelegate.currentConfiguration;
     if (!_hasNavigated && !AppRoutes.showsPendingRequests(current.uri)) {
       _hasNavigated = true;
-      _returnLocation = current.isEmpty ? null : current.uri.toString();
+      _returnTo = current.isEmpty ? null : current;
       router.go(AppRoutes.pendingRequest(request.key));
       hasMoved = true;
     }
@@ -101,7 +101,7 @@ class RequestWindow {
 
   void _forget() {
     _hasNavigated = false;
-    _returnLocation = null;
+    _returnTo = null;
     _raisedFrom = null;
   }
 
@@ -110,10 +110,13 @@ class RequestWindow {
     final shown = _shown;
     if (await _hasPendingRequests() || shown != _shown || !_hasMoved) return;
 
-    final returnLocation = _returnLocation;
+    final returnTo = _returnTo;
     final raisedFrom = _raisedFrom;
     _forget();
-    if (returnLocation != null) router.go(returnLocation);
+    if (returnTo != null) {
+      // the link of an app to connect is only in the extra
+      router.go(returnTo.uri.toString(), extra: returnTo.extra);
+    }
     if (raisedFrom != null) await tray.lowerWindow(raisedFrom);
   }
 
