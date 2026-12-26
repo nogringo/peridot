@@ -2519,7 +2519,7 @@
   "@comparedWithCurrentVersion": {
     "description": "Under the content or the tags of a replaceable event to sign, such as a profile or a follow list, which show what signing changes in the version the relays hold"
   },
-  "noCurrentVersion": "No relay has a current version: signing creates the first one",
+  "noCurrentVersion": "No earlier version found: nothing will be replaced",
   "@noCurrentVersion": {
     "description": "Under the content or the tags of a replaceable event to sign, when the relays answered that the account has no version of it yet"
   },
@@ -2531,7 +2531,7 @@
   "@comparedWithReplacedVersion": {
     "description": "Under the content or the tags of a signed replaceable event, such as a profile or a follow list, which show what it changed in the version the relays held before it"
   },
-  "noReplacedVersion": "No relay had a version: signing created the first one",
+  "noReplacedVersion": "No earlier version found: nothing was replaced",
   "@noReplacedVersion": {
     "description": "Under the content or the tags of a signed replaceable event, when the relays answered, before it was published, that the account had no version of it yet"
   },

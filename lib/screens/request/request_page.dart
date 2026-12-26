@@ -109,7 +109,7 @@ class _RequestPageState extends State<RequestPage> {
                               ),
                             ),
                             SizedBox(width: 4),
-                            Icon(Icons.open_in_new, size: 16),
+                            Icon(Icons.chevron_right, size: 20),
                           ],
                         ),
                       ),

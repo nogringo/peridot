@@ -556,10 +556,10 @@
 
   "emptyValue": "vazio",
   "comparedWithCurrentVersion": "Comparado com a versão atual da conta",
-  "noCurrentVersion": "Nenhum relay tem uma versão atual: assinar cria a primeira",
+  "noCurrentVersion": "Nenhuma versão anterior encontrada: nada será substituído",
   "currentVersionNotLoaded": "Não foi possível carregar a versão atual da conta para mostrar o que muda",
   "comparedWithReplacedVersion": "Comparado com a versão da conta que substituiu",
-  "noReplacedVersion": "Nenhum relay tinha uma versão: assinar criou a primeira",
+  "noReplacedVersion": "Nenhuma versão anterior encontrada: nada foi substituído",
   "erasedWhenSigned": "Apagado ao assinar",
   "unchangedFields": "{count, plural, =1{1 campo inalterado} other{{count} campos inalterados}}",
   "unchangedTags": "{count, plural, =1{1 tag inalterada} other{{count} tags inalteradas}}",

@@ -556,10 +556,10 @@
 
   "emptyValue": "vide",
   "comparedWithCurrentVersion": "Comparé à la version actuelle du compte",
-  "noCurrentVersion": "Aucun relais n'a de version actuelle : la signature crée la première",
+  "noCurrentVersion": "Aucune version précédente trouvée : rien ne sera remplacé",
   "currentVersionNotLoaded": "La version actuelle du compte n'a pas pu être chargée pour montrer ce qui change",
   "comparedWithReplacedVersion": "Comparé à la version du compte qu'il a remplacée",
-  "noReplacedVersion": "Aucun relais n'avait de version : la signature a créé la première",
+  "noReplacedVersion": "Aucune version précédente trouvée : rien n'a été remplacé",
   "erasedWhenSigned": "Effacé à la signature",
   "unchangedFields": "{count, plural, =1{1 champ inchangé} other{{count} champs inchangés}}",
   "unchangedTags": "{count, plural, =1{1 tag inchangé} other{{count} tags inchangés}}",

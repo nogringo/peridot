@@ -556,10 +556,10 @@
 
   "emptyValue": "leer",
   "comparedWithCurrentVersion": "Verglichen mit der aktuellen Version des Kontos",
-  "noCurrentVersion": "Kein Relay hat eine aktuelle Version: Das Signieren erstellt die erste",
+  "noCurrentVersion": "Keine frühere Version gefunden: Es wird nichts ersetzt",
   "currentVersionNotLoaded": "Die aktuelle Version des Kontos konnte nicht geladen werden, um die Änderungen zu zeigen",
   "comparedWithReplacedVersion": "Verglichen mit der Version des Kontos, die es ersetzt hat",
-  "noReplacedVersion": "Kein Relay hatte eine Version: Das Signieren hat die erste erstellt",
+  "noReplacedVersion": "Keine frühere Version gefunden: Es wurde nichts ersetzt",
   "erasedWhenSigned": "Beim Signieren gelöscht",
   "unchangedFields": "{count, plural, =1{1 unverändertes Feld} other{{count} unveränderte Felder}}",
   "unchangedTags": "{count, plural, =1{1 unveränderter Tag} other{{count} unveränderte Tags}}",

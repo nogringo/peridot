@@ -557,10 +557,10 @@
 
   "emptyValue": "空",
   "comparedWithCurrentVersion": "与账户当前的版本对比",
-  "noCurrentVersion": "没有中继持有当前版本：签名将创建第一个版本",
+  "noCurrentVersion": "未找到更早的版本：不会替换任何内容",
   "currentVersionNotLoaded": "无法加载账户当前的版本，因此无法显示变更",
   "comparedWithReplacedVersion": "与它替换的账户版本对比",
-  "noReplacedVersion": "没有中继持有版本：签名创建了第一个版本",
+  "noReplacedVersion": "未找到更早的版本：没有替换任何内容",
   "erasedWhenSigned": "签名时清除",
   "unchangedFields": "{count, plural, other{{count} 个未更改的字段}}",
   "unchangedTags": "{count, plural, other{{count} 个未更改的标签}}",
