@@ -64,6 +64,10 @@ class Repository extends Controller {
   /// The accounts of [usersPubkeys] whose key stays in a signer, by pubkey.
   final Map<String, SignerAccount> signerAccounts = {};
 
+  /// The names the user gave to accounts of [usersPubkeys], by pubkey. Peridot
+  /// shows them in place of the ones of the profiles, and never publishes them.
+  final Map<String, String> accountNames = {};
+
   /// The pictures of the apps, by [App.id], fetched once from [App.image]
   /// and kept in [storage]. See [syncAppImages].
   final Map<String, Uint8List> appImages = {};
@@ -189,6 +193,9 @@ class Repository extends Controller {
     }
     if (settings[SettingKeys.usersPubkeys] case final List pubkeys) {
       usersPubkeys.addAll(List<String>.from(pubkeys));
+    }
+    if (settings[SettingKeys.accountNames] case final Map names) {
+      accountNames.addAll(Map<String, String>.from(names));
     }
     if (settings[SettingKeys.appLastUsed] case final Map lastUsed) {
       appLastUsed = {
@@ -331,6 +338,19 @@ class Repository extends Controller {
     await saveBunkerState();
   }
 
+  /// Gives [name] to the account of [pubkey], which goes back to the name of
+  /// its profile when [name] is empty. See [accountNames].
+  Future<void> renameAccount(String pubkey, String name) async {
+    if (!usersPubkeys.contains(pubkey)) return;
+    if (name.isEmpty) {
+      accountNames.remove(pubkey);
+    } else {
+      accountNames[pubkey] = name;
+    }
+    update();
+    await saveAccountNames();
+  }
+
   /// The apps that sign with the account of [pubkey].
   List<App> appsOf(String pubkey) =>
       bunker.apps.where((app) => app.userPubkey == pubkey).toList();
@@ -340,6 +360,7 @@ class Repository extends Controller {
     final apps = appsOf(pubkey);
     apps.forEach(bunker.removeApp);
     usersPubkeys.remove(pubkey);
+    accountNames.remove(pubkey);
     if (signerAccounts.remove(pubkey) != null) {
       final signer = bunker.removeSigner(pubkey);
       if (signer != null) unawaited(closeSigner(signer));
@@ -347,7 +368,11 @@ class Repository extends Controller {
       bunker.removePrivateKey(pubkey);
     }
     update();
-    await Future.wait([saveBunkerState(), _forgetApps(apps)]);
+    await Future.wait([
+      saveBunkerState(),
+      saveAccountNames(),
+      _forgetApps(apps),
+    ]);
   }
 
   String? privateKeyOf(String pubkey) => bunker.privateKeys
@@ -380,6 +405,7 @@ class Repository extends Controller {
   Backup createBackup() => Backup(
     createdAt: DateTime.now(),
     pubkeys: [...usersPubkeys],
+    accountNames: {...accountNames},
     privateKeys: bunker.privateKeys,
     signerAccounts: [...signerAccounts.values],
     apps: [...bunker.apps],
@@ -429,6 +455,9 @@ class Repository extends Controller {
       missing: Backup(
         createdAt: backup.createdAt,
         pubkeys: newPubkeys,
+        accountNames: {
+          for (final pubkey in newPubkeys) pubkey: ?backup.accountNames[pubkey],
+        },
         privateKeys: [
           for (final pubkey in usedKeys)
             // the key of an account that has a signer here stays out
@@ -466,9 +495,10 @@ class Repository extends Controller {
       signerAccounts[account.pubkey] = account;
     }
     usersPubkeys.addAll(missing.pubkeys);
+    accountNames.addAll(missing.accountNames);
     bunker.addAll(privateKeys: missing.privateKeys, apps: missing.apps);
     update();
-    await saveBunkerState();
+    await Future.wait([saveBunkerState(), saveAccountNames()]);
     missing.signerAccounts.map(_followRelays).forEach(unawaited);
   }
 
@@ -566,6 +596,9 @@ class Repository extends Controller {
 
   Future<void> saveApps() =>
       storage.writeSettings({SettingKeys.apps: _appsJson()});
+
+  Future<void> saveAccountNames() =>
+      storage.writeSettings({SettingKeys.accountNames: accountNames});
 
   Future<void> saveAppLastUsed() =>
       storage.writeSettings({SettingKeys.appLastUsed: appLastUsed});

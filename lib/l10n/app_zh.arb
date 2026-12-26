@@ -638,5 +638,7 @@
   "download": "下载",
   "reload": "重新加载",
   "checkForUpdates": "检查更新",
-  "checkForUpdatesDescription": "Peridot 启动时向 GitHub 查询最新版本，之后每天查询一次"
+  "checkForUpdatesDescription": "Peridot 启动时向 GitHub 查询最新版本，之后每天查询一次",
+  "accountName": "账户名称",
+  "accountNameHelp": "此名称仅在 Peridot 中显示。留空则使用个人资料中的名称。"
 }

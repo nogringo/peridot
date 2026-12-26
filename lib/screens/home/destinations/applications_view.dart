@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
@@ -183,9 +182,12 @@ class ApplicationsView extends StatelessWidget {
                 : ProfilePicture(pubkey: account, radius: 10),
             if (!compact) ...[
               SizedBox(width: 8),
-              Text(
-                account == null ? l10n.allAccounts : _shortenPubkey(account),
-              ),
+              account == null
+                  ? Text(l10n.allAccounts)
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 160),
+                      child: ProfileName(pubkey: account),
+                    ),
             ],
             Icon(Icons.arrow_drop_down, size: 20),
           ],
@@ -239,12 +241,7 @@ class ApplicationsView extends StatelessWidget {
               children: [
                 ProfilePicture(pubkey: pubkey, radius: 12),
                 SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    '${Npub(pubkey).encode().substring(0, 16)}...',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+                Flexible(child: ProfileName(pubkey: pubkey)),
               ],
             ),
           ),
@@ -252,11 +249,6 @@ class ApplicationsView extends StatelessWidget {
     );
     if (selected == null) return;
     c.setFilterByAccount(selected == _allAccounts ? null : selected);
-  }
-
-  String _shortenPubkey(String pubkey) {
-    final npub = Npub(pubkey).encode();
-    return '${npub.substring(0, 12)}...';
   }
 }
 

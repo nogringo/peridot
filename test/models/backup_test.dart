@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:dostr_nip44/dostr_nip44.dart';
+import 'package:dostr_nip49/dostr_nip49.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/models/backup.dart';
@@ -22,6 +24,7 @@ void main() {
   final backup = Backup(
     createdAt: DateTime(2026, 12, 7, 15, 30),
     pubkeys: [account.publicKey, 'extension'],
+    accountNames: {account.publicKey: 'Work'},
     privateKeys: [account.privateKey, bunkerKey.privateKey],
     signerAccounts: const [Nip07Account('extension')],
     apps: [
@@ -52,11 +55,38 @@ void main() {
 
     expect(opened.createdAt, backup.createdAt);
     expect(opened.pubkeys, backup.pubkeys);
+    expect(opened.accountNames, backup.accountNames);
     expect(opened.privateKeys, backup.privateKeys);
     expect(opened.signerAccounts.single, isA<Nip07Account>());
     expect(opened.apps.single.toJson(), backup.apps.single.toJson());
     expect(opened.apps.single.rules, [rule]);
     expect(opened.defaultBunkerRelays, backup.defaultBunkerRelays);
+  });
+
+  test('a backup made before accounts had names still opens', () async {
+    final file = jsonDecode(content) as Map;
+    final key = await Ncryptsec.tryDecode(file['key'])!.decrypt('right');
+    final publicKey = Bip340.getPublicKey(key);
+    final json = jsonDecode(
+      Nip44.decryptMessage(
+        file['data'],
+        recipientPrivateKey: key,
+        senderPublicKey: publicKey,
+      ),
+    ) as Map;
+    json.remove('accountNames');
+    final old = edited({
+      'data': Nip44.encryptMessage(
+        jsonEncode(json),
+        senderPrivateKey: key,
+        recipientPublicKey: publicKey,
+      ),
+    });
+
+    final opened = await EncryptedBackup.parse(old).decrypt('right');
+
+    expect(opened.pubkeys, backup.pubkeys);
+    expect(opened.accountNames, isEmpty);
   });
 
   test('a backup file shows nothing of what it holds', () {
@@ -65,6 +95,7 @@ void main() {
       account.publicKey,
       bunkerKey.privateKey,
       'Alpha',
+      'Work',
       'example.com',
     ]) {
       expect(content, isNot(contains(secret)));

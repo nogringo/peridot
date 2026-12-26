@@ -55,6 +55,7 @@ void main() {
     old = await open(SqliteAppStorage.inMemory());
     old.bunker.defaultBunkerRelays.add('wss://default.example.com');
     await old.addAccount(account.privateKey);
+    await old.renameAccount(account.publicKey, 'Work');
     old.bunker.addAll(
       privateKeys: [bunkerKey.privateKey],
       apps: [nip46, nip55],
@@ -83,6 +84,7 @@ void main() {
 
     final restarted = await open(storage);
     expect(restarted.usersPubkeys, {account.publicKey});
+    expect(restarted.accountNames, {account.publicKey: 'Work'});
     expect(
       [for (final app in restarted.bunker.apps) app.toJson()],
       [nip46.toJson(), nip55.toJson()],
@@ -92,6 +94,7 @@ void main() {
 
   test('what is already here stays as it is', () async {
     await repository.addAccount(account.privateKey);
+    await repository.renameAccount(account.publicKey, 'Mine');
     final edited = nip46.copyWith(name: 'Renamed', rules: []);
     repository.bunker
       ..defaultBunkerRelays.add('wss://other.example.com')
@@ -104,6 +107,7 @@ void main() {
 
     await repository.restoreBackup(old.createBackup());
 
+    expect(repository.accountNames, {account.publicKey: 'Mine'});
     expect(repository.bunker.apps.first.toJson(), edited.toJson());
     expect(repository.bunker.apps, hasLength(2));
     expect(repository.bunker.defaultBunkerRelays, ['wss://other.example.com']);

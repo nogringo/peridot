@@ -24,6 +24,7 @@ import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/update_checker.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
+import 'package:peridot/widgets/profile.dart' show shortNpub;
 import 'package:toastification/toastification.dart';
 
 import '../helpers/fixtures.dart';
@@ -57,6 +58,7 @@ void main() {
     await repository.open(SqliteAppStorage.inMemory());
     repository
       ..usersPubkeys = {user}
+      ..accountNames.clear()
       ..update();
     setBunkerApps(repository, [
       app(appPubkey: appPubkey, bunkerPubkey: bunkerPubkey, userPubkey: user),
@@ -283,6 +285,47 @@ void main() {
     await unmount(tester);
   });
 
+  Future<void> rename(WidgetTester tester, String name) async {
+    final dialog = find.byType(AlertDialog);
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      name,
+    );
+    await tester.tap(
+      find.descendant(of: dialog, matching: find.text(l10n.save)),
+    );
+    await settle(tester);
+  }
+
+  testWidgets('the settings rename an account, and give its name back', (
+    tester,
+  ) async {
+    await pumpRouter(
+      tester,
+      size: const Size(400, 3000),
+      location: AppRoutes.settings,
+    );
+    Future<void> openDialog() async {
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await settle(tester);
+      await tester.tap(find.text(l10n.rename));
+      await settle(tester);
+      expect(find.text(l10n.accountNameHelp), findsOneWidget);
+    }
+
+    await openDialog();
+    await rename(tester, 'Work');
+    expect(find.text('Work'), findsOneWidget);
+    expect(find.text(shortNpub(user)), findsNothing);
+
+    await openDialog();
+    expect(find.widgetWithText(TextField, 'Work'), findsOneWidget);
+    await rename(tester, '');
+    expect(repository.accountNames, isEmpty);
+    expect(find.text(shortNpub(user)), findsOneWidget);
+    await unmount(tester);
+  });
+
   group('a created account', () {
     const size = Size(400, 1200);
 
@@ -327,6 +370,20 @@ void main() {
         await unmount(tester);
       });
     }
+
+    testWidgets('can get a name', (tester) async {
+      await createAccount(tester, AppRoutes.addPrivkey);
+      final created = repository.usersPubkeys.difference({user}).single;
+
+      await tester.tap(find.byTooltip(l10n.rename));
+      await settle(tester);
+      await rename(tester, ' Work ');
+
+      expect(repository.accountNames, {created: 'Work'});
+      expect(find.text('Work'), findsOneWidget);
+      expect(find.text(shortNpub(created)), findsNothing);
+      await unmount(tester);
+    });
 
     testWidgets('can show the password of its backup', (tester) async {
       await createAccount(tester, AppRoutes.addPrivkey);

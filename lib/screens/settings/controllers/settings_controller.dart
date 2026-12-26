@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:dostr_core/dostr_core.dart' show RelayUrl;
 import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:peridot/l10n/app_localizations.dart';
+import 'package:peridot/utils/rename_account.dart';
 import 'package:peridot/utils/toast_utils.dart';
 import 'package:nativeapi/nativeapi.dart' show LaunchAtLogin;
 import 'package:peridot/config.dart';
@@ -72,6 +73,9 @@ class SettingsController extends Controller {
     String pubkey,
   ) {
     switch (action) {
+      case 'rename':
+        renameAccount(context, pubkey);
+        break;
       case 'copy':
         copyNpubToClipboard(context, pubkey);
         break;

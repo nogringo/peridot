@@ -108,7 +108,7 @@
   },
   "rename": "Rename",
   "@rename": {
-    "description": "Tooltip of the button and title of the dialog that rename an application"
+    "description": "Tooltip of the button and title of the dialog that rename an application or an account"
   },
   "save": "Save",
   "@save": {
@@ -2906,5 +2906,13 @@
   "checkForUpdatesDescription": "Ask GitHub for the latest version when Peridot starts, then once a day",
   "@checkForUpdatesDescription": {
     "description": "Description for the setting that looks for a newer version"
+  },
+  "accountName": "Account name",
+  "@accountName": {
+    "description": "Label of the field that renames an account"
+  },
+  "accountNameHelp": "Only Peridot shows this name. Leave it empty to use the name of the profile.",
+  "@accountNameHelp": {
+    "description": "Under the field that renames an account"
   }
 }

@@ -637,5 +637,7 @@
   "download": "Herunterladen",
   "reload": "Neu laden",
   "checkForUpdates": "Nach Updates suchen",
-  "checkForUpdatesDescription": "GitHub beim Start von Peridot und danach einmal am Tag nach der neuesten Version fragen"
+  "checkForUpdatesDescription": "GitHub beim Start von Peridot und danach einmal am Tag nach der neuesten Version fragen",
+  "accountName": "Kontoname",
+  "accountNameHelp": "Nur Peridot zeigt diesen Namen an. Lassen Sie das Feld leer, um den Namen des Profils zu verwenden."
 }

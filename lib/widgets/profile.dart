@@ -44,6 +44,8 @@ String shortNpub(String pubkey) {
   return '${npub.substring(0, 10)}...${npub.substring(npub.length - 4)}';
 }
 
+/// Builds with the profile of [pubkey], under the name the user gave it if any,
+/// see [Repository.accountNames].
 class ProfileBuilder extends StatefulWidget {
   final String pubkey;
   final Widget Function(BuildContext context, Profile? profile) builder;
@@ -72,11 +74,22 @@ class _ProfileBuilderState extends State<ProfileBuilder> {
     }
   }
 
+  Profile? _named(Profile? profile) {
+    final name = Repository.of(context).accountNames[widget.pubkey];
+    return name == null
+        ? profile
+        : Profile(name: name, picture: profile?.picture);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _profile,
-      builder: (context, snapshot) => widget.builder(context, snapshot.data),
+    return ListenableBuilder(
+      listenable: Repository.of(context),
+      builder: (context, _) => FutureBuilder(
+        future: _profile,
+        builder: (context, snapshot) =>
+            widget.builder(context, _named(snapshot.data)),
+      ),
     );
   }
 }

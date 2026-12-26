@@ -121,7 +121,14 @@ class _RestoreBackupPageState extends State<RestoreBackupPage> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: ProfilePicture(pubkey: pubkey),
-                  title: ProfileName(pubkey: pubkey),
+                  title: switch (missing.accountNames[pubkey]) {
+                    final name? => Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    null => ProfileName(pubkey: pubkey),
+                  },
                   subtitle: Text(
                     Npub(pubkey).encode(),
                     maxLines: 1,

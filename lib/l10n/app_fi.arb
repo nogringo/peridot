@@ -637,5 +637,7 @@
   "download": "Lataa",
   "reload": "Lataa sivu uudelleen",
   "checkForUpdates": "Tarkista päivitykset",
-  "checkForUpdatesDescription": "Kysy uusin versio GitHubista, kun Peridot käynnistyy, ja sen jälkeen kerran päivässä"
+  "checkForUpdatesDescription": "Kysy uusin versio GitHubista, kun Peridot käynnistyy, ja sen jälkeen kerran päivässä",
+  "accountName": "Tilin nimi",
+  "accountNameHelp": "Vain Peridot näyttää tämän nimen. Jätä se tyhjäksi, jos haluat käyttää profiilin nimeä."
 }

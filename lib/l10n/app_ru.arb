@@ -638,5 +638,7 @@
   "download": "Скачать",
   "reload": "Перезагрузить",
   "checkForUpdates": "Проверять обновления",
-  "checkForUpdatesDescription": "Запрашивать последнюю версию у GitHub при запуске Peridot, затем раз в день"
+  "checkForUpdatesDescription": "Запрашивать последнюю версию у GitHub при запуске Peridot, затем раз в день",
+  "accountName": "Имя учетной записи",
+  "accountNameHelp": "Это имя видно только в Peridot. Оставьте поле пустым, чтобы использовать имя профиля."
 }

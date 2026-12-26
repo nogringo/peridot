@@ -15,6 +15,9 @@ class Backup {
   /// The accounts, whose keys are in [privateKeys] or [signerAccounts].
   final List<String> pubkeys;
 
+  /// See [Repository.accountNames].
+  final Map<String, String> accountNames;
+
   /// See [Bunker.privateKeys].
   final List<String> privateKeys;
   final List<SignerAccount> signerAccounts;
@@ -24,6 +27,7 @@ class Backup {
   const Backup({
     required this.createdAt,
     required this.pubkeys,
+    required this.accountNames,
     required this.privateKeys,
     required this.signerAccounts,
     required this.apps,
@@ -33,6 +37,8 @@ class Backup {
   factory Backup._fromJson(Map<String, dynamic> json) => Backup(
     createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
     pubkeys: List<String>.from(json['pubkeys']),
+    // missing from the backups of Peridot 1.11 and older
+    accountNames: Map<String, String>.from(json['accountNames'] ?? const {}),
     privateKeys: List<String>.from(json['privateKeys']),
     signerAccounts: [
       for (final account in json['signerAccounts'])
@@ -45,6 +51,7 @@ class Backup {
   Map<String, dynamic> _toJson() => {
     'createdAt': createdAt.millisecondsSinceEpoch,
     'pubkeys': pubkeys,
+    'accountNames': accountNames,
     'privateKeys': privateKeys,
     'signerAccounts': [for (final account in signerAccounts) account.toJson()],
     'apps': [for (final app in apps) app.toJson()],

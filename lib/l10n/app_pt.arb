@@ -637,5 +637,7 @@
   "download": "Transferir",
   "reload": "Recarregar",
   "checkForUpdates": "Procurar atualizações",
-  "checkForUpdatesDescription": "Perguntar ao GitHub qual é a versão mais recente quando o Peridot arranca e, depois, uma vez por dia"
+  "checkForUpdatesDescription": "Perguntar ao GitHub qual é a versão mais recente quando o Peridot arranca e, depois, uma vez por dia",
+  "accountName": "Nome da conta",
+  "accountNameHelp": "Só o Peridot mostra este nome. Deixe-o vazio para usar o nome do perfil."
 }

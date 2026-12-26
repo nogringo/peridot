@@ -2,15 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
-import 'package:peridot/screens/manage_app/rename_app_dialog.dart';
+import 'package:peridot/widgets/rename_dialog.dart';
 
 /// Actions on an app, shared by its page and its context menu in the list.
 abstract final class AppActions {
   static Future<void> rename(BuildContext context, App app) async {
     final repository = Repository.of(context);
+    final l10n = AppLocalizations.of(context)!;
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => RenameAppDialog(name: app.name),
+      builder: (_) => RenameDialog(
+        name: app.name,
+        label: l10n.appName,
+        hint: l10n.enterAppName,
+      ),
     );
     if (name == null) return;
 

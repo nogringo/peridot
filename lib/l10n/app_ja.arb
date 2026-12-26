@@ -637,5 +637,7 @@
   "download": "ダウンロード",
   "reload": "再読み込み",
   "checkForUpdates": "アップデートを確認",
-  "checkForUpdatesDescription": "Peridotの起動時と、その後1日1回、GitHubに最新バージョンを問い合わせます"
+  "checkForUpdatesDescription": "Peridotの起動時と、その後1日1回、GitHubに最新バージョンを問い合わせます",
+  "accountName": "アカウント名",
+  "accountNameHelp": "この名前はPeridotにだけ表示されます。空欄にすると、プロフィールの名前を使います。"
 }

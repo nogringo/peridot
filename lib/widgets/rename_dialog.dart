@@ -2,16 +2,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 
 /// Pops with the new, trimmed name, or with null when cancelled.
-class RenameAppDialog extends StatefulWidget {
+class RenameDialog extends StatefulWidget {
   final String? name;
+  final String label;
+  final String? hint;
+  final String? help;
 
-  const RenameAppDialog({super.key, this.name});
+  /// Whether the user can save an empty name, to go back to the default one.
+  final bool canBeEmpty;
+
+  const RenameDialog({
+    super.key,
+    required this.name,
+    required this.label,
+    this.hint,
+    this.help,
+    this.canBeEmpty = false,
+  });
 
   @override
-  State<RenameAppDialog> createState() => _RenameAppDialogState();
+  State<RenameDialog> createState() => _RenameDialogState();
 }
 
-class _RenameAppDialogState extends State<RenameAppDialog> {
+class _RenameDialogState extends State<RenameDialog> {
   late final nameController = TextEditingController(text: widget.name)
     ..selection = TextSelection(
       baseOffset: 0,
@@ -20,6 +33,8 @@ class _RenameAppDialogState extends State<RenameAppDialog> {
 
   String get name => nameController.text.trim();
 
+  bool get canSave => widget.canBeEmpty || name.isNotEmpty;
+
   @override
   void dispose() {
     nameController.dispose();
@@ -27,7 +42,7 @@ class _RenameAppDialogState extends State<RenameAppDialog> {
   }
 
   void save() {
-    if (name.isEmpty) return;
+    if (!canSave) return;
     Navigator.pop(context, name);
   }
 
@@ -40,8 +55,10 @@ class _RenameAppDialogState extends State<RenameAppDialog> {
         controller: nameController,
         autofocus: true,
         decoration: InputDecoration(
-          labelText: l10n.appName,
-          hintText: l10n.enterAppName,
+          labelText: widget.label,
+          hintText: widget.hint,
+          helperText: widget.help,
+          helperMaxLines: 4,
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => save(),
@@ -51,10 +68,7 @@ class _RenameAppDialogState extends State<RenameAppDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: name.isEmpty ? null : save,
-          child: Text(l10n.save),
-        ),
+        FilledButton(onPressed: canSave ? save : null, child: Text(l10n.save)),
       ],
     );
   }

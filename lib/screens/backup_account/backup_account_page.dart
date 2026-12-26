@@ -4,6 +4,7 @@ import 'package:peridot/widgets/profile.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/backup_account/backup_account_controller.dart';
+import 'package:peridot/utils/rename_account.dart';
 import 'package:peridot/widgets/border_area_view.dart';
 import 'package:peridot/widgets/responsive_list_view.dart';
 import 'package:peridot/controllers/repository.dart';
@@ -58,6 +59,13 @@ class _BackupAccountPageState extends State<BackupAccountPage> {
             contentPadding: EdgeInsets.zero,
             leading: ProfilePicture(pubkey: pubkey),
             title: ProfileName(pubkey: pubkey),
+            trailing: widget.isNewAccount
+                ? IconButton(
+                    tooltip: l10n.rename,
+                    onPressed: () => renameAccount(context, pubkey),
+                    icon: Icon(Icons.edit_outlined),
+                  )
+                : null,
           ),
           SizedBox(height: 16),
           SecureBackupView(controller: controller),

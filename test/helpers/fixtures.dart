@@ -50,6 +50,33 @@ Repository testRepository({
   );
 }
 
+/// Gives the event of each account in [events] without asking a relay, and
+/// says no relay answered for the others.
+class FakeFetcher extends MetadataFetcher {
+  final Map<String, Nip01Event> events;
+
+  FakeFetcher(this.events)
+    : super(
+        reqs: RelayReqs(
+          relayManager: RelayManager(
+            nostrTransportFactory: webSocketTransportFactory(),
+          ),
+          eventVerifier: Bip340EventVerifier(),
+        ),
+        relays: const [],
+      );
+
+  @override
+  Future<Nip01Event?> fetch(String pubkey) async => events[pubkey];
+
+  @override
+  Future<EventLookup> lookup(String pubkey) async =>
+      switch (await fetch(pubkey)) {
+        final event? => EventFound(event),
+        null => const EventUnavailable('no relay answered'),
+      };
+}
+
 void setBunkerApps(Repository repository, List<App> apps) {
   final bunker = repository.bunker;
   for (final app in bunker.apps.toList()) {

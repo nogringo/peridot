@@ -55,6 +55,16 @@ class LoggedAccountsView extends StatelessWidget {
                         .handleAccountMenuAction(context, value, pubkey),
                     itemBuilder: (context) => [
                       PopupMenuItem(
+                        value: 'rename',
+                        child: Row(
+                          children: [
+                            Icon(Icons.edit_outlined, size: 20),
+                            SizedBox(width: 8),
+                            Text(l10n.rename),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
                         value: 'copy',
                         child: Row(
                           children: [

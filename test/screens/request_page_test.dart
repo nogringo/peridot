@@ -108,33 +108,6 @@ BunkerRequest followsRequest(
   'created_at': 1700000000,
 }, status: status);
 
-/// Gives the event of each account in [events] without asking a relay, and
-/// says no relay answered for the others.
-class FakeFetcher extends MetadataFetcher {
-  final Map<String, Nip01Event> events;
-
-  FakeFetcher(this.events)
-    : super(
-        reqs: RelayReqs(
-          relayManager: RelayManager(
-            nostrTransportFactory: webSocketTransportFactory(),
-          ),
-          eventVerifier: Bip340EventVerifier(),
-        ),
-        relays: const [],
-      );
-
-  @override
-  Future<Nip01Event?> fetch(String pubkey) async => events[pubkey];
-
-  @override
-  Future<EventLookup> lookup(String pubkey) async =>
-      switch (await fetch(pubkey)) {
-        final event? => EventFound(event),
-        null => const EventUnavailable('no relay answered'),
-      };
-}
-
 Future<void> pumpRequest(WidgetTester tester, BunkerRequest request) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;

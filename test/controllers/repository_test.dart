@@ -112,6 +112,40 @@ void main() {
     });
   });
 
+  group('the name of an account', () {
+    final account = Bip340.generateKeyPair();
+
+    Future<Map<String, String>> savedNames() async {
+      final restarted = testRepository(relayManager: relayManager);
+      await restarted.open(storage);
+      return restarted.accountNames;
+    }
+
+    setUp(() async {
+      await repository.addAccount(account.privateKey);
+      await repository.renameAccount(account.publicKey, 'Work');
+    });
+
+    test('is kept after a restart', () async {
+      expect(repository.accountNames, {account.publicKey: 'Work'});
+      expect(await savedNames(), {account.publicKey: 'Work'});
+    });
+
+    test('goes once emptied', () async {
+      await repository.renameAccount(account.publicKey, '');
+
+      expect(repository.accountNames, isEmpty);
+      expect(await savedNames(), isEmpty);
+    });
+
+    test('goes with the account', () async {
+      await repository.removeAccount(account.publicKey);
+
+      expect(repository.accountNames, isEmpty);
+      expect(await savedNames(), isEmpty);
+    });
+  });
+
   group('signer accounts', () {
     SpySigner newSigner([String? privateKey]) {
       final signer = SpySigner(

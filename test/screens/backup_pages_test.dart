@@ -113,6 +113,7 @@ void main() {
   Future<Repository> usedRepository(WidgetTester tester) async {
     final repository = await newRepository(tester);
     await tester.runAsync(() => repository.addAccount(account.privateKey));
+    await repository.renameAccount(account.publicKey, 'Work');
     repository.bunker.addAll(
       privateKeys: [bunkerKey.privateKey],
       apps: [
@@ -211,11 +212,13 @@ void main() {
     expect(find.text(l10n.wrongPassword), findsNothing);
     await tapAndWait(tester, l10n.openBackup);
     expect(find.text('Alpha'), findsOneWidget);
+    expect(find.text('Work'), findsOneWidget);
     expect(find.text(l10n.restoreAppsWarning), findsOneWidget);
     expect(repository.usersPubkeys, isEmpty);
 
     await tapAndWait(tester, l10n.restore);
     expect(repository.usersPubkeys, {account.publicKey});
+    expect(repository.accountNames, {account.publicKey: 'Work'});
     expect(repository.bunker.apps.single.name, 'Alpha');
     expect(router.state.uri.path, AppRoutes.applications);
     await unmount(tester);
