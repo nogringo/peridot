@@ -582,6 +582,8 @@
   "expired": "已过期",
   "requestExpiredMessage": "{appName} 可能已不再等待回复",
   "rejectExpiredRequests": "{count, plural, other{拒绝 {count} 个过期请求}}",
+  "appWaitsForAnswer": "{appName} 正在等待你的回复",
+  "viewRequests": "查看",
   "requestError": "错误",
   "textNotKept": "Peridot 未保留此文本。",
   "startupErrorTitle": "Peridot 无法打开其数据",

@@ -581,6 +581,8 @@
   "expired": "Abgelaufen",
   "requestExpiredMessage": "{appName} wartet wahrscheinlich nicht mehr auf die Antwort",
   "rejectExpiredRequests": "{count, plural, =1{Abgelaufene Anfrage ablehnen} other{{count} abgelaufene Anfragen ablehnen}}",
+  "appWaitsForAnswer": "{appName} wartet auf Ihre Antwort",
+  "viewRequests": "Ansehen",
   "requestError": "Fehler",
   "textNotKept": "Peridot hat diesen Text nicht aufbewahrt.",
   "startupErrorTitle": "Peridot konnte seine Daten nicht öffnen",

@@ -13,6 +13,7 @@ import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/backup_account/backup_account_page.dart';
 import 'package:peridot/screens/home/home_shell.dart';
+import 'package:peridot/screens/home/widgets/waiting_requests_banner.dart';
 import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/screens/manage_app/app_activity_page.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
@@ -391,9 +392,8 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('pins the rail to the left and caps the list width', (
-      tester,
-    ) async {
+    testWidgets('pins the rail to the left and caps the width of the list and '
+        'of the banner', (tester) async {
       await pumpRouter(
         tester,
         size: const Size(1920, 1080),
@@ -409,10 +409,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        tester.getSize(find.byType(ListTile)).width,
-        lessThanOrEqualTo(homeTabMaxWidth),
-      );
+      expect(find.byType(WaitingRequestsBanner), findsOneWidget);
+      for (final tile in find.byType(ListTile).evaluate()) {
+        expect(tile.size!.width, lessThanOrEqualTo(homeTabMaxWidth));
+      }
       await unmount(tester);
     });
 

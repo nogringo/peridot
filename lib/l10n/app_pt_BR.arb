@@ -581,6 +581,8 @@
   "expired": "Expirado",
   "requestExpiredMessage": "{appName} provavelmente não está mais esperando a resposta",
   "rejectExpiredRequests": "{count, plural, =1{Rejeitar a solicitação expirada} other{Rejeitar as {count} solicitações expiradas}}",
+  "appWaitsForAnswer": "{appName} aguarda sua resposta",
+  "viewRequests": "Ver",
   "requestError": "Erro",
   "textNotKept": "O Peridot não guardou este texto.",
   "startupErrorTitle": "O Peridot não conseguiu abrir seus dados",

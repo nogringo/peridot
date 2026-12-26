@@ -581,6 +581,8 @@
   "expired": "Vanhentunut",
   "requestExpiredMessage": "{appName} tuskin odottaa enää vastausta",
   "rejectExpiredRequests": "{count, plural, =1{Hylkää vanhentunut pyyntö} other{Hylkää {count} vanhentunutta pyyntöä}}",
+  "appWaitsForAnswer": "{appName} odottaa vastaustasi",
+  "viewRequests": "Näytä",
   "requestError": "Virhe",
   "textNotKept": "Peridot ei säilyttänyt tätä tekstiä.",
   "startupErrorTitle": "Peridot ei voinut avata tietojaan",

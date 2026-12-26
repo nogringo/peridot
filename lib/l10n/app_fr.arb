@@ -581,6 +581,8 @@
   "expired": "Périmé",
   "requestExpiredMessage": "{appName} n'attend sans doute plus la réponse",
   "rejectExpiredRequests": "{count, plural, =1{Rejeter la requête périmée} other{Rejeter les {count} requêtes périmées}}",
+  "appWaitsForAnswer": "{appName} attend votre réponse",
+  "viewRequests": "Voir",
   "requestError": "Erreur",
   "textNotKept": "Peridot n'a pas conservé ce texte.",
   "startupErrorTitle": "Peridot n'a pas pu ouvrir ses données",

@@ -5,7 +5,9 @@ import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/home/home_controller.dart';
 import 'package:peridot/screens/home/widgets/requests_icon_view.dart';
 import 'package:peridot/screens/home/widgets/settings_icon_view.dart';
+import 'package:peridot/screens/home/widgets/waiting_requests_banner.dart';
 import 'package:peridot/widgets/brand_logo.dart';
+import 'package:peridot/widgets/request_date.dart';
 import 'package:peridot/controllers/repository.dart';
 
 enum HomeTab { applications, requests, logs }
@@ -83,41 +85,71 @@ class _HomeShellState extends State<HomeShell> {
       controller: controller,
       navigationShell: navigationShell,
       lastTabIndex: lastTabIndex,
-      child: isWideLayout(context)
-          ? _buildLargeLayout(context)
-          : _buildSmallLayout(context),
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => ExpiryBuilder(
+          requests: controller.pendingRequests,
+          builder: (context, expired) {
+            final waiting = [
+              for (final request in controller.pendingRequests)
+                if (!expired.contains(request)) request,
+            ];
+            final banner =
+                waiting.isEmpty ||
+                    AppRoutes.showsPendingRequests(widget.state.uri)
+                ? null
+                : WaitingRequestsBanner(requests: waiting);
+            return isWideLayout(context)
+                ? _buildLargeLayout(context, banner)
+                : _buildSmallLayout(context, banner);
+          },
+        ),
+      ),
     );
   }
 
-  Widget _buildSmallLayout(BuildContext context) {
+  Widget _buildSmallLayout(BuildContext context, Widget? banner) {
     final l10n = AppLocalizations.of(context)!;
     final isAtTabRoot = AppRoutes.tabs.contains(widget.state.uri.path);
+    final navigationBar = isAtTabRoot
+        ? NavigationBar(
+            selectedIndex: navigationShell.currentIndex,
+            destinations: [
+              NavigationDestination(
+                icon: Icon(Icons.apps),
+                label: l10n.applications,
+              ),
+              NavigationDestination(
+                icon: RequestsIconView(controller: controller),
+                label: l10n.requests,
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history),
+                label: l10n.logs,
+              ),
+            ],
+            onDestinationSelected: selectTab,
+          )
+        : null;
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: isAtTabRoot
-          ? NavigationBar(
-              selectedIndex: navigationShell.currentIndex,
-              destinations: [
-                NavigationDestination(
-                  icon: Icon(Icons.apps),
-                  label: l10n.applications,
+      bottomNavigationBar: banner == null
+          ? navigationBar
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SafeArea(
+                  top: false,
+                  bottom: navigationBar == null,
+                  child: banner,
                 ),
-                NavigationDestination(
-                  icon: RequestsIconView(controller: controller),
-                  label: l10n.requests,
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.history),
-                  label: l10n.logs,
-                ),
+                ?navigationBar,
               ],
-              onDestinationSelected: selectTab,
-            )
-          : null,
+            ),
     );
   }
 
-  Widget _buildLargeLayout(BuildContext context) {
+  Widget _buildLargeLayout(BuildContext context, Widget? banner) {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: LayoutBuilder(
@@ -233,7 +265,12 @@ class _HomeShellState extends State<HomeShell> {
                       ),
                     ),
                   ),
-                  child: navigationShell,
+                  child: Column(
+                    children: [
+                      Expanded(child: navigationShell),
+                      ?banner,
+                    ],
+                  ),
                 ),
               ),
             ],

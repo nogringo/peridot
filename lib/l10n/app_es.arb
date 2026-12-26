@@ -581,6 +581,8 @@
   "expired": "Caducado",
   "requestExpiredMessage": "{appName} probablemente ya no espera la respuesta",
   "rejectExpiredRequests": "{count, plural, =1{Rechazar la solicitud caducada} other{Rechazar las {count} solicitudes caducadas}}",
+  "appWaitsForAnswer": "{appName} espera tu respuesta",
+  "viewRequests": "Ver",
   "requestError": "Error",
   "textNotKept": "Peridot no ha conservado este texto.",
   "startupErrorTitle": "Peridot no pudo abrir sus datos",

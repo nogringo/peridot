@@ -2649,6 +2649,20 @@
       }
     }
   },
+  "appWaitsForAnswer": "{appName} is waiting for your answer",
+  "@appWaitsForAnswer": {
+    "description": "Banner at the bottom of the other pages while a request waits for the user",
+    "placeholders": {
+      "appName": {
+        "type": "String",
+        "description": "Name of the app that sent the request"
+      }
+    }
+  },
+  "viewRequests": "View",
+  "@viewRequests": {
+    "description": "Button of the banner of the requests that wait for the user, which opens them"
+  },
   "requestError": "Error",
   "@requestError": {
     "description": "Label of the error a failed request gave its app, next to the error"

@@ -581,6 +581,8 @@
   "expired": "期限切れ",
   "requestExpiredMessage": "{appName} はおそらくもう応答を待っていません",
   "rejectExpiredRequests": "{count, plural, other{期限切れのリクエスト{count}件を拒否}}",
+  "appWaitsForAnswer": "{appName} が応答を待っています",
+  "viewRequests": "表示",
   "requestError": "エラー",
   "textNotKept": "Peridot はこのテキストを保存していません。",
   "startupErrorTitle": "Peridot のデータを開けませんでした",

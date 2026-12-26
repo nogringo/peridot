@@ -9,13 +9,16 @@ import 'package:peridot/services/tray_service.dart';
 import 'package:peridot/storage/app_storage.dart';
 import 'package:peridot/storage/secure_storage.dart';
 
-/// Brings the window to a request that waits for the user, without taking
-/// the keyboard from the app they are in. Once they answered every request,
-/// the window goes back to the page it showed, gives the keyboard back to
-/// that app, and goes back where it was: behind it, minimized or hidden.
+/// Shows the user the requests that wait for them, and goes back to the page
+/// they were on once they answered them all.
+///
+/// On a computer, a request that comes while they are in another app brings
+/// the window forward by itself, without taking the keyboard from that app.
+/// The window then gives the keyboard back to it, and goes back where it was:
+/// behind it, minimized or hidden. While they are in Peridot, the page does
+/// not change: a banner tells them.
 class RequestWindow {
-  /// Null where there is no window to bring forward.
-  static RequestWindow? to;
+  static late RequestWindow to;
 
   /// Allow and Reject wait [lockDuration] once the window or the page changed
   /// by itself, so that a click meant for another app does not answer. See
@@ -33,16 +36,16 @@ class RequestWindow {
 
   final isEnabled = ValueNotifier(true);
 
-  /// Moved to a request, and the user stayed on the requests since.
-  bool _hasNavigated = false;
+  /// When the page or the window first moved to show a request, null unless
+  /// the user stayed on the requests since.
+  DateTime? _movedAt;
 
-  /// The page shown before [_hasNavigated], null when there was none yet.
+  /// The page shown before [_movedAt], null when it was the requests already,
+  /// or when there was none yet.
   RouteMatchList? _returnTo;
 
   /// Where the window was when it first came forward, to put it back.
   WindowPlace? _raisedFrom;
-
-  bool get _hasMoved => _hasNavigated || _raisedFrom != null;
 
   /// Counts the requests shown, to tell that one came during a query.
   int _shown = 0;
@@ -55,7 +58,7 @@ class RequestWindow {
 
   Future<RequestWindow> init() async {
     isEnabled.value = await secureStorage.read(key: _enabledKey) != 'false';
-    repository.newPendingRequests.listen(show);
+    if (TrayService.isSupported) repository.newPendingRequests.listen(show);
     repository.requestLog.addListener(_onRequestsChanged);
     router.routerDelegate.addListener(_onLocationChanged);
     return this;
@@ -71,20 +74,37 @@ class RequestWindow {
     if (!isEnabled.value) return;
     if (repository.bunker.appWithId(request.appId) == null) return;
     _shown++;
+    if (tray.isWindowFocused) return;
 
-    var hasMoved = false;
-    final current = router.routerDelegate.currentConfiguration;
-    if (!_hasNavigated && !AppRoutes.showsPendingRequests(current.uri)) {
-      _hasNavigated = true;
-      _returnTo = current.isEmpty ? null : current;
-      router.go(AppRoutes.pendingRequest(request.key));
-      hasMoved = true;
-    }
+    var hasMoved = _goTo(AppRoutes.pendingRequest(request.key));
     if (tray.raiseWindow() case final place?) {
+      _movedAt ??= DateTime.now();
       _raisedFrom ??= place;
       hasMoved = true;
     }
     if (hasMoved) lockAnswers();
+  }
+
+  /// Shows [requests] to the user, who asked for them.
+  void open(List<BunkerRequest> requests) {
+    _goTo(switch (requests) {
+      [final request] => AppRoutes.pendingRequest(request.key),
+      _ => AppRoutes.requests,
+    });
+    // Allow can come right under a double click.
+    lockAnswers();
+  }
+
+  /// Returns whether the page changes: not when it shows the requests already.
+  bool _goTo(String location) {
+    final current = router.routerDelegate.currentConfiguration;
+    if (_movedAt != null || AppRoutes.showsPendingRequests(current.uri)) {
+      return false;
+    }
+    _movedAt = DateTime.now();
+    _returnTo = current.isEmpty ? null : current;
+    router.go(location);
+    return true;
   }
 
   static void lockAnswers() {
@@ -100,15 +120,20 @@ class RequestWindow {
   }
 
   void _forget() {
-    _hasNavigated = false;
+    _movedAt = null;
     _returnTo = null;
     _raisedFrom = null;
   }
 
   Future<void> _onRequestsChanged() async {
-    if (!_hasMoved) return;
+    final movedAt = _movedAt;
+    if (movedAt == null) return;
     final shown = _shown;
-    if (await _hasPendingRequests() || shown != _shown || !_hasMoved) return;
+    if (await _hasRequestsWaitingAt(movedAt) ||
+        shown != _shown ||
+        movedAt != _movedAt) {
+      return;
+    }
 
     final returnTo = _returnTo;
     final raisedFrom = _raisedFrom;
@@ -120,12 +145,16 @@ class RequestWindow {
     if (raisedFrom != null) await tray.lowerWindow(raisedFrom);
   }
 
-  Future<bool> _hasPendingRequests() async {
+  /// Leaves out the requests that had expired by [time], which would keep the
+  /// user here. Not those that expired since: they may be reading one.
+  Future<bool> _hasRequestsWaitingAt(DateTime time) async {
     for (final app in repository.bunker.apps) {
-      final count = await repository.requestLog.count(
+      // the newest expires last
+      final newest = await repository.requestLog.find(
         RequestQuery(appId: app.id, status: BunkerRequestStatus.pending),
+        limit: 1,
       );
-      if (count > 0) return true;
+      if (newest.any((request) => !request.isExpiredAt(time))) return true;
     }
     return false;
   }

@@ -582,6 +582,8 @@
   "expired": "Просрочено",
   "requestExpiredMessage": "{appName}, вероятно, уже не ждёт ответа",
   "rejectExpiredRequests": "{count, plural, one{Отклонить {count} просроченный запрос} few{Отклонить {count} просроченных запроса} many{Отклонить {count} просроченных запросов} other{Отклонить {count} просроченных запроса}}",
+  "appWaitsForAnswer": "{appName} ждёт вашего ответа",
+  "viewRequests": "Показать",
   "requestError": "Ошибка",
   "textNotKept": "Peridot не сохранил этот текст.",
   "startupErrorTitle": "Peridot не удалось открыть свои данные",

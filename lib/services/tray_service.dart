@@ -53,6 +53,8 @@ class TrayService {
     await secureStorage.write(key: 'close_to_tray', value: '$enabled');
   }
 
+  bool get isWindowFocused => _window?.isFocused ?? false;
+
   void showWindow() {
     _window?.show();
     _window?.focus();

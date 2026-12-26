@@ -113,13 +113,11 @@ void main(List<String> arguments) async {
     repository,
     androidSigner: androidSigner,
   );
-  if (TrayService.isSupported) {
-    RequestWindow.to = await RequestWindow(
-      repository: repository,
-      router: router,
-      tray: TrayService.to,
-    ).init();
-  }
+  RequestWindow.to = await RequestWindow(
+    repository: repository,
+    router: router,
+    tray: TrayService.to,
+  ).init();
 
   if (DeviceAuth.isSupported) {
     AppLock.to = await AppLock(androidSigner: androidSigner).init();

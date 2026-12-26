@@ -27,8 +27,12 @@ final bunkerPubkey = Bip340.generateKeyPair().publicKey;
 final req1 = pending('req1');
 final req2 = pending('req2');
 
-BunkerRequest pending(String id) =>
-    bunkerRequest(id: id, appPubkey: appPubkey, bunkerPubkey: bunkerPubkey);
+BunkerRequest pending(String id, {DateTime? date}) => bunkerRequest(
+  id: id,
+  appPubkey: appPubkey,
+  bunkerPubkey: bunkerPubkey,
+  date: date,
+);
 
 /// One for the file, as the app has one: [SettingsController.to] keeps it.
 late Repository repository;
@@ -49,7 +53,12 @@ void main() {
       ..usersPubkeys = {user}
       ..update();
     setBunkerApps(repository, [
-      app(appPubkey: appPubkey, bunkerPubkey: bunkerPubkey, userPubkey: user),
+      app(
+        appPubkey: appPubkey,
+        bunkerPubkey: bunkerPubkey,
+        userPubkey: user,
+        name: 'Alpha',
+      ),
     ]);
   });
 
@@ -70,7 +79,7 @@ void main() {
       ),
     );
     await settle(tester);
-    return RequestWindow(
+    return RequestWindow.to = await RequestWindow(
       repository: repository,
       router: router,
       tray: tray ?? FakeTray(),
@@ -184,6 +193,28 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('keeps the page and the focus of a user already in the window', (
+    tester,
+  ) async {
+    final tray = FakeTray(isWindowFocused: true);
+    final window = await pumpApp(
+      tester,
+      AppRoutes.settingsAddPrivkey,
+      tray: tray,
+    );
+    await tester.showKeyboard(find.byType(TextField).first);
+
+    await arrive(tester, window, req1);
+    expect(location(), AppRoutes.settingsAddPrivkey);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+    expect(RequestWindow.answersLocked.value, isFalse);
+
+    await answer(tester, req1);
+    expect(location(), AppRoutes.settingsAddPrivkey);
+    expect(tray.calls, isEmpty);
+    await unmount(tester);
+  });
+
   testWidgets('goes back to the app of a nostrconnect:// link', (tester) async {
     repository.bunker.addPrivateKey(userKeys.privateKey);
     final window = await pumpApp(tester, AppRoutes.applications);
@@ -203,16 +234,182 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('keeps the focus of a user already in the window', (
+  testWidgets('goes back even though an expired request still waits', (
     tester,
   ) async {
-    final tray = FakeTray(place: null);
-    final window = await pumpApp(tester, AppRoutes.requests, tray: tray);
-
+    await repository.requestLog.put(
+      pending(
+        'expired',
+        date: DateTime.now().subtract(BunkerRequest.nip46Lifetime),
+      ),
+    );
+    final window = await pumpApp(tester, AppRoutes.logs);
     await arrive(tester, window, req1);
+
     await answer(tester, req1);
-    expect(tray.calls, ['raise']);
+    expect(location(), AppRoutes.logs);
     await unmount(tester);
+  });
+
+  testWidgets('does not leave a request that expires while the user reads it', (
+    tester,
+  ) async {
+    final expiring = pending(
+      'expiring',
+      date: DateTime.now().subtract(
+        BunkerRequest.nip46Lifetime - const Duration(milliseconds: 200),
+      ),
+    );
+    final window = await pumpApp(tester, AppRoutes.logs);
+    await arrive(tester, window, expiring);
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 300)),
+    );
+    expect(expiring.isExpiredAt(DateTime.now()), isTrue);
+
+    await repository.requestLog.put(
+      bunkerRequest(
+        id: 'other',
+        appPubkey: appPubkey,
+        bunkerPubkey: bunkerPubkey,
+        status: BunkerRequestStatus.processed,
+      ),
+    );
+    await settle(tester);
+    expect(location(), AppRoutes.pendingRequest(expiring.key));
+    await unmount(tester);
+  });
+
+  group('the banner', () {
+    final view = find.widgetWithText(FilledButton, l10n.viewRequests);
+
+    Future<void> pumpInWindow(
+      WidgetTester tester,
+      String location, {
+      Size size = const Size(800, 600),
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pumpApp(tester, location, tray: FakeTray(isWindowFocused: true));
+    }
+
+    for (final (layout, size) in [
+      ('wide', const Size(800, 600)),
+      ('narrow', const Size(400, 800)),
+    ]) {
+      testWidgets('shows on every other page of a $layout window', (
+        tester,
+      ) async {
+        await pumpInWindow(tester, AppRoutes.applications, size: size);
+        expect(view, findsNothing);
+
+        await arrive(tester, RequestWindow.to, req1);
+        for (final other in [
+          AppRoutes.applications,
+          AppRoutes.logs,
+          AppRoutes.settings,
+          AppRoutes.addApplication,
+          AppRoutes.settingsAddPrivkey,
+        ]) {
+          router.go(other);
+          await settle(tester);
+          expect(view, findsOneWidget, reason: other);
+        }
+        for (final showing in [
+          AppRoutes.requests,
+          AppRoutes.pendingRequest(req1.key),
+        ]) {
+          router.go(showing);
+          await settle(tester);
+          expect(view, findsNothing, reason: showing);
+        }
+
+        router.go(AppRoutes.logs);
+        await answer(tester, req1);
+        expect(view, findsNothing);
+        await unmount(tester);
+      });
+    }
+
+    testWidgets('names the app, opens its request, and goes back with the text '
+        'typed in the page', (tester) async {
+      await pumpInWindow(tester, AppRoutes.settingsAddPrivkey);
+      await tester.enterText(find.byType(TextField).first, 'half typed');
+      await arrive(tester, RequestWindow.to, req1);
+      expect(find.text(l10n.appWaitsForAnswer('Alpha')), findsOneWidget);
+
+      await tester.tap(view);
+      await tester.pump();
+      expect(RequestWindow.answersLocked.value, isTrue);
+      await settle(tester);
+      expect(location(), AppRoutes.pendingRequest(req1.key));
+
+      await answer(tester, req1);
+      expect(location(), AppRoutes.settingsAddPrivkey);
+      expect(find.text('half typed'), findsOneWidget);
+      await tester.pump(RequestWindow.lockDuration);
+      await unmount(tester);
+    });
+
+    testWidgets('counts several requests, opens their list, and goes back once '
+        'they are all answered', (tester) async {
+      await pumpInWindow(tester, AppRoutes.logs);
+      await arrive(tester, RequestWindow.to, req1);
+      await arrive(tester, RequestWindow.to, req2);
+      expect(find.text(l10n.pendingRequestsCount(2)), findsOneWidget);
+
+      await tester.tap(view);
+      await settle(tester);
+      expect(location(), AppRoutes.requests);
+
+      await answer(tester, req1);
+      expect(location(), AppRoutes.requests);
+      await answer(tester, req2);
+      expect(location(), AppRoutes.logs);
+      await tester.pump(RequestWindow.lockDuration);
+      await unmount(tester);
+    });
+
+    testWidgets('leaves out an expired request', (tester) async {
+      await repository.requestLog.put(
+        pending(
+          'expired',
+          date: DateTime.now().subtract(BunkerRequest.nip46Lifetime),
+        ),
+      );
+      await pumpInWindow(tester, AppRoutes.logs);
+      expect(view, findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('shows once the user turned the window off', (tester) async {
+      await pumpInWindow(tester, AppRoutes.logs);
+      await RequestWindow.to.setEnabled(false);
+      await arrive(tester, RequestWindow.to, req1);
+
+      await tester.tap(view);
+      await settle(tester);
+      expect(location(), AppRoutes.pendingRequest(req1.key));
+      await answer(tester, req1);
+      expect(location(), AppRoutes.logs);
+      await tester.pump(RequestWindow.lockDuration);
+      await unmount(tester);
+    });
+
+    testWidgets('fits a narrow window with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpInWindow(
+        tester,
+        AppRoutes.settingsAddPrivkey,
+        size: const Size(320, 700),
+      );
+      await arrive(tester, RequestWindow.to, req1);
+      expect(view, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await unmount(tester);
+    });
   });
 
   testWidgets('keeps the focus once the user went elsewhere in the window', (
@@ -279,9 +476,11 @@ void main() {
 class FakeTray extends TrayService {
   /// Where [raiseWindow] says the window was, null when it was in front.
   WindowPlace? place;
+  @override
+  final bool isWindowFocused;
   final calls = <String>[];
 
-  FakeTray({this.place = WindowPlace.behind});
+  FakeTray({this.place = WindowPlace.behind, this.isWindowFocused = false});
 
   @override
   WindowPlace? raiseWindow() {

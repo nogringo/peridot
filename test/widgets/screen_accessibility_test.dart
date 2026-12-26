@@ -14,6 +14,7 @@ import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/screens/home/destinations/applications_view.dart';
 import 'package:peridot/screens/home/home_controller.dart';
+import 'package:peridot/screens/home/widgets/waiting_requests_banner.dart';
 import 'package:peridot/screens/manage_app/manage_app_controller.dart';
 import 'package:peridot/screens/manage_app/manage_app_page.dart';
 import 'package:peridot/screens/manage_app/switch_account_dialog.dart';
@@ -1155,6 +1156,32 @@ void main() {
   });
 
   for (final brightness in Brightness.values) {
+    testWidgets('the banner of the requests that wait is readable in the '
+        '${brightness.name} theme', (tester) async {
+      final handle = tester.ensureSemantics();
+      final requests = [
+        signEventRequest(),
+        bunkerRequest(id: 'req2', appPubkey: 'app2'),
+      ];
+      for (final shown in [requests.take(1).toList(), requests]) {
+        await tester.pumpWidget(
+          testApp(
+            Scaffold(
+              bottomNavigationBar: WaitingRequestsBanner(requests: shown),
+            ),
+            theme: appTheme(brightness),
+            repository: repository,
+          ),
+        );
+        await tester.pump();
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      }
+      handle.dispose();
+      await drainMetadataRequests(tester);
+    });
+
     testWidgets('follow changes are readable in the ${brightness.name} theme', (
       tester,
     ) async {

@@ -39,14 +39,14 @@ class SystemSettingsView extends StatelessWidget {
             onChanged: TrayService.to.setCloseToTray,
           ),
         ),
-      if (RequestWindow.to case final requestWindow?)
+      if (TrayService.isSupported)
         ValueListenableBuilder(
-          valueListenable: requestWindow.isEnabled,
+          valueListenable: RequestWindow.to.isEnabled,
           builder: (context, isEnabled, _) => SwitchListTile(
             title: Text(l10n.showWindowOnRequest),
             subtitle: Text(l10n.showWindowOnRequestDescription),
             value: isEnabled,
-            onChanged: requestWindow.setEnabled,
+            onChanged: RequestWindow.to.setEnabled,
           ),
         ),
       if (BackgroundService.to case final backgroundService?)
