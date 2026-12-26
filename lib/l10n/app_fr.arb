@@ -313,6 +313,7 @@
   "slideSet": "Ensemble de diapositives",
   "classifiedListing": "Annonce classée",
   "draftClassifiedListing": "Brouillon d'annonce classée",
+  "appCertificateProof": "Preuve d'identité par certificat d'app",
   "repositoryAnnouncement": "Annonce de dépôt",
   "repositoryStateAnnouncement": "Annonce d'état de dépôt",
   "wikiArticle": "Article wiki",

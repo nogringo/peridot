@@ -313,6 +313,7 @@
   "slideSet": "Presentazione",
   "classifiedListing": "Annuncio",
   "draftClassifiedListing": "Bozza di annuncio",
+  "appCertificateProof": "Prova d'identità con certificato dell'app",
   "repositoryAnnouncement": "Annuncio repository",
   "repositoryStateAnnouncement": "Annuncio stato repository",
   "wikiArticle": "Articolo wiki",

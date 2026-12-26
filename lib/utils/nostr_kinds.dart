@@ -335,6 +335,8 @@ class NostrKinds {
         return l10n.classifiedListing;
       case 30403:
         return l10n.draftClassifiedListing;
+      case 30509:
+        return l10n.appCertificateProof;
       case 30617:
         return l10n.repositoryAnnouncement;
       case 30618:

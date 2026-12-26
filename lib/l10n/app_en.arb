@@ -1234,6 +1234,10 @@
   "@draftClassifiedListing": {
     "description": "Nostr event kind 30403"
   },
+  "appCertificateProof": "App certificate identity proof",
+  "@appCertificateProof": {
+    "description": "Nostr event kind 30509"
+  },
   "repositoryAnnouncement": "Repository announcement",
   "@repositoryAnnouncement": {
     "description": "Nostr event kind 30617"

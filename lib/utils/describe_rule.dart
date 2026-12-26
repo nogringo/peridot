@@ -94,8 +94,15 @@ List<String> shortTagValues(List<String> tag) => [
         : value,
 ];
 
+final _unixSeconds = RegExp(r'^\d{10}$');
+
 /// What [tag] means, when its name and its values do not tell.
 String? tagNote(AppLocalizations l10n, List<String> tag) => switch (tag) {
   ['-'] => l10n.protectedTagNote, // NIP-70
+  // NIP-C1
+  ['expiry', final value] when _unixSeconds.hasMatch(value) =>
+    DateFormat.yMMMMd(l10n.localeName)
+        .add_Hms()
+        .format(DateTime.fromMillisecondsSinceEpoch(int.parse(value) * 1000)),
   _ => null,
 };

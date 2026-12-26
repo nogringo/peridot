@@ -313,6 +313,7 @@
   "slideSet": "Folienset",
   "classifiedListing": "Kleinanzeige",
   "draftClassifiedListing": "Entwurf für Kleinanzeige",
+  "appCertificateProof": "Identitätsnachweis per App-Zertifikat",
   "repositoryAnnouncement": "Repository-Ankündigung",
   "repositoryStateAnnouncement": "Repository-Status-Ankündigung",
   "wikiArticle": "Wiki-Artikel",

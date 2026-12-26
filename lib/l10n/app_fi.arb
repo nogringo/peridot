@@ -313,6 +313,7 @@
   "slideSet": "Diasarja",
   "classifiedListing": "Myynti-ilmoitus",
   "draftClassifiedListing": "Myynti-ilmoituksen luonnos",
+  "appCertificateProof": "Sovellusvarmenteen identiteettitodiste",
   "repositoryAnnouncement": "Repositorion ilmoitus",
   "repositoryStateAnnouncement": "Repositorion tilan ilmoitus",
   "wikiArticle": "Wiki-artikkeli",

@@ -313,6 +313,7 @@
   "slideSet": "Набор слайдов",
   "classifiedListing": "Объявление",
   "draftClassifiedListing": "Черновик объявления",
+  "appCertificateProof": "Подтверждение личности сертификатом приложения",
   "repositoryAnnouncement": "Объявление репозитория",
   "repositoryStateAnnouncement": "Объявление состояния репозитория",
   "wikiArticle": "Статья Wiki",

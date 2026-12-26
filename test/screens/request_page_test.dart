@@ -733,6 +733,35 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('an app certificate proof has a name and a readable expiry', (
+    tester,
+  ) async {
+    currentVersions[(30509, 'certificate')] = const EventNotFound();
+    await pumpRequest(
+      tester,
+      replaceableRequest(30509, [
+        ['d', 'certificate'],
+        ['signature', 'P72r'],
+        ['expiry', '1861444800'],
+      ]),
+    );
+
+    expect(
+      find.text(l10n.kindWithNumber(l10n.appCertificateProof, 30509)),
+      findsOneWidget,
+    );
+    expect(find.text('1861444800'), findsOneWidget);
+    expect(
+      find.text(
+        DateFormat.yMMMMd('en')
+            .add_Hms()
+            .format(DateTime.fromMillisecondsSinceEpoch(1861444800 * 1000)),
+      ),
+      findsOneWidget,
+    );
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('an event that replaces nothing is not compared', (tester) async {
     await pumpRequest(
       tester,
