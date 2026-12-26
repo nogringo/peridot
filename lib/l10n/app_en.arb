@@ -2394,7 +2394,7 @@
   },
   "seeAll": "See all",
   "@seeAll": {
-    "description": "Button by the title of the activity of an app that opens all of its answered requests"
+    "description": "Button by the title of the activity of an app that opens all of its answered requests, and under the start of a long value of a request, such as a signature, that shows it whole"
   },
   "permissionsLegend": "Choose for each one whether Peridot allows it, asks you every time, or rejects it.",
   "@permissionsLegend": {

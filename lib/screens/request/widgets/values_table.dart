@@ -36,6 +36,10 @@ class ValuesRow {
   });
 }
 
+/// Too long to show whole and not a text to read, which has spaces, such as a
+/// signature or a certificate.
+final _opaqueValue = RegExp(r'^[!-~]{200,}$');
+
 /// Rows of values, each value on its own line after the label of its row,
 /// such as the tags of an event.
 class ValuesTable extends StatefulWidget {
@@ -79,6 +83,8 @@ class _ValuesTableState extends State<ValuesTable> {
               style: TextStyle(fontStyle: FontStyle.italic, color: mutedColor),
             ),
           )
+        : _opaqueValue.hasMatch(value)
+        ? _FoldedValue(value, style: style(widget.valueStyle, isStruck))
         : Text(value, style: style(widget.valueStyle, isStruck));
 
     Widget values(ValuesRow row) => Column(
@@ -136,6 +142,73 @@ class _ValuesTableState extends State<ValuesTable> {
       ),
     );
   }
+}
+
+/// The first two lines of [value], and a button that shows it whole.
+class _FoldedValue extends StatefulWidget {
+  final String value;
+  final TextStyle? style;
+
+  const _FoldedValue(this.value, {this.style});
+
+  @override
+  State<_FoldedValue> createState() => _FoldedValueState();
+}
+
+class _FoldedValueState extends State<_FoldedValue> {
+  late final _delegate = _WholeValueSelectionDelegate(() => widget.value);
+  bool _isWhole = false;
+
+  @override
+  void dispose() {
+    _delegate.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isWhole) return Text(widget.value, style: widget.style);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SelectionContainer(
+          delegate: _delegate,
+          child: Text(
+            widget.value,
+            style: widget.style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        // left out of the text copied
+        SelectionContainer.disabled(
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              alignment: AlignmentDirectional.centerStart,
+            ),
+            onPressed: () => setState(() => _isWhole = true),
+            child: Text(AppLocalizations.of(context)!.seeAll),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Copies [wholeValue] once a part of it is selected: a selection stops at
+/// the lines shown, and would cut it without a sign.
+class _WholeValueSelectionDelegate extends StaticSelectionContainerDelegate {
+  final String Function() wholeValue;
+
+  _WholeValueSelectionDelegate(this.wholeValue);
+
+  @override
+  SelectedContent? getSelectedContent() => switch (super.getSelectedContent()) {
+    SelectedContent(:final plainText) when plainText.isNotEmpty =>
+      SelectedContent(plainText: wholeValue()),
+    _ => null,
+  };
 }
 
 /// The rounded area of one piece of a request.

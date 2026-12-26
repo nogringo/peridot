@@ -762,6 +762,51 @@ void main() {
     await drainMetadataRequests(tester);
   });
 
+  testWidgets('a long signature is folded until the user asks for it whole', (
+    tester,
+  ) async {
+    final signature = 'P72r' * 86;
+    currentVersions[(30509, 'certificate')] = const EventNotFound();
+    await pumpRequest(
+      tester,
+      replaceableRequest(30509, [
+        ['d', 'certificate'],
+        ['signature', signature],
+      ]),
+    );
+
+    double lineHeight() => tester.getSize(find.text('certificate')).height;
+    expect(tester.getSize(find.text(signature)).height, 2 * lineHeight());
+
+    await tester.ensureVisible(find.text(l10n.seeAll));
+    await tester.tap(find.text(l10n.seeAll));
+    await tester.pump();
+
+    expect(
+      tester.getSize(find.text(signature)).height,
+      greaterThan(2 * lineHeight()),
+    );
+    expect(find.text(l10n.seeAll), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('a long text to read and an event id show whole', (tester) async {
+    final summary = 'A summary to read before signing. ' * 20;
+    currentVersions[(30023, 'article')] = const EventNotFound();
+    await pumpRequest(
+      tester,
+      replaceableRequest(30023, [
+        ['d', 'article'],
+        ['summary', summary],
+        ['e', 'a' * 64],
+      ]),
+    );
+
+    expect(tester.widget<Text>(find.text(summary)).maxLines, isNull);
+    expect(find.text(l10n.seeAll), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
   testWidgets('an event that replaces nothing is not compared', (tester) async {
     await pumpRequest(
       tester,
