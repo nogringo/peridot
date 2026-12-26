@@ -1,4 +1,5 @@
 import 'package:dostr_bip340/dostr_bip340.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_zxing/flutter_zxing.dart';
@@ -137,8 +138,8 @@ void main() {
     testWidgets('is hidden with a single account', (tester) async {
       await pumpPage(tester);
 
-      expect(find.text(l10n.chooseTheAccount), findsNothing);
-      expect(find.text(l10n.connectAnApp), findsOneWidget);
+      expect(find.text(l10n.account), findsNothing);
+      expect(find.text(l10n.connection), findsOneWidget);
       await drainMetadataRequests(tester);
     });
 
@@ -146,7 +147,61 @@ void main() {
       addUser();
       await pumpPage(tester);
 
-      expect(find.text(l10n.chooseTheAccount), findsOneWidget);
+      expect(find.text(l10n.account), findsOneWidget);
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('exposes which account is selected', (tester) async {
+      final handle = tester.ensureSemantics();
+      addUser();
+      await pumpPage(tester);
+
+      List<SemanticsNode> accounts() => [
+        for (final element in find.byType(ListTile).evaluate())
+          tester.getSemantics(find.byWidget(element.widget)),
+      ];
+      expect(accounts(), [
+        isSemantics(isSelected: true, isInMutuallyExclusiveGroup: true),
+        isSemantics(isSelected: false, isInMutuallyExclusiveGroup: true),
+      ]);
+
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pump();
+
+      expect(accounts(), [
+        isSemantics(isSelected: false),
+        isSemantics(isSelected: true),
+      ]);
+      handle.dispose();
+      await drainMetadataRequests(tester);
+    });
+
+    testWidgets('can be reopened to connect the app to another account', (
+      tester,
+    ) async {
+      addUser();
+      await pumpPage(tester);
+      String bunkerUrl() =>
+          tester.widget<Text>(find.textContaining(RegExp('^bunker://'))).data!;
+
+      await tester.tap(find.text(l10n.continueButton));
+      await tester.pump(kThemeAnimationDuration);
+      final firstUrl = bunkerUrl();
+      expect(find.text(l10n.continueButton), findsNothing);
+      expect(
+        tester.widget<Stepper>(find.byType(Stepper)).steps.map((s) => s.state),
+        [StepState.editing, StepState.disabled, StepState.disabled],
+      );
+
+      await tester.tap(find.text(l10n.account));
+      await tester.pump(kThemeAnimationDuration);
+      expect(find.text(l10n.chooseTheAccountToSignWith), findsOneWidget);
+
+      await tester.tap(find.byType(ListTile).last);
+      await tester.pump();
+      await tester.tap(find.text(l10n.continueButton));
+      await tester.pump(kThemeAnimationDuration);
+      expect(bunkerUrl(), isNot(firstUrl));
       await drainMetadataRequests(tester);
     });
   });

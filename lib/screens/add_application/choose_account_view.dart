@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/screens/add_application/account_picker.dart';
 import 'package:peridot/screens/add_application/add_application_controller.dart';
+import 'package:peridot/widgets/border_area_view.dart';
 
 class ChooseAccountView extends StatelessWidget {
   final AddApplicationController controller;
@@ -11,17 +12,16 @@ class ChooseAccountView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AccountPicker(
-          pubkeys: controller.repository.usersPubkeys,
-          selected: controller.selectedPubkey,
-          onSelected: controller.selectAccount,
-        ),
-        SizedBox(height: 16),
-        TextButton(
-          onPressed: controller.chooseAccountStepDone,
-          child: Text(AppLocalizations.of(context)!.continueButton),
+        Text(AppLocalizations.of(context)!.chooseTheAccountToSignWith),
+        SizedBox(height: 12),
+        BorderAreaView(
+          child: AccountPicker(
+            pubkeys: controller.repository.usersPubkeys,
+            selected: controller.selectedPubkey,
+            onSelected: controller.selectAccount,
+          ),
         ),
       ],
     );

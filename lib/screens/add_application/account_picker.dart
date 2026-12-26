@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:peridot/widgets/border_area_view.dart';
 import 'package:peridot/widgets/profile.dart';
 
-/// Picks the account an app signs with.
+/// Picks the account an app signs with, in a [BorderAreaView].
 class AccountPicker extends StatelessWidget {
   final Iterable<String> pubkeys;
   final String selected;
@@ -16,21 +17,24 @@ class AccountPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
       children: [
         for (final pubkey in pubkeys)
-          ListTile(
-            leading: ProfilePicture(pubkey: pubkey),
-            title: ProfileName(
-              pubkey: pubkey,
-              style: pubkey == selected ? TextStyle(color: primary) : null,
+          Semantics(
+            inMutuallyExclusiveGroup: true,
+            child: ListTile(
+              shape: borderAreaTileShape,
+              selected: pubkey == selected,
+              selectedColor: colorScheme.onPrimaryContainer,
+              selectedTileColor: colorScheme.primaryContainer,
+              leading: ProfilePicture(pubkey: pubkey),
+              title: ProfileName(pubkey: pubkey),
+              trailing: pubkey == selected ? Icon(Icons.check_circle) : null,
+              onTap: pubkey == selected ? null : () => onSelected(pubkey),
             ),
-            trailing: pubkey == selected
-                ? Icon(Icons.check_circle, color: primary)
-                : null,
-            onTap: pubkey == selected ? null : () => onSelected(pubkey),
           ),
       ],
     );

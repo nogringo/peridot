@@ -491,9 +491,9 @@
   "@addAnApp": {
     "description": "Title for add an app page"
   },
-  "chooseTheAccount": "Choose the account",
-  "@chooseTheAccount": {
-    "description": "Label for choosing account"
+  "chooseTheAccountToSignWith": "Choose the account the app will sign with.",
+  "@chooseTheAccountToSignWith": {
+    "description": "Text above the list of accounts when adding an app"
   },
   "connectAnApp": "Connect an app",
   "@connectAnApp": {
@@ -1429,9 +1429,13 @@
   "@disableApp": {
     "description": "App menu action that disables an enabled app"
   },
-  "configureTheApp": "Configure the app",
-  "@configureTheApp": {
-    "description": "Stepper step title for app configuration"
+  "connection": "Connection",
+  "@connection": {
+    "description": "Title of the step that connects an app. One word, as the three steps share a line"
+  },
+  "permissions": "Permissions",
+  "@permissions": {
+    "description": "Title of the step that sets the permissions of an app. One word, as the three steps share a line"
   },
   "finish": "Finish",
   "@finish": {

@@ -32,7 +32,8 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     // Material's grey circle under a white number is too faint to read.
     final upcomingStepStyle = StepStyle(
       color: colorScheme.surfaceContainerHighest,
@@ -44,67 +45,101 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
         Step step(int index, {required Widget title, required Widget content}) {
           return Step(
             isActive: index <= c.currentStep,
-            state: index < c.currentStep
+            state: index == 0 && c.canChangeAccount
+                ? StepState.editing
+                : index < c.currentStep
                 ? StepState.complete
-                : StepState.indexed,
+                : StepState.disabled,
             stepStyle: index > c.currentStep ? upcomingStepStyle : null,
-            title: title,
-            content: content,
+            // Only the tap is disabled, the title stays readable.
+            title: DefaultTextStyle.merge(
+              style: theme.textTheme.bodyLarge,
+              child: title,
+            ),
+            content: Theme(
+              data: theme,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: content,
+                ),
+              ),
+            ),
           );
         }
 
         return Scaffold(
           appBar: AppBar(title: Text(l10n.addAnApp)),
-          bottomNavigationBar: c.currentStep == 2
-              ? _FinishBar(onFinish: () => c.finish(context))
-              : null,
+          bottomNavigationBar: switch (c.currentStep) {
+            0 => _BottomBar(
+              label: l10n.continueButton,
+              onPressed: c.chooseAccountStepDone,
+            ),
+            2 => _BottomBar(
+              label: l10n.finish,
+              onPressed: () => c.finish(context),
+            ),
+            _ => null,
+          },
           body: LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth > 500;
-              return Stepper(
-                type: isWide ? StepperType.horizontal : StepperType.vertical,
-                elevation: 0,
-                currentStep: c.canChooseAccount
-                    ? c.currentStep
-                    : c.currentStep - 1,
-                steps: [
-                  if (c.canChooseAccount)
-                    step(
-                      0,
-                      title: isWide
-                          ? Text(l10n.chooseTheAccount)
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(l10n.chooseTheAccount),
-                                Builder(
-                                  builder: (context) {
-                                    if (c.currentStep == 0) {
-                                      return Container();
-                                    }
+              // The horizontal Stepper overflows when the titles do not fit.
+              final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+              final isWide = constraints.maxWidth > 600 * textScale;
+              // The horizontal Stepper draws the hover as a circle that does not
+              // match the step.
+              return Theme(
+                data: theme.copyWith(hoverColor: Colors.transparent),
+                child: Stepper(
+                  type: isWide ? StepperType.horizontal : StepperType.vertical,
+                  elevation: 0,
+                  currentStep: c.canChooseAccount
+                      ? c.currentStep
+                      : c.currentStep - 1,
+                  onStepTapped: (index) {
+                    if (index == 0) c.changeAccount();
+                  },
+                  steps: [
+                    if (c.canChooseAccount)
+                      step(
+                        0,
+                        title: isWide
+                            ? Text(l10n.account)
+                            : Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(l10n.account),
+                                  Builder(
+                                    builder: (context) {
+                                      if (c.currentStep == 0) {
+                                        return Container();
+                                      }
 
-                                    return ProfilePicture(
-                                      pubkey: c.selectedPubkey,
-                                      radius: 14,
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                      content: ChooseAccountView(controller: c),
+                                      return ProfilePicture(
+                                        pubkey: c.selectedPubkey,
+                                        radius: 14,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                        content: ChooseAccountView(controller: c),
+                      ),
+                    step(
+                      1,
+                      title: Text(l10n.connection),
+                      content: ConnectAnAppView(controller: c),
                     ),
-                  step(
-                    1,
-                    title: Text(l10n.connectAnApp),
-                    content: ConnectAnAppView(controller: c),
-                  ),
-                  step(
-                    2,
-                    title: Text(l10n.configureTheApp),
-                    content: AppConfigurationView(controller: c),
-                  ),
-                ],
-                controlsBuilder: (_, _) => Container(),
+                    step(
+                      2,
+                      title: Text(l10n.permissions),
+                      content: AppConfigurationView(controller: c),
+                    ),
+                  ],
+                  controlsBuilder: (_, _) => Container(),
+                ),
               );
             },
           ),
@@ -114,11 +149,12 @@ class _AddApplicationPageState extends State<AddApplicationPage> {
   }
 }
 
-/// Stays in view while the permissions scroll, which can be a long list.
-class _FinishBar extends StatelessWidget {
-  final VoidCallback onFinish;
+/// Stays in view while the step scrolls, which can be a long list.
+class _BottomBar extends StatelessWidget {
+  final String label;
+  final VoidCallback onPressed;
 
-  const _FinishBar({required this.onFinish});
+  const _BottomBar({required this.label, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {
@@ -135,10 +171,7 @@ class _FinishBar extends StatelessWidget {
                 constraints: const BoxConstraints(maxWidth: 600),
                 child: SizedBox(
                   width: double.infinity,
-                  child: FilledButton(
-                    onPressed: onFinish,
-                    child: Text(AppLocalizations.of(context)!.finish),
-                  ),
+                  child: FilledButton(onPressed: onPressed, child: Text(label)),
                 ),
               ),
             ),

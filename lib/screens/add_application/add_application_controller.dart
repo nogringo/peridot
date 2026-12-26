@@ -52,6 +52,12 @@ class AddApplicationController extends Controller {
 
   bool get isConnected => app != null;
 
+  bool get canChangeAccount =>
+      canChooseAccount &&
+      bunkerUrl != null &&
+      !isConnected &&
+      !isNostrConnectConnecting;
+
   bool get canAddApp => appNameFieldController.text.trim().isNotEmpty;
 
   AddApplicationController(this.repository, {String? link})
@@ -103,6 +109,14 @@ class AddApplicationController extends Controller {
         repository.update();
       },
     );
+    update();
+  }
+
+  /// Goes back to the choice of the account, as long as no app is connected.
+  void changeAccount() {
+    if (!canChangeAccount) return;
+    repository.bunker.cancelBunkerUrl(bunkerUrl!);
+    bunkerUrl = null;
     update();
   }
 
