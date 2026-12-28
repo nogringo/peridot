@@ -120,6 +120,7 @@
   "removeClientTagForApp": "{appName} が署名を求めるすべてのイベントに適用",
   "clientTagRemoved": "署名時に削除",
   "protectedTagNote": "保護済み：このイベントを公開できるのはあなただけです",
+  "delegationTagNote": "{npub} は、この証明書で署名されたアプリをあなたに代わって公開できます",
   "listenOnUserPubkey": "公開鍵宛てのリクエストを受け付ける",
   "listenOnUserPubkeyDescription": "バンカーの鍵ではなくあなたの公開鍵宛てにリクエストを送るアプリ向けです。このアプリのリレーにあなたの公開鍵が見えるようになります。",
 
@@ -549,6 +550,8 @@
   "deletionWarningMessage": "リレーはタグで指定されたイベントを削除します。元に戻せません。",
   "leaveRelayWarning": "このリクエストはあなたをリレーから退出させます",
   "leaveRelayWarningMessage": "受信したリレーはあなたのアクセス権を取り消します。この種類のイベントには、どのリレーかは示されません。",
+  "proofRevocationWarning": "このリクエストはアプリ証明書による身元証明を取り消します",
+  "proofRevocationWarningMessage": "あなたのアカウントと証明書の結び付きがなくなり、その証明書で署名されたアプリを他の鍵があなたに代わって公開することもできなくなります。",
   "allRelays": "すべてのリレー",
   "vanishConfirmTitle": "アカウントを消去しますか？",
   "erase": "消去",

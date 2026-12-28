@@ -1,3 +1,4 @@
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
@@ -104,5 +105,9 @@ String? tagNote(AppLocalizations l10n, List<String> tag) => switch (tag) {
     DateFormat.yMMMMd(l10n.localeName)
         .add_Hms()
         .format(DateTime.fromMillisecondsSinceEpoch(int.parse(value) * 1000)),
+  // NIP-C1, while the delegation tag of NIP-26 has more values
+  ['delegation', final pubkey] when isHexKey(pubkey) => l10n.delegationTagNote(
+    Npub(pubkey).encode(),
+  ),
   _ => null,
 };

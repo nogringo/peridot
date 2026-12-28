@@ -122,6 +122,7 @@
   "removeClientTagForApp": "Para cada evento que {appName} lhe pede para assinar",
   "clientTagRemoved": "Removida ao assinar",
   "protectedTagNote": "Protegido: só você pode publicar este evento",
+  "delegationTagNote": "{npub} pode publicar por si as aplicações assinadas com este certificado",
   "listenOnUserPubkey": "Aceitar pedidos enviados para a sua chave pública",
   "listenOnUserPubkeyDescription": "Para aplicações que se dirigem à sua chave pública em vez da chave do bunker. Os relays desta aplicação vão ver a sua chave pública.",
 
@@ -549,6 +550,8 @@
   "deletionWarningMessage": "Os relays eliminam os eventos indicados nas suas etiquetas. Não pode ser anulado.",
   "leaveRelayWarning": "Com este pedido sai de um relay",
   "leaveRelayWarningMessage": "O relay que o recebe retira-lhe o acesso. Este tipo de evento não indica de que relay se trata.",
+  "proofRevocationWarning": "Este pedido revoga a sua prova de identidade com certificado de aplicação",
+  "proofRevocationWarningMessage": "A sua conta deixa de estar ligada ao certificado, e nenhuma outra chave pode publicar por si as aplicações assinadas com ele.",
   "allRelays": "Todos os relays",
   "vanishConfirmTitle": "Apagar a sua conta?",
   "erase": "Apagar",

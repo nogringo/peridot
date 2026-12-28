@@ -470,6 +470,15 @@
   "@protectedTagNote": {
     "description": "Under the '-' tag of an event to sign (NIP-70)"
   },
+  "delegationTagNote": "{npub} can publish the apps signed with this certificate for you",
+  "@delegationTagNote": {
+    "description": "Under the 'delegation' tag of an app certificate proof to sign (NIP-C1)",
+    "placeholders": {
+      "npub": {
+        "type": "String"
+      }
+    }
+  },
   "listenOnUserPubkey": "Accept requests sent to your public key",
   "@listenOnUserPubkey": {
     "description": "Setting to also take the requests this app sends to the user public key instead of the bunker key"
@@ -2487,6 +2496,14 @@
   "leaveRelayWarningMessage": "The relay that receives it takes away your access. This kind of event does not say which relay that is.",
   "@leaveRelayWarningMessage": {
     "description": "Under leaveRelayWarning"
+  },
+  "proofRevocationWarning": "This request revokes your app certificate proof",
+  "@proofRevocationWarning": {
+    "description": "Banner on a request to sign a kind 30509 event with a 'revoked' tag (NIP-C1)"
+  },
+  "proofRevocationWarningMessage": "Your account is then no longer linked to the certificate, and no other key can publish the apps signed with it for you.",
+  "@proofRevocationWarningMessage": {
+    "description": "Under proofRevocationWarning"
   },
   "allRelays": "All relays",
   "@allRelays": {

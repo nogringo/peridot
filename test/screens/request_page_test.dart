@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:dostr_fetchers/dostr_fetchers.dart';
+import 'package:dostr_nip19/dostr_nip19.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
@@ -759,6 +760,50 @@ void main() {
       ),
       findsOneWidget,
     );
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('an app certificate proof names the key it lets publish', (
+    tester,
+  ) async {
+    currentVersions[(30509, 'certificate')] = const EventNotFound();
+    await pumpRequest(
+      tester,
+      replaceableRequest(30509, [
+        ['d', 'certificate'],
+        ['signature', 'P72r'],
+        ['expiry', '1861444800'],
+        ['delegation', carol],
+      ]),
+    );
+
+    expect(
+      find.text(l10n.delegationTagNote(Npub(carol).encode())),
+      findsOneWidget,
+    );
+    expect(find.text(l10n.proofRevocationWarning), findsNothing);
+    await drainMetadataRequests(tester);
+  });
+
+  testWidgets('the revocation of an app certificate proof is warned about', (
+    tester,
+  ) async {
+    currentVersions[(30509, 'certificate')] = versionOf(30509, [
+      ['d', 'certificate'],
+      ['signature', 'P72r'],
+      ['expiry', '1861444800'],
+    ]);
+    await pumpRequest(
+      tester,
+      replaceableRequest(30509, [
+        ['d', 'certificate'],
+        ['revoked', 'key-compromised'],
+      ]),
+    );
+
+    expect(find.text(l10n.proofRevocationWarning), findsOneWidget);
+    expect(find.text(l10n.proofRevocationWarningMessage), findsOneWidget);
+    expect(find.text('key-compromised'), findsOneWidget);
     await drainMetadataRequests(tester);
   });
 

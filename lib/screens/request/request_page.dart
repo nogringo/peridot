@@ -83,6 +83,11 @@ class _RequestPageState extends State<RequestPage> {
           5 => (l10n.deletionWarning, l10n.deletionWarningMessage),
           62 => (l10n.vanishWarning, l10n.vanishWarningMessage),
           28936 => (l10n.leaveRelayWarning, l10n.leaveRelayWarningMessage),
+          // NIP-C1
+          30509 when c.eventTags.any((tag) => tag.first == 'revoked') => (
+            l10n.proofRevocationWarning,
+            l10n.proofRevocationWarningMessage,
+          ),
           _ => null,
         };
         return Scaffold(

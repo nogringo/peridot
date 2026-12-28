@@ -122,6 +122,7 @@
   "removeClientTagForApp": "Jokaiseen tapahtumaan, jonka {appName} pyytää sinua allekirjoittamaan",
   "clientTagRemoved": "Poistetaan allekirjoitettaessa",
   "protectedTagNote": "Suojattu: vain sinä voit julkaista tämän tapahtuman",
+  "delegationTagNote": "{npub} voi julkaista puolestasi tällä varmenteella allekirjoitetut sovellukset",
   "listenOnUserPubkey": "Hyväksy julkiseen avaimeesi lähetetyt pyynnöt",
   "listenOnUserPubkeyDescription": "Sovelluksille, jotka lähettävät pyyntönsä julkiseen avaimeesi bunkerin avaimen sijaan. Tämän sovelluksen releet näkevät julkisen avaimesi.",
 
@@ -549,6 +550,8 @@
   "deletionWarningMessage": "Releet poistavat sen tageissa nimetyt tapahtumat. Tätä ei voi perua.",
   "leaveRelayWarning": "Tällä pyynnöllä poistut releestä",
   "leaveRelayWarningMessage": "Pyynnön vastaanottava rele poistaa pääsysi. Tällainen tapahtuma ei kerro, mikä rele on kyseessä.",
+  "proofRevocationWarning": "Tämä pyyntö kumoaa sovellusvarmenteesi identiteettitodisteen",
+  "proofRevocationWarningMessage": "Tiliäsi ei sen jälkeen ole yhdistetty varmenteeseen, eikä mikään muu avain voi julkaista puolestasi sillä allekirjoitettuja sovelluksia.",
   "allRelays": "Kaikki releet",
   "vanishConfirmTitle": "Poistetaanko tilisi?",
   "erase": "Poista",
