@@ -294,7 +294,8 @@ class NotificationService {
         limit: 2,
       );
       if (pending.isEmpty) return;
-      router.go(
+      AppRoutes.showOnTop(
+        router,
         pending.length == 1
             ? AppRoutes.pendingRequest(pending.single.key)
             : AppRoutes.manageApp(request.appId),

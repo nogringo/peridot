@@ -59,6 +59,15 @@ class AppRoutes {
       location.path.startsWith('$requests/') ||
       location.path.contains('/request/');
 
+  /// Shows a page that the user asked for from outside of Peridot. Closes the
+  /// dialogs and the scanner left open, which would cover it.
+  static void showOnTop(GoRouter router, String location, {Object? extra}) {
+    router.routerDelegate.navigatorKey.currentState?.popUntil(
+      (route) => route.settings is Page,
+    );
+    router.go(location, extra: extra);
+  }
+
   /// The router of the app, which sends to [addPrivkey] while [repository]
   /// has no account, and to [androidApp] while [androidSigner] is open.
   static GoRouter createRouter(

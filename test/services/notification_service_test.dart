@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:dostr_core/dostr_core.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:peridot/bunker/bunker.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/controllers/request_log.dart';
@@ -506,6 +506,50 @@ void main() {
       await tapWhileOpen(request.key);
       await tapWhileOpen('unknown');
       expect(location(), '/');
+    });
+
+    testWidgets('closes a dialog only to show a request', (tester) async {
+      router = GoRouter(
+        routes: [
+          ShellRoute(
+            builder: (_, _, child) => child,
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const Text('home')),
+              GoRoute(
+                path: '${AppRoutes.requests}/:requestKey',
+                builder: (_, _) => const Text('request'),
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await service.openTappedRequests(repository, router);
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.text('home')),
+          builder: (_) => const AlertDialog(content: Text('left open')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      Future<void> tapAndSettle(String payload) async {
+        await messenger.handlePlatformMessage(
+          channel.name,
+          channel.codec.encodeMethodCall(
+            MethodCall('didReceiveNotificationResponse', tap(payload)),
+          ),
+          null,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tapAndSettle('unknown');
+      expect(find.text('left open'), findsOneWidget);
+
+      await tapAndSettle(request.key);
+      expect(find.text('left open'), findsNothing);
+      expect(find.text('request').hitTestable(), findsOneWidget);
     });
   });
 }

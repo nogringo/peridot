@@ -40,7 +40,7 @@ class NostrConnectLinks {
     _waiting = repository.usersPubkeys.isEmpty ? link : null;
     if (_waiting != null) return;
     RequestWindow.lockAnswers();
-    router.go(AppRoutes.addApplication, extra: link);
+    AppRoutes.showOnTop(router, AppRoutes.addApplication, extra: link);
   }
 
   void _openWaiting() {

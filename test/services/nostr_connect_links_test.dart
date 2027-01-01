@@ -11,6 +11,7 @@ import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
 import 'package:peridot/screens/backup_account/backup_account_page.dart';
+import 'package:peridot/screens/home/home_tab_page.dart';
 import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -119,6 +120,39 @@ void main() {
     expect(find.text('second'), findsOneWidget);
     await unmount(tester);
   });
+
+  for (final (name, open) in <(String, void Function(BuildContext))>[
+    (
+      'dialog',
+      (context) => showDialog<void>(
+        context: context,
+        builder: (_) => const AlertDialog(content: Text('left open')),
+      ),
+    ),
+    (
+      'full screen page, as the QR code scanner',
+      (context) => Navigator.of(
+        context,
+        rootNavigator: true,
+      ).push<void>(MaterialPageRoute(builder: (_) => const Text('left open'))),
+    ),
+  ]) {
+    testWidgets('a link closes a $name', (tester) async {
+      await links.listen([]);
+      await pumpApp(tester);
+      open(tester.element(find.byType(HomeTabPage)));
+      await settle(tester);
+      expect(find.text('left open'), findsOneWidget);
+
+      await send(link('app'));
+      await settle(tester);
+
+      expect(find.text('left open'), findsNothing);
+      expect(router.state.uri.path, AppRoutes.addApplication);
+      expect(find.text('app').hitTestable(), findsOneWidget);
+      await unmount(tester);
+    });
+  }
 
   testWidgets('a link without a relay stays in the field, to correct', (
     tester,
