@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/models/bunker_request.dart';
@@ -15,8 +15,8 @@ import 'package:peridot/storage/secure_storage.dart';
 /// On a computer, a request that comes while they are in another app brings
 /// the window forward by itself, without taking the keyboard from that app.
 /// The window then gives the keyboard back to it, and goes back where it was:
-/// behind it, minimized or hidden. While they are in Peridot, the page does
-/// not change: a banner tells them.
+/// behind it, minimized or hidden. While they are in Peridot, or a dialog is
+/// open, the page does not change: a banner tells them.
 class RequestWindow {
   static late RequestWindow to;
 
@@ -36,12 +36,12 @@ class RequestWindow {
 
   final isEnabled = ValueNotifier(true);
 
-  /// When the page or the window first moved to show a request, null unless
-  /// the user stayed on the requests since.
+  /// When the page, or else the window, first moved to show a request, null
+  /// once the user went to another page than the requests.
   DateTime? _movedAt;
 
-  /// The page shown before [_movedAt], null when it was the requests already,
-  /// or when there was none yet.
+  /// The page that the requests replaced, empty when there was none yet, null
+  /// when they replaced none.
   RouteMatchList? _returnTo;
 
   /// Where the window was when it first came forward, to put it back.
@@ -76,7 +76,9 @@ class RequestWindow {
     _shown++;
     if (tray.isWindowFocused) return;
 
-    var hasMoved = _goTo(AppRoutes.pendingRequest(request.key));
+    // the page would open under the dialog
+    var hasMoved =
+        !_isDialogOpen && _goTo(AppRoutes.pendingRequest(request.key));
     if (tray.raiseWindow() case final place?) {
       _movedAt ??= DateTime.now();
       _raisedFrom ??= place;
@@ -95,14 +97,24 @@ class RequestWindow {
     lockAnswers();
   }
 
+  bool get _isDialogOpen {
+    var isOpen = false;
+    // stops at the first route, without popping it
+    router.routerDelegate.navigatorKey.currentState?.popUntil((route) {
+      isOpen = route is PopupRoute;
+      return true;
+    });
+    return isOpen;
+  }
+
   /// Returns whether the page changes: not when it shows the requests already.
   bool _goTo(String location) {
     final current = router.routerDelegate.currentConfiguration;
-    if (_movedAt != null || AppRoutes.showsPendingRequests(current.uri)) {
+    if (_returnTo != null || AppRoutes.showsPendingRequests(current.uri)) {
       return false;
     }
     _movedAt = DateTime.now();
-    _returnTo = current.isEmpty ? null : current;
+    _returnTo = current;
     router.go(location);
     return true;
   }
@@ -138,7 +150,7 @@ class RequestWindow {
     final returnTo = _returnTo;
     final raisedFrom = _raisedFrom;
     _forget();
-    if (returnTo != null) {
+    if (returnTo != null && returnTo.isNotEmpty) {
       // the link of an app to connect is only in the extra
       router.go(returnTo.uri.toString(), extra: returnTo.extra);
     }

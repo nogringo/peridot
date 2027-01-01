@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dostr_bip340/dostr_bip340.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,7 @@ import 'package:peridot/models/bunker_request.dart';
 import 'package:peridot/routes/app_routes.dart';
 import 'package:peridot/screens/request/request_page.dart';
 import 'package:peridot/screens/settings/controllers/settings_controller.dart';
+import 'package:peridot/screens/settings/settings_page.dart';
 import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/notification_service.dart';
 import 'package:peridot/services/request_window.dart';
@@ -213,6 +216,65 @@ void main() {
     expect(location(), AppRoutes.settingsAddPrivkey);
     expect(tray.calls, isEmpty);
     await unmount(tester);
+  });
+
+  group('with a dialog open', () {
+    final dialogField = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+
+    Future<void> openDialog(WidgetTester tester) async {
+      unawaited(
+        showDialog<void>(
+          context: tester.element(find.byType(SettingsPage)),
+          builder: (_) => const AlertDialog(content: TextField()),
+        ),
+      );
+      await settle(tester);
+      await tester.enterText(dialogField, 'half typed');
+    }
+
+    Future<void> closeDialog(WidgetTester tester) async {
+      Navigator.of(tester.element(dialogField)).pop();
+      await settle(tester);
+    }
+
+    testWidgets('brings the window forward without changing the page, which '
+        'the banner does once the dialog is closed', (tester) async {
+      final tray = FakeTray(place: WindowPlace.hidden);
+      final window = await pumpApp(tester, AppRoutes.settings, tray: tray);
+      await openDialog(tester);
+
+      await arrive(tester, window, req1);
+      expect(tray.calls, ['raise']);
+      expect(location(), AppRoutes.settings);
+      expect(find.text('half typed'), findsOneWidget);
+
+      await closeDialog(tester);
+      await tester.tap(find.widgetWithText(FilledButton, l10n.viewRequests));
+      await settle(tester);
+      expect(location(), AppRoutes.pendingRequest(req1.key));
+
+      await answer(tester, req1);
+      expect(location(), AppRoutes.settings);
+      expect(tray.calls, ['raise', 'lower hidden']);
+      await tester.pump(RequestWindow.lockDuration);
+      await unmount(tester);
+    });
+
+    testWidgets('opens the next request once the dialog is closed', (
+      tester,
+    ) async {
+      final window = await pumpApp(tester, AppRoutes.settings);
+      await openDialog(tester);
+      await arrive(tester, window, req1);
+      await closeDialog(tester);
+
+      await arrive(tester, window, req2);
+      expect(location(), AppRoutes.pendingRequest(req2.key));
+      await unmount(tester);
+    });
   });
 
   testWidgets('goes back to the app of a nostrconnect:// link', (tester) async {
