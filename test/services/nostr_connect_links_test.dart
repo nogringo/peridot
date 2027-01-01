@@ -9,6 +9,8 @@ import 'package:peridot/controllers/repository.dart';
 import 'package:peridot/l10n/app_localizations.dart';
 import 'package:peridot/l10n/app_localizations_en.dart';
 import 'package:peridot/routes/app_routes.dart';
+import 'package:peridot/screens/add_privkey/add_privkey_page.dart';
+import 'package:peridot/screens/backup_account/backup_account_page.dart';
 import 'package:peridot/services/nostr_connect_links.dart';
 import 'package:peridot/services/request_window.dart';
 import 'package:peridot/storage/sqlite_app_storage.dart';
@@ -39,7 +41,7 @@ void main() {
     repository.usersPubkeys = {user.publicKey};
     repository.bunker.addPrivateKey(user.privateKey);
     router = AppRoutes.createRouter(repository);
-    links = NostrConnectLinks(router);
+    links = NostrConnectLinks(repository, router);
   });
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -151,6 +153,107 @@ void main() {
     expect(find.text('waiting'), findsOneWidget);
     messenger.setMockMethodCallHandler(channel, null);
     await unmount(tester);
+  });
+
+  group('without any account', () {
+    setUp(() {
+      repository
+        ..usersPubkeys = {}
+        ..update();
+    });
+
+    // The storage writes outside of the fake clock.
+    Future<void> tapAndWait(WidgetTester tester, Finder button) async {
+      await tester.tap(button);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await settle(tester);
+    }
+
+    testWidgets('a link waits for the backup of the created account', (
+      tester,
+    ) async {
+      await links.listen([link('first')]);
+      await pumpApp(tester);
+      expect(find.byType(AddPrivkeyPage), findsOneWidget);
+
+      await tapAndWait(
+        tester,
+        find.widgetWithText(OutlinedButton, l10n.create),
+      );
+      expect(find.byType(BackupAccountPage), findsOneWidget);
+
+      await tester.tap(find.text(l10n.later));
+      await tester.pump();
+      await tester.pump();
+      expect(router.state.uri.path, AppRoutes.addApplication);
+      expect(find.text('first'), findsOneWidget);
+      expect(connectButton(tester).onPressed, isNull);
+      await tester.pump(RequestWindow.lockDuration);
+      expect(connectButton(tester).onPressed, isNotNull);
+
+      router.go(AppRoutes.applications);
+      await settle(tester);
+      expect(router.state.uri.path, AppRoutes.applications);
+      await unmount(tester);
+    });
+
+    testWidgets('the last link waits for the imported account', (tester) async {
+      await links.listen([link('first')]);
+      await pumpApp(tester);
+      await send(link('second'));
+      await settle(tester);
+
+      await tester.enterText(
+        find.byType(TextField).first,
+        Bip340.generateKeyPair().privateKey,
+      );
+      await tester.pump();
+      await tapAndWait(
+        tester,
+        find.widgetWithText(FilledButton, l10n.importKey),
+      );
+
+      expect(find.text('first'), findsNothing);
+      expect(find.text('second'), findsOneWidget);
+      await unmount(tester);
+    });
+
+    testWidgets('a link does not leave the page that adds the account', (
+      tester,
+    ) async {
+      await links.listen([]);
+      await pumpApp(tester);
+      router.go(AppRoutes.firstRestoreBackup);
+      await settle(tester);
+
+      await send(link('app'));
+      await settle(tester);
+
+      expect(router.state.uri.path, AppRoutes.firstRestoreBackup);
+      await unmount(tester);
+    });
+
+    testWidgets('a link opened during the backup replaces the one that waits', (
+      tester,
+    ) async {
+      await links.listen([link('first')]);
+      await pumpApp(tester);
+      await tapAndWait(
+        tester,
+        find.widgetWithText(OutlinedButton, l10n.create),
+      );
+
+      await send(link('second'));
+      await settle(tester);
+      expect(find.text('second'), findsOneWidget);
+
+      router.go(AppRoutes.applications);
+      await settle(tester);
+      expect(router.state.uri.path, AppRoutes.applications);
+      await unmount(tester);
+    });
   });
 }
 

@@ -336,7 +336,7 @@ void main() {
       tester,
     ) async {
       await pumpRouter(tester);
-      NostrConnectLinks(router).open(
+      NostrConnectLinks(repository, router).open(
         'nostrconnect://${'a' * 64}?relay=wss://relay.example.com&secret=abc'
         '&name=linked',
       );

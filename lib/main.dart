@@ -125,7 +125,7 @@ void main(List<String> arguments) async {
 
   await shown;
   await NotificationService.to.openTappedRequests(repository, router);
-  final links = NostrConnectLinks(router);
+  final links = NostrConnectLinks(repository, router);
   await links.listen(arguments);
   androidSigner?.links.listen(links.open);
   UpdateChecker.to = await UpdateChecker().init();

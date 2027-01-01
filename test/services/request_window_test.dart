@@ -218,7 +218,7 @@ void main() {
   testWidgets('goes back to the app of a nostrconnect:// link', (tester) async {
     repository.bunker.addPrivateKey(userKeys.privateKey);
     final window = await pumpApp(tester, AppRoutes.applications);
-    NostrConnectLinks(router).open(
+    NostrConnectLinks(repository, router).open(
       'nostrconnect://${'a' * 64}?relay=wss://relay.example.com&secret=abc'
       '&name=linked',
     );
